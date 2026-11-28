@@ -189,6 +189,24 @@ export interface CertificateTemplateVersions {
   id: Generated<string>;
 }
 
+export interface ConversationMembers {
+  archivedAt: Timestamp | null;
+  conversationId: string;
+  lastNotifiedAt: Timestamp | null;
+  lastReadAt: Timestamp | null;
+  muted: Generated<boolean>;
+  userId: string;
+}
+
+export interface Conversations {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  lastMessageAt: Timestamp | null;
+  startedBy: string;
+  userAId: string;
+  userBId: string;
+}
+
 export interface CouponProducts {
   couponId: string;
   productId: string;
@@ -508,6 +526,18 @@ export interface McpKeys {
   revokedAt: Timestamp | null;
   revokedBy: string | null;
   userId: string;
+}
+
+export interface Messages {
+  body: string;
+  conversationId: string;
+  createdAt: Generated<Timestamp>;
+  deletedAt: Timestamp | null;
+  hiddenAt: Timestamp | null;
+  hiddenBy: string | null;
+  id: Generated<string>;
+  readAt: Timestamp | null;
+  senderId: string;
 }
 
 export interface ModerationActions {
@@ -932,6 +962,8 @@ export interface DB {
   certificates: Certificates;
   certificateTemplates: CertificateTemplates;
   certificateTemplateVersions: CertificateTemplateVersions;
+  conversationMembers: ConversationMembers;
+  conversations: Conversations;
   couponProducts: CouponProducts;
   coupons: Coupons;
   courses: Courses;
@@ -956,6 +988,7 @@ export interface DB {
   levels: Levels;
   loginAttempts: LoginAttempts;
   mcpKeys: McpKeys;
+  messages: Messages;
   moderationActions: ModerationActions;
   modules: Modules;
   notes: Notes;
