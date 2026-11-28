@@ -381,9 +381,9 @@ describe('GET /api/v1/users/{id}/mcp-keys', () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
-  // O `UserRef` do contrato diz `usuário removido` para conta excluída; o núcleo (802) devolve o
-  // nome guardado. A exclusão de conta é da Fase 7: este teste fixa o comportamento de hoje.
-  it('quem revogou continua citado depois de excluído, com o nome guardado', async () => {
+  // O `UserRef` do contrato diz `usuário removido` para conta excluída, e o núcleo (808) devolve
+  // esse texto no lugar do nome guardado.
+  it('quem revogou continua citado depois de excluído, como usuário removido', async () => {
     const owner = await createActor(test, 'manager');
     const revoker = await createActor(test, 'admin');
     const key = await issue(owner);
@@ -397,7 +397,7 @@ describe('GET /api/v1/users/{id}/mcp-keys', () => {
     expect(response.statusCode, response.body).toBe(200);
     expect(response.json().items[0].revokedBy).toEqual({
       id: revoker.id,
-      name: 'Pessoa de Teste',
+      name: 'usuário removido',
     });
   });
 });
