@@ -12,7 +12,7 @@ import {
   ProductCardList,
 } from '@nuva-edu/ui';
 import { LibraryBig, SearchX } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { describeError } from '../api/errors';
@@ -29,6 +29,9 @@ import { usePriceFormatter } from '../catalog/format';
 import { useCatalog } from '../catalog/queries';
 import { usePageMeta } from '../lib/usePageMeta';
 import { useSession } from '../session/session';
+
+/** Faixa de evento ao vivo: só para quem tem sessão, fora do pacote inicial da vitrine (RNF-03). */
+const LiveBanner = lazy(() => import('../events/LiveBanner'));
 
 /** Espera depois da última tecla antes de buscar. */
 const SEARCH_DELAY_MS = 300;
@@ -116,6 +119,11 @@ export function HomePage() {
       </ExamplePage>
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
+        {session ? (
+          <Suspense fallback={null}>
+            <LiveBanner />
+          </Suspense>
+        ) : null}
         <AdminSection title={t('home.catalog.title')}>
           <search
             aria-label={t('home.filters.label')}

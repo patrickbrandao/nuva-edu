@@ -130,7 +130,7 @@ export function notificationHref(item: NotificationItem): string | undefined {
     case 'announcement':
       return '/novidades';
     case 'event':
-      return '/calendario';
+      return `/calendario/${id}`;
     case 'course':
     case 'lesson':
       return '/meus-cursos';

@@ -163,6 +163,7 @@ const BUILT_PAGES: readonly string[] = [
   NOTIFICATIONS_PATH,
   '/forum',
   '/suporte',
+  '/calendario',
 ];
 
 /**

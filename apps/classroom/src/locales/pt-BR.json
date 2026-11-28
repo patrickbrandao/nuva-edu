@@ -1672,9 +1672,7 @@
       "lesson": "Aula",
       "ebook": "Ebook",
       "content": "Conteúdo",
-      "ebookFile": "Arquivo do ebook",
       "link": "Link",
-      "linkAuto": "Incluído automaticamente pela escola",
       "note": "Observação (opcional)",
       "noteHint": "Diga o que acontece: não carrega, sem som, arquivo errado…",
       "submit": "Enviar relato",
@@ -1683,7 +1681,8 @@
       "created": "Chamado nº {{number}} aberto. A equipe vai conferir o link.",
       "merged_one": "Seu relato foi somado ao chamado nº {{number}}: {{count}} aluno relatou este problema.",
       "merged_other": "Seu relato foi somado ao chamado nº {{number}}: {{count}} alunos relataram este problema.",
-      "view": "Ver chamado"
+      "view": "Ver chamado",
+      "openTicket": "Abrir chamado sobre esta aula"
     },
     "errors": {
       "closed": "Este chamado já foi encerrado e não aceita mais respostas. Abra um novo chamado.",
@@ -1696,6 +1695,116 @@
       "tooLong": "A mensagem passou de {{max}} caracteres. Encurte o texto.",
       "rateLimited": "Você chegou ao limite de chamados e mensagens por enquanto. Tente de novo mais tarde.",
       "rateLimitedFor": "Você chegou ao limite de chamados e mensagens por enquanto. Tente de novo em {{time}}."
+    }
+  },
+  "events": {
+    "title": "Calendário",
+    "description": "Lives e encontros da escola: agenda do mês, eventos ao vivo e gravações.",
+    "lead": "Lives e encontros da escola, no horário do seu navegador.",
+    "timeZone": "Horários no fuso {{zone}}.",
+    "back": "Voltar ao calendário",
+    "tabs": {
+      "label": "Seções do calendário",
+      "agenda": "Agenda",
+      "recordings": "Gravações"
+    },
+    "statuses": {
+      "upcoming": "Em breve",
+      "live": "Ao vivo",
+      "past": "Encerrado",
+      "canceled": "Cancelado"
+    },
+    "kinds": {
+      "live": "Live",
+      "meeting": "Encontro",
+      "workshop": "Oficina",
+      "other": "Evento"
+    },
+    "audiences": {
+      "all": "Aberto a todos os cadastrados",
+      "active": "Para alunos com acesso ativo",
+      "product": "Para alunos de produtos específicos"
+    },
+    "card": {
+      "region": "Evento",
+      "details": "Ver detalhes",
+      "recording": "Assistir à gravação"
+    },
+    "agenda": {
+      "region": "Agenda de {{month}}",
+      "previousMonth": "Mês anterior",
+      "nextMonth": "Próximo mês",
+      "day_zero": "{{date}}, sem eventos",
+      "day_one": "{{date}}, {{count}} evento",
+      "day_other": "{{date}}, {{count}} eventos",
+      "dayEvent": "Evento: {{title}}",
+      "monthTitle": "Eventos de {{month}}",
+      "dayTitle": "Eventos de {{date}}",
+      "showMonth": "Mostrar o mês inteiro",
+      "list": "Lista de eventos",
+      "loading": "Carregando a agenda…",
+      "errorTitle": "Não foi possível carregar a agenda",
+      "emptyMonthTitle": "Nenhum evento neste mês",
+      "emptyMonthText": "Quando a escola marcar uma live ou um encontro, ele aparece aqui.",
+      "emptyDayTitle": "Nenhum evento neste dia",
+      "count_zero": "Nenhum evento encontrado.",
+      "count_one": "{{count}} evento encontrado.",
+      "count_other": "{{count}} eventos encontrados."
+    },
+    "blocked": {
+      "title": "Exclusivo para alunos",
+      "text": "O link da transmissão é entregue só ao público deste evento.",
+      "how": "Ver como obter acesso",
+      "productsText": "Tenha acesso com um destes produtos:",
+      "products": "Produtos que dão acesso",
+      "showcaseText": "Tenha acesso ativo a um produto da escola para participar.",
+      "showcase": "Ver a vitrine"
+    },
+    "join": {
+      "button": "Entrar na transmissão",
+      "buttonOf": "Entrar na transmissão: {{title}}",
+      "loading": "Buscando o link…",
+      "opened": "A transmissão abre em outra aba. Se ela não abriu, use o link abaixo.",
+      "open": "Abrir a transmissão",
+      "opensAt": "A entrada abre em {{time}}, 15 minutos antes do início.",
+      "ended": "Este evento já terminou.",
+      "canceled": "Este evento foi cancelado pela escola."
+    },
+    "errors": {
+      "notOpenAt": "A transmissão ainda não abriu. A entrada abre em {{time}}.",
+      "notOpen": "A transmissão ainda não abriu. A entrada abre 15 minutos antes do início.",
+      "ended": "Este evento já terminou; o link não está mais disponível.",
+      "linkUnavailable": "A escola ainda não cadastrou o link da transmissão. Tente de novo em instantes.",
+      "forbidden": "Este evento é exclusivo para alunos. Veja no evento como obter acesso.",
+      "missing": "Este evento foi cancelado ou não existe mais.",
+      "invalidLink": "O link da transmissão não pôde ser aberto. Avise a escola pelo suporte."
+    },
+    "detail": {
+      "title": "Evento",
+      "loading": "Carregando o evento…",
+      "errorTitle": "Não foi possível carregar o evento",
+      "missingTitle": "Evento não encontrado",
+      "missingText": "Ele pode ter sido apagado pela escola.",
+      "when": "Data e horário",
+      "audience": "Público",
+      "about": "Sobre o evento",
+      "access": "Participar",
+      "recordingTitle": "Gravação",
+      "recording": "Assistir à gravação: {{lesson}} ({{course}})"
+    },
+    "banner": {
+      "region": "Evento ao vivo",
+      "liveTitle": "Acontecendo agora",
+      "view": "Ver evento"
+    },
+    "recordings": {
+      "list": "Gravações de eventos",
+      "loading": "Carregando as gravações…",
+      "errorTitle": "Não foi possível carregar as gravações",
+      "emptyTitle": "Nenhuma gravação ainda",
+      "emptyText": "Eventos que viram aula aparecem aqui depois de encerrados.",
+      "watch": "Assistir à gravação: {{lesson}}",
+      "more": "Ver mais gravações"
     }
   },
   "construction": {

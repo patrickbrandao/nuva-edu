@@ -13,6 +13,7 @@ import {
 import { GraduationCap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { describeError } from '../api/errors';
+import { LiveBanner } from '../events/LiveBanner';
 import { coursePath, lessonPath } from '../learning/progress';
 import { SampleLessons } from '../learning/SampleLessons';
 import { type ContinueItem, useContinueWatching } from '../learning/shelf';
@@ -117,6 +118,7 @@ export function StartPage() {
           <PageTitle subtitle={t('study.start.lead')}>
             {t('study.start.greeting', { name: firstName(session.user.name) })}
           </PageTitle>
+          <LiveBanner />
           <ContinueWatching />
           <SampleLessons />
         </div>

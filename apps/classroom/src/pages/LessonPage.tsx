@@ -37,6 +37,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { LessonNotes } from '../notes/LessonNotes';
 import { readInstant } from '../notes/notes';
 import { RequireSession } from '../session/RequireSession';
+import { NEW_TICKET_PATH } from '../tickets/queries';
 import { ReportLink } from '../tickets/ReportLink';
 
 /** Lateral: progresso do curso e o programa, com o estado de cada aula. */
@@ -223,13 +224,16 @@ function LessonBody({ lesson }: { lesson: LessonView }) {
         <p className="m-0 text-sm text-ink-3">{t('learning.lesson.noVideo')}</p>
       )}
 
-      <span className="flex">
+      <span className="flex flex-wrap items-center gap-3">
         <ReportLink
           target={{ kind: 'lesson', id: lesson.id }}
           product={lesson.course.title}
           lesson={lesson.title}
           link={videoHref}
         />
+        <TextLink href={`${NEW_TICKET_PATH}?aula=${encodeURIComponent(lesson.id)}`}>
+          {t('tickets.report.openTicket')}
+        </TextLink>
       </span>
 
       <Tabs

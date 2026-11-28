@@ -55,8 +55,8 @@ export function ReportLink({ target, product, lesson, link, buttonLabel }: Repor
         busy={mutation.isPending}
         error={mutation.error ? ticketError(t, mutation.error) : undefined}
         product={product}
-        lesson={lesson ?? t('tickets.report.ebookFile')}
-        link={link || t('tickets.report.linkAuto')}
+        lesson={lesson}
+        link={link}
         labels={{
           title: t('tickets.report.title'),
           description: t('tickets.report.description'),

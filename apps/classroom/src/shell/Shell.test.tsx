@@ -304,6 +304,7 @@ describe('casca do classroom', () => {
       '/inicio',
       '/meus-cursos',
       '/meus-ebooks',
+      '/calendario',
       '/anotacoes',
       '/progresso',
       '/forum',

@@ -260,6 +260,16 @@ export const routes: RouteObject[] = [
         handle: handle({ titleKey: 'tickets.detail.title' }),
         lazy: async () => ({ Component: (await import('./tickets/TicketPage')).TicketPage }),
       },
+      {
+        path: '/calendario',
+        handle: handle({ titleKey: 'events.title' }),
+        lazy: async () => ({ Component: (await import('./events/CalendarPage')).CalendarPage }),
+      },
+      {
+        path: '/calendario/:id',
+        handle: handle({ titleKey: 'events.detail.title' }),
+        lazy: async () => ({ Component: (await import('./events/EventPage')).EventPage }),
+      },
       ...PENDING_PAGES.map(
         ({ path, titleKey }): RouteObject => ({
           path,

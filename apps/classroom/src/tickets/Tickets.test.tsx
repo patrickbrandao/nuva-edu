@@ -541,6 +541,12 @@ describe('Reportar problema', () => {
     expect(screen.getByRole('dialog', { name: t.report.title })).toBeTruthy();
   });
 
+  it('na aula: há um link para abrir um chamado sobre ela', async () => {
+    renderApp(lessonUrl(LESSON_1), apiRoutes(fakeLearning().handlers), { session });
+    const link = await screen.findByRole('link', { name: t.report.openTicket });
+    expect(link.getAttribute('href')).toBe(`/suporte/novo?aula=${LESSON_1}`);
+  });
+
   it('no ebook: cada ebook tem o seu botão e o relato vai para o ebook certo', async () => {
     const user = userEvent.setup();
     const ebook = MY_EBOOKS.items[0] as (typeof MY_EBOOKS.items)[number];
@@ -563,7 +569,9 @@ describe('Reportar problema', () => {
     );
     const dialog = within(await screen.findByRole('dialog', { name: t.report.title }));
     expect(dialog.getByText(ebook.title)).toBeTruthy();
-    expect(dialog.getByText(t.report.linkAuto)).toBeTruthy();
+    // o ebook não tem aula nem link para mostrar: nada de texto fictício no lugar
+    expect(dialog.queryByText(t.report.content)).toBeNull();
+    expect(dialog.queryByText(t.report.link)).toBeNull();
     await user.click(dialog.getByRole('button', { name: t.report.submit }));
     expect(await screen.findByText(t.report.created.replace('{{number}}', '42'))).toBeTruthy();
     expect(sent(calls, 'POST', `/api/v1/ebooks/${ebook.id}/report-link`)).toHaveLength(1);
