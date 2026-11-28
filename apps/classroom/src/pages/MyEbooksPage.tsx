@@ -17,6 +17,7 @@ import { useEbookDownload, useMyEbooks } from '../learning/shelf';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { HOME_PATH } from '../shell/navigation';
+import { ReportLink } from '../tickets/ReportLink';
 
 function EbooksContent() {
   const { t } = useTranslation();
@@ -99,17 +100,24 @@ function EbooksContent() {
                 : t('study.ebooks.lifetime')
             }
             action={
-              <AdminButton
-                variant="primary"
-                icon={<Download size={14} aria-hidden="true" />}
-                disabled={pendingId !== null}
-                aria-label={t('study.ebooks.downloadOf', { title: ebook.title })}
-                onClick={() => void download(ebook.id)}
-              >
-                {pendingId === ebook.id
-                  ? t('study.ebooks.downloading')
-                  : t('study.ebooks.download')}
-              </AdminButton>
+              <span className="flex flex-wrap gap-2">
+                <AdminButton
+                  variant="primary"
+                  icon={<Download size={14} aria-hidden="true" />}
+                  disabled={pendingId !== null}
+                  aria-label={t('study.ebooks.downloadOf', { title: ebook.title })}
+                  onClick={() => void download(ebook.id)}
+                >
+                  {pendingId === ebook.id
+                    ? t('study.ebooks.downloading')
+                    : t('study.ebooks.download')}
+                </AdminButton>
+                <ReportLink
+                  target={{ kind: 'ebook', id: ebook.id }}
+                  product={ebook.title}
+                  buttonLabel={t('tickets.report.buttonOf', { title: ebook.title })}
+                />
+              </span>
             }
           />
         ))}

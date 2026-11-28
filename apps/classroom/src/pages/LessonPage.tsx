@@ -37,6 +37,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { LessonNotes } from '../notes/LessonNotes';
 import { readInstant } from '../notes/notes';
 import { RequireSession } from '../session/RequireSession';
+import { ReportLink } from '../tickets/ReportLink';
 
 /** Lateral: progresso do curso e o programa, com o estado de cada aula. */
 function ProgramAside({ course, lessonId }: { course: CourseView; lessonId: string }) {
@@ -221,6 +222,15 @@ function LessonBody({ lesson }: { lesson: LessonView }) {
       ) : (
         <p className="m-0 text-sm text-ink-3">{t('learning.lesson.noVideo')}</p>
       )}
+
+      <span className="flex">
+        <ReportLink
+          target={{ kind: 'lesson', id: lesson.id }}
+          product={lesson.course.title}
+          lesson={lesson.title}
+          link={videoHref}
+        />
+      </span>
 
       <Tabs
         label={t('learning.lesson.tabs.label')}
@@ -423,8 +433,8 @@ function LessonContent() {
 
 /**
  * `/meus-cursos/:slug/aulas/:aula` (`:aula` é o id da aula): player, abas Sobre e Materiais,
- * programa ao lado, navegação e conclusão (spec 014) e a aba Minhas notas (spec 016). A aba
- * Comentários e o "Reportar problema" chegam com as specs 017 e 023.
+ * programa ao lado, navegação e conclusão (spec 014), a aba Minhas notas (spec 016), a aba
+ * Comentários (spec 017) e o "Reportar problema" (spec 023).
  */
 export function LessonPage() {
   return <RequireSession>{() => <LessonContent />}</RequireSession>;

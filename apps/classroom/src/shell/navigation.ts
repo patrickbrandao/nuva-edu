@@ -162,6 +162,7 @@ const BUILT_PAGES: readonly string[] = [
   PURCHASES_PATH,
   NOTIFICATIONS_PATH,
   '/forum',
+  '/suporte',
 ];
 
 /**

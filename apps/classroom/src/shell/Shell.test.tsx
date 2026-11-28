@@ -310,6 +310,7 @@ describe('casca do classroom', () => {
       '/cesta',
       '/conta/compras',
       '/notificacoes',
+      '/suporte',
       '/conta',
     ]);
     // os planos são públicos: abrem sem sessão

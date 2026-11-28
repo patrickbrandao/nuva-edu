@@ -243,6 +243,23 @@ export const routes: RouteObject[] = [
         handle: handle({ titleKey: 'forum.topic' }),
         lazy: async () => ({ Component: (await import('./forum/TopicPage')).ForumTopicPage }),
       },
+      {
+        path: '/suporte',
+        handle: handle({ titleKey: 'tickets.title' }),
+        lazy: async () => ({ Component: (await import('./tickets/TicketsPage')).TicketsPage }),
+      },
+      {
+        path: '/suporte/novo',
+        handle: handle({ titleKey: 'tickets.new.title' }),
+        lazy: async () => ({
+          Component: (await import('./tickets/NewTicketPage')).NewTicketPage,
+        }),
+      },
+      {
+        path: '/suporte/:id',
+        handle: handle({ titleKey: 'tickets.detail.title' }),
+        lazy: async () => ({ Component: (await import('./tickets/TicketPage')).TicketPage }),
+      },
       ...PENDING_PAGES.map(
         ({ path, titleKey }): RouteObject => ({
           path,
