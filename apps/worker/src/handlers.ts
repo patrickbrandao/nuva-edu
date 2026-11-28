@@ -11,6 +11,7 @@ import {
   recalculateEntitlements,
   recalculatePlanSubscriptions,
 } from '@nuva-edu/core';
+import { createAnnouncementPublishHandler } from './announcements/publish.ts';
 import { createCertificateHandlers } from './certificates/handlers.ts';
 import type { CertificateRenderer } from './certificates/renderer.ts';
 import { createEmailSendHandler } from './email/send-email.ts';
@@ -141,6 +142,8 @@ export function createHandlers(deps: HandlerDependencies): JobHandlers {
     'ticket.autoclose': createTicketAutocloseHandler(db, logger),
     // Lembrete de evento, 30 minutos antes do início, só ao público atual (spec 018, RF-07).
     'event.reminder': createEventReminderHandler(db, logger),
+    // Publicação agendada de novidade, no horário marcado (spec 025, "Estados").
+    'announcement.publish': createAnnouncementPublishHandler(db, logger),
     // Conclusão de curso, certificados e PDFs (specs 014 e 015).
     ...createCertificateHandlers({
       db,

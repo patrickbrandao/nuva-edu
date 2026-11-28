@@ -8,6 +8,7 @@ import {
   type Logger,
   type SettingsReader,
 } from '@nuva-edu/core';
+import { ANNOUNCEMENT_SWEEPS } from './announcements/publish.ts';
 import { SALES_RECURRING_JOBS } from './scheduler-sales.ts';
 import { TICKET_RECURRING_JOBS } from './tickets/autoclose.ts';
 
@@ -46,6 +47,19 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   { type: 'suspension.expire', schedule: { kind: 'interval', everyMinutes: 15 }, payload: {} },
   ...TICKET_RECURRING_JOBS,
 ];
+
+/**
+ * Varredura: conferência que roda direto no agendador, a cada intervalo (1 minuto), sem passar
+ * pela fila. Serve ao que precisa de frequência de minuto e não tem tipo de tarefa no catálogo
+ * da spec 005. Tem de ser idempotente e segura com vários workers ao mesmo tempo.
+ */
+export interface Sweep {
+  name: string;
+  run(context: { db: Database; logger: Logger; signal: AbortSignal }): Promise<void>;
+}
+
+/** Varreduras desta fase: as novidades agendadas vencidas (spec 025). */
+export const SWEEPS: readonly Sweep[] = [...ANNOUNCEMENT_SWEEPS];
 
 /** Data (`AAAA-MM-DD`) e minutos desde a meia-noite de `now` no fuso dado. */
 export function localClock(now: Date, timeZone: string): { date: string; minutes: number } {
@@ -106,6 +120,8 @@ export interface SchedulerOptions {
   db: Database;
   logger: Logger;
   jobs?: readonly RecurringJob[];
+  /** Padrão: `SWEEPS`. */
+  sweeps?: readonly Sweep[];
   intervalMs?: number;
   /**
    * Leitor das configurações da escola, de onde sai o fuso (`school.timezone`; padrão
@@ -123,6 +139,8 @@ export interface Scheduler {
   stop(): Promise<void>;
   /** Enfileira as recorrentes devidas; devolve as que este processo criou. */
   runOnce(): Promise<Job[]>;
+  /** Roda as varreduras agora. A falha de uma vai para o log e não impede as outras. */
+  sweepOnce(): Promise<void>;
 }
 
 /**
@@ -132,6 +150,8 @@ export interface Scheduler {
 export function createScheduler(options: SchedulerOptions): Scheduler {
   const { db, logger } = options;
   const jobs = options.jobs ?? RECURRING_JOBS;
+  const sweeps = options.sweeps ?? SWEEPS;
+  const stopping = new AbortController();
   const now = options.now ?? (() => new Date());
   // O cache do leitor (30 s) é menor que o intervalo do agendador: fuso trocado no admin vale
   // na conferência seguinte.
@@ -160,11 +180,26 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     return created;
   };
 
+  const sweepOnce = async (): Promise<void> => {
+    for (const sweep of sweeps) {
+      if (stopping.signal.aborted) {
+        return;
+      }
+      try {
+        await sweep.run({ db, logger, signal: stopping.signal });
+      } catch (error) {
+        // A próxima conferência tenta de novo.
+        logger.error({ err: error, sweep: sweep.name }, 'Falha na varredura do agendador');
+      }
+    }
+  };
+
   const tick = (): Promise<unknown> => {
     current ??= runOnce()
       .catch((error: unknown) => {
         logger.error({ err: error }, 'Falha ao agendar as tarefas recorrentes');
       })
+      .then(sweepOnce)
       .finally(() => {
         current = null;
       });
@@ -184,8 +219,10 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
         clearInterval(timer);
         timer = null;
       }
+      stopping.abort();
       await current;
     },
     runOnce,
+    sweepOnce,
   };
 }
