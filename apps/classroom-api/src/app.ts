@@ -54,6 +54,7 @@ import { registerReportRoutes } from './routes/reports.ts';
 import { registerSalesRoutes } from './routes/sales.ts';
 import { registerStreamRoutes } from './routes/stream.ts';
 import { registerSubscriptionRoutes } from './routes/subscriptions.ts';
+import { registerTicketRoutes } from './routes/tickets.ts';
 import { registerWebhookRoutes } from './routes/webhooks.ts';
 import {
   createSessionAuthenticator,
@@ -332,6 +333,7 @@ export function buildClassroomApp(options: ClassroomAppOptions): FastifyInstance
   registerLearningRoutes(app, routes);
   registerForumRoutes(app, routes);
   registerReportRoutes(app, routes);
+  registerTicketRoutes(app, routes);
   registerNotesRoutes(app, routes);
   registerNotificationRoutes(app, routes);
   registerCertificateRoutes(app, routes);
