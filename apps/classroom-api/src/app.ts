@@ -43,6 +43,7 @@ import { registerAuthRoutes } from './routes/auth.ts';
 import { registerCatalogRoutes } from './routes/catalog.ts';
 import { registerCertificateRoutes } from './routes/certificates.ts';
 import type { RouteContext } from './routes/context.ts';
+import { registerEventRoutes } from './routes/events.ts';
 import { registerForumRoutes } from './routes/forum.ts';
 import { registerImageRoutes } from './routes/images.ts';
 import { registerLearningRoutes } from './routes/learning.ts';
@@ -334,6 +335,7 @@ export function buildClassroomApp(options: ClassroomAppOptions): FastifyInstance
   registerForumRoutes(app, routes);
   registerReportRoutes(app, routes);
   registerTicketRoutes(app, routes);
+  registerEventRoutes(app, routes);
   registerNotesRoutes(app, routes);
   registerNotificationRoutes(app, routes);
   registerCertificateRoutes(app, routes);
