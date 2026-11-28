@@ -112,6 +112,10 @@ repositórios).
 - A mesma conferência roda no `pnpm verify:quick` (passo `licencas`) quando a tarefa altera o
   `pnpm-lock.yaml`, o `license-allowlist.json` ou o `scripts/check-licenses.mjs`: dependência
   com licença fora da lista para no `task:finish`, antes do push.
+- O `pnpm verify:quick` também confere o catálogo de ferramentas do MCP (passo `catalogo-mcp`,
+  `pnpm mcp:catalog:check`) quando a tarefa altera o servidor MCP, o contrato da `admin-api`, a
+  matriz de permissões ou o `docs/mcp-ferramentas.md`. Arquivo desatualizado para no
+  `task:finish`; regenere com `pnpm mcp:catalog` ([mcp.md](mcp.md)).
 - CodeQL para JavaScript/TypeScript e para os próprios fluxos; os alertas aparecem em
   *Security → Code scanning*.
 

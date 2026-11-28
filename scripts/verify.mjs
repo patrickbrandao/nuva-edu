@@ -22,6 +22,8 @@ import {
   exitCodeFor,
   formatSummary,
   LICENSES_SCRIPT,
+  MCP_CATALOG_FILE,
+  MCP_CATALOG_SCRIPT,
   NO_PENDING_FLAG,
   normalizePath,
   parseCliArgs,
@@ -357,6 +359,30 @@ export async function licensesStep(plan, { exec = run } = {}) {
   return { status: 'fail', note: 'licença fora de license-allowlist.json' };
 }
 
+/**
+ * Passo "catalogo-mcp" do modo rápido: com o servidor MCP, o contrato da admin-api, a matriz de
+ * permissões ou o próprio arquivo alterados, confere `docs/mcp-ferramentas.md` contra o que o
+ * `mcp:catalog` gera (`pnpm mcp:catalog:check`). Não usa banco. O script sai com 2 quando não há
+ * dependências instaladas: é ambiente, não reprovação.
+ *
+ * @param plan  plano do `planQuick` (usa `plan.mcpCatalog`)
+ * @param exec  roda um comando: `(argv, { cwd }) => código de saída`
+ */
+export async function mcpCatalogStep(plan, { exec = run } = {}) {
+  if (!plan.mcpCatalog) {
+    return { status: 'skipped', note: 'sem mudança' };
+  }
+  heading(`scripts: pnpm ${MCP_CATALOG_SCRIPT}`);
+  const code = await exec(['node', 'scripts/mcp-catalog.mjs', '--check'], { cwd: root });
+  if (code === 0) {
+    return { status: 'ok', note: `${MCP_CATALOG_FILE} em dia` };
+  }
+  if (code === 2) {
+    return { status: 'fail', note: 'sem dependências instaladas', environment: true };
+  }
+  return { status: 'fail', note: `${MCP_CATALOG_FILE} desatualizado: rode pnpm mcp:catalog` };
+}
+
 async function quick(options) {
   const packages = loadPackages();
   const changed = changedFiles(options.files);
@@ -493,6 +519,9 @@ async function quick(options) {
 
   // Dependência nova (lockfile alterado): a licença dela tem de estar na lista.
   await step('licencas', () => licensesStep(plan));
+
+  // Servidor MCP ou contrato alterados: o catálogo gerado em `docs/` tem de acompanhar.
+  await step('catalogo-mcp', () => mcpCatalogStep(plan));
 
   return finish();
 }

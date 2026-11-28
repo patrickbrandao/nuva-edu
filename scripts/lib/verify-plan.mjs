@@ -38,6 +38,36 @@ export const LICENSE_FILES = [
 /** Script da raiz que confere as licenças das dependências. */
 export const LICENSES_SCRIPT = 'licenses:check';
 
+/** Catálogo de ferramentas do MCP gerado em `docs/` (spec 027); não se edita à mão. */
+export const MCP_CATALOG_FILE = 'docs/mcp-ferramentas.md';
+
+/** Script da raiz que confere o catálogo gerado contra o servidor MCP e o contrato. */
+export const MCP_CATALOG_SCRIPT = 'mcp:catalog:check';
+
+/** Pacote e script que geram o catálogo; sem eles não há o que conferir. */
+export const MCP_CATALOG_GENERATOR = { dir: 'apps/admin-api', script: 'mcp:catalog' };
+
+/**
+ * O que muda o texto do catálogo do MCP: o código do servidor MCP e o leitor do contrato na
+ * admin-api, o contrato, a matriz de permissões do núcleo (coluna "Papel"), o script que confere
+ * e o próprio arquivo gerado. Caminho terminado em `/` vale como prefixo.
+ */
+export const MCP_CATALOG_SOURCES = [
+  'apps/admin-api/src/mcp/',
+  'apps/admin-api/src/contract.ts',
+  'apps/admin-api/openapi.yaml',
+  'packages/core/src/modules/permissions/',
+  'scripts/mcp-catalog.mjs',
+  MCP_CATALOG_FILE,
+];
+
+/** O caminho (relativo à raiz) liga a conferência do catálogo do MCP? */
+export function touchesMcpCatalog(path) {
+  return MCP_CATALOG_SOURCES.some((source) =>
+    source.endsWith('/') ? path.startsWith(source) : path === source,
+  );
+}
+
 /** Nome usado para a raiz do repositório quando ela é tratada como um pacote. */
 export const ROOT_PACKAGE = '(raiz)';
 
@@ -59,7 +89,8 @@ quick  confere só o que mudou: alterações não commitadas mais os commits do 
        zero se algum falhar.
        Contrato alterado roda o teste de contrato da API e confere o cliente gerado; migration
        alterada roda os testes de banco e confere os tipos gerados do banco; pnpm-lock.yaml
-       ou license-allowlist.json alterados conferem as licenças das dependências.
+       ou license-allowlist.json alterados conferem as licenças das dependências; servidor MCP
+       ou contrato da admin-api alterados conferem o catálogo gerado em docs/mcp-ferramentas.md.
 full   lint, tipos, tipos gerados do banco, todos os testes com banco isolado (Testcontainers),
        contrato (testes e check-contract --no-pending de cada API), banco e build; --e2e
        acrescenta os testes de ponta a ponta. Para na primeira falha.
@@ -282,7 +313,8 @@ function addTo(map, key, values) {
  *          `null` quer dizer "a suíte inteira do pacote". `client`: pacotes do cliente gerado a
  *          conferir (contrato ou gerado alterado). `dbTypes`: pacotes cujos tipos gerados do
  *          banco conferir (migration ou gerado alterado). `licenses`: verdadeiro quando um dos
- *          `LICENSE_FILES` mudou (inclusive apagado).
+ *          `LICENSE_FILES` mudou (inclusive apagado). `mcpCatalog`: verdadeiro quando mudou
+ *          algo de `MCP_CATALOG_SOURCES` e a admin-api tem o gerador (`MCP_CATALOG_GENERATOR`).
  */
 export function planQuick({ changed, packages, exists }) {
   const plan = {
@@ -294,6 +326,7 @@ export function planQuick({ changed, packages, exists }) {
     database: new Map(),
     dbTypes: [],
     licenses: false,
+    mcpCatalog: false,
   };
   const typed = new Set();
   let allTypes = false;
@@ -309,6 +342,13 @@ export function planQuick({ changed, packages, exists }) {
 
     if (LICENSE_FILES.includes(path)) {
       plan.licenses = true;
+    }
+    if (touchesMcpCatalog(path)) {
+      plan.mcpCatalog = packages.some(
+        (candidate) =>
+          candidate.dir === MCP_CATALOG_GENERATOR.dir &&
+          candidate.scripts[MCP_CATALOG_GENERATOR.script],
+      );
     }
 
     if (!deleted && LINT_EXTENSIONS.test(path) && !LINT_EXCLUDED.test(path)) {

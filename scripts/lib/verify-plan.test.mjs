@@ -14,6 +14,9 @@ import {
   exitCodeFor,
   formatSummary,
   LICENSE_FILES,
+  MCP_CATALOG_FILE,
+  MCP_CATALOG_GENERATOR,
+  MCP_CATALOG_SOURCES,
   packageOf,
   parseCliArgs,
   parseWorkspacePatterns,
@@ -551,6 +554,47 @@ describe('plano do modo rápido: licenças', () => {
     assert.equal(plan('packages/core/src/access.ts').licenses, false);
     assert.equal(plan('packages/core/pnpm-lock.yaml').licenses, false);
     assert.equal(plan('scripts/verify.mjs', 'README.md').licenses, false);
+  });
+});
+
+describe('plano do modo rápido: catálogo do MCP', () => {
+  const withScript = [
+    ...packages.filter((pkg) => pkg.dir !== MCP_CATALOG_GENERATOR.dir),
+    describePackage(MCP_CATALOG_GENERATOR.dir, {
+      name: '@nuva-edu/admin-api',
+      scripts: { [MCP_CATALOG_GENERATOR.script]: 'node src/mcp/print-catalog.ts' },
+    }),
+  ];
+  const plan = (...paths) =>
+    planQuick({ changed: changedOf(...paths), packages: withScript, exists: disk() });
+
+  test('servidor MCP, contrato, permissões, script ou o gerado ligam a conferência', () => {
+    for (const source of MCP_CATALOG_SOURCES) {
+      const path = source.endsWith('/') ? `${source}tools/users.ts` : source;
+      assert.equal(plan(path).mcpCatalog, true, path);
+    }
+    assert.equal(plan('README.md', 'apps/admin-api/src/mcp/describe.ts').mcpCatalog, true);
+  });
+
+  test('arquivo gerado apagado também confere', () => {
+    const result = planQuick({
+      changed: [{ path: MCP_CATALOG_FILE, deleted: true }],
+      packages: withScript,
+      exists: disk(),
+    });
+    assert.equal(result.mcpCatalog, true);
+  });
+
+  test('outra mudança não confere; sem o gerador na admin-api, nunca', () => {
+    assert.equal(plan('apps/admin-api/src/routes/users.ts').mcpCatalog, false);
+    assert.equal(plan('apps/classroom-api/openapi.yaml').mcpCatalog, false);
+    assert.equal(plan('docs/mcp.md').mcpCatalog, false);
+    const without = planQuick({
+      changed: changedOf('apps/admin-api/openapi.yaml'),
+      packages: packages.filter((pkg) => pkg.dir !== MCP_CATALOG_GENERATOR.dir),
+      exists: disk(),
+    });
+    assert.equal(without.mcpCatalog, false);
   });
 });
 

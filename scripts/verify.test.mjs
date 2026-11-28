@@ -6,6 +6,7 @@ import { describePackage, describeRoot, exitCodeFor, formatSummary } from './lib
 import {
   fullSteps,
   licensesStep,
+  mcpCatalogStep,
   preparedNote,
   prepareLocalDatabase,
   runSequence,
@@ -48,6 +49,7 @@ describe('linha de comando do verify', () => {
       'banco',
       'tipos-banco',
       'licencas',
+      'catalogo-mcp',
     ]) {
       assert.match(result.stdout, new RegExp(`^– ${name}\\s+pulado`, 'm'));
     }
@@ -473,5 +475,39 @@ describe('passo licencas do quick', () => {
     const result = verify('quick', '--files', 'pnpm-lock.yaml');
     assert.match(result.stdout, /^[✓✗] licencas\s/m, result.stdout + result.stderr);
     assert.match(result.stdout, /^– lint\s+pulado/m);
+  });
+});
+
+describe('passo catalogo-mcp do quick', () => {
+  const calls = [];
+  const exec = (code) => async (argv) => {
+    calls.push(argv);
+    return code;
+  };
+
+  test('sem mudança no servidor MCP nem no contrato: pulado, sem rodar nada', async () => {
+    calls.length = 0;
+    const result = await mcpCatalogStep({ mcpCatalog: false }, { exec: exec(0) });
+    assert.equal(result.status, 'skipped');
+    assert.equal(calls.length, 0);
+  });
+
+  test('roda mcp-catalog --check; 0 passa, 1 reprova e ensina a regenerar, 2 é ambiente', async () => {
+    calls.length = 0;
+    assert.equal((await mcpCatalogStep({ mcpCatalog: true }, { exec: exec(0) })).status, 'ok');
+    assert.deepEqual(calls[0], ['node', 'scripts/mcp-catalog.mjs', '--check']);
+    const stale = await mcpCatalogStep({ mcpCatalog: true }, { exec: exec(1) });
+    assert.equal(stale.status, 'fail');
+    assert.equal(stale.environment, undefined);
+    assert.match(stale.note, /pnpm mcp:catalog/);
+    const noDeps = await mcpCatalogStep({ mcpCatalog: true }, { exec: exec(2) });
+    assert.equal(noDeps.status, 'fail');
+    assert.equal(noDeps.environment, true);
+  });
+
+  test('quick com --files docs/mcp-ferramentas.md roda a conferência (não fica pulada)', () => {
+    const result = verify('quick', '--files', 'docs/mcp-ferramentas.md');
+    assert.match(result.stdout, /^[✓✗] catalogo-mcp\s/m, result.stdout + result.stderr);
+    assert.match(result.stdout, /^– licencas\s+pulado/m);
   });
 });
