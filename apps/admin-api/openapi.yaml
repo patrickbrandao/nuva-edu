@@ -1033,7 +1033,6 @@ paths:
       operationId: listUserMcpKeys
       tags: [mcp-keys]
       summary: Chaves MCP de um usuário
-      x-nuva-pending: true
       x-permission: mcp_key.manage_all
       description: |
         Só `admin` (`specs/027-mcp.md`, "Chaves"). Todas as chaves do usuário, em qualquer
@@ -1070,7 +1069,6 @@ paths:
       operationId: listMcpKeys
       tags: [mcp-keys]
       summary: Minhas chaves MCP
-      x-nuva-pending: true
       x-permission: mcp_key.own
       description: |
         Só `admin` e `manager` (`specs/027-mcp.md`, "Chaves"). As chaves de quem pede, em
@@ -1101,7 +1099,6 @@ paths:
       operationId: createMcpKey
       tags: [mcp-keys]
       summary: Emitir chave MCP
-      x-nuva-pending: true
       x-permission: mcp_key.own
       description: |
         Emite uma chave para quem pede; emitir em nome de outro não existe. A resposta é a única
@@ -1167,7 +1164,6 @@ paths:
       operationId: revokeMcpKey
       tags: [mcp-keys]
       summary: Revogar chave MCP
-      x-nuva-pending: true
       x-permission: mcp_key.own
       description: |
         Revoga a própria chave, ativa ou expirada; o `admin` (`mcp_key.manage_all`) revoga a de
