@@ -2248,6 +2248,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agenda de eventos
+         * @description Eventos que começam no período (`from` inclusive, `to` exclusivo), em ordem de início, para a
+         *     agenda mensal e o filtro por dia (`specs/018-calendario-e-eventos.md`, RF-06). O período vai
+         *     de 1 instante a 62 dias: fora disso, ou sem `from`/`to`, `400` `validation_failed`. Todo
+         *     cadastrado vê título, descrição, data, tipo e público; `canJoin` diz se o usuário pertence ao
+         *     público (ou é da equipe). O evento cancelado aparece com `status: canceled` só até o fim dele.
+         *     Nenhum item traz o link de transmissão: ele só sai por `GET /api/v1/events/{id}/join`.
+         *
+         *     `serverTime` é a hora do servidor usada nos `status`; a tela recalcula o status a partir dela,
+         *     de `startsAt` e de `endsAt`, sem recarregar (RNF-02).
+         */
+        get: operations["listEventAgenda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eventos ao vivo agora
+         * @description Eventos em andamento (`startsAt` ≤ agora < `endsAt`, não cancelados) que o usuário pode
+         *     acompanhar, em ordem de início: é o banner da página inicial (`specs/018-calendario-e-eventos.md`,
+         *     "Regras"). Evento de cujo público o usuário não faz parte não entra, então todo item tem
+         *     `canJoin: true`. Sem parâmetros e sem o link de transmissão, que só sai por
+         *     `GET /api/v1/events/{id}/join`. Lista vazia quando não há evento ao vivo.
+         */
+        get: operations["listLiveEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gravações de eventos
+         * @description Eventos passados (não cancelados) que apontam para uma aula de gravação, do mais recente para o
+         *     mais antigo, paginados por cursor: a aba "Gravações". Só entra o evento cuja aula está
+         *     publicada, em curso publicado e não arquivado. `recording.url` é a rota da aula no classroom;
+         *     o acesso a ela é decidido ao abri-la, pelas regras da própria aula
+         *     (`specs/014-aprendizado-e-progresso.md`). Todo item tem `status: past`; a resposta não traz
+         *     `serverTime`.
+         */
+        get: operations["listEventRecordings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler evento
+         * @description Detalhes do evento, sem o link de transmissão. Quem não pertence ao público recebe
+         *     `canJoin: false` e, no público `product`, os produtos do evento em `products`: é o bloqueio
+         *     "exclusivo para alunos", com o caminho para obter acesso (os produtos, ou a vitrine).
+         *     `joinOpensAt` é quando o link passa a ser entregue (15 minutos antes do início) e `serverTime`
+         *     a hora do servidor usada no `status`. `recording` vem preenchido quando o evento aponta para
+         *     uma aula publicada; evento cancelado responde com `status: canceled` e sem gravação.
+         *     Inexistente: `404`.
+         */
+        get: operations["getEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obter o link de transmissão
+         * @description Única operação que devolve o link de transmissão (`specs/018-calendario-e-eventos.md`, RF-04),
+         *     decidida pela hora do servidor: a quem pertence ao público (ou é da equipe), de 15 minutos
+         *     antes do início até o fim.
+         *
+         *     - Fora do público: `403` `event_forbidden`.
+         *     - Antes da janela: `409` `event_not_open`, com `opensAt` no corpo do erro.
+         *     - Depois do fim: `409` `event_ended`.
+         *     - Na janela, mas sem link cadastrado: `409` `event_link_unavailable`.
+         *     - Evento cancelado ou inexistente: `404`.
+         *
+         *     A resposta não deve ser guardada em cache pela tela além de `endsAt`.
+         */
+        get: operations["joinEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4210,6 +4343,142 @@ export interface components {
             /** @description `true` quando o relato foi somado a um chamado que já existia. */
             merged: boolean;
         };
+        /**
+         * @description Tipo do evento (`specs/018-calendario-e-eventos.md`, "Regras").
+         * @enum {string}
+         */
+        EventKind: "live" | "meeting" | "workshop" | "other";
+        /**
+         * @description Status do evento pela hora do servidor: `upcoming` antes do início, `live` do início ao
+         *     fim, `past` depois do fim; `canceled` é o único guardado, e prevalece sobre o relógio.
+         * @enum {string}
+         */
+        EventStatus: "upcoming" | "live" | "past" | "canceled";
+        /**
+         * @description Público de evento e de novidade: `all` (qualquer cadastrado), `active` (quem tem direito
+         *     ativo a produto que não é `open`) ou `product` (quem tem direito ativo a um dos produtos
+         *     listados). A equipe sempre pertence ao público.
+         * @enum {string}
+         */
+        Audience: "all" | "active" | "product";
+        /** @description Produto do público `product`, com título e slug para a tela mostrar o caminho de acesso. */
+        AudienceProductRef: {
+            productType: components["schemas"]["ProductType"];
+            productId: components["schemas"]["Uuid"];
+            title: string;
+            slug: string;
+        };
+        /** @description O evento como o aluno o vê em listagens. Nunca traz o link de transmissão. */
+        EventSummary: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            /** @description Descrição em HTML saneado no servidor (ADR 0027). */
+            descriptionHtml: string;
+            kind: components["schemas"]["EventKind"];
+            startsAt: components["schemas"]["DateTime"];
+            endsAt: components["schemas"]["DateTime"];
+            status: components["schemas"]["EventStatus"];
+            audience: components["schemas"]["Audience"];
+            /** @description O usuário pertence ao público (ou é da equipe) e pode pedir o link na janela. */
+            canJoin: boolean;
+            /** @description Curso relacionado, se houver. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Agrupa os eventos criados pela mesma repetição semanal. */
+            seriesId: components["schemas"]["Uuid"] | null;
+            /** @description Capa do evento (imagem `event_cover`, variantes 480 e 1280), se houver. */
+            coverImageId: components["schemas"]["Uuid"] | null;
+            /** @description O evento aponta para uma aula de gravação. */
+            hasRecording: boolean;
+        };
+        /** @description Eventos de uma consulta, com a hora do servidor usada nos `status` (RNF-02). */
+        EventAgenda: {
+            serverTime: components["schemas"]["DateTime"];
+            items: components["schemas"]["EventSummary"][];
+        };
+        /** @description Aula que guarda a gravação do evento. O acesso segue as regras da própria aula. */
+        EventRecordingRef: {
+            lessonId: components["schemas"]["Uuid"];
+            lessonTitle: string;
+            courseId: components["schemas"]["Uuid"];
+            courseTitle: string;
+            /**
+             * Format: uri-reference
+             * @description Rota da aula no classroom (`/meus-cursos/{slug}/aulas/{lessonId}`).
+             */
+            url: string;
+        };
+        /** @description Detalhe do evento para o aluno. Nunca traz o link de transmissão. */
+        EventView: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            /** @description Descrição em HTML saneado no servidor (ADR 0027). */
+            descriptionHtml: string;
+            kind: components["schemas"]["EventKind"];
+            startsAt: components["schemas"]["DateTime"];
+            endsAt: components["schemas"]["DateTime"];
+            status: components["schemas"]["EventStatus"];
+            audience: components["schemas"]["Audience"];
+            /** @description O usuário pertence ao público (ou é da equipe) e pode pedir o link na janela. */
+            canJoin: boolean;
+            /** @description Curso relacionado, se houver. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Agrupa os eventos criados pela mesma repetição semanal. */
+            seriesId: components["schemas"]["Uuid"] | null;
+            /** @description Capa do evento (imagem `event_cover`, variantes 480 e 1280), se houver. */
+            coverImageId: components["schemas"]["Uuid"] | null;
+            /** @description O evento aponta para uma aula de gravação. */
+            hasRecording: boolean;
+            serverTime: components["schemas"]["DateTime"];
+            /** @description Quando o link passa a ser entregue (15 minutos antes do início). */
+            joinOpensAt: components["schemas"]["DateTime"];
+            /** @description Produtos do público `product`; vazio nos demais públicos. */
+            products: components["schemas"]["AudienceProductRef"][];
+            /** @description Gravação, quando a aula apontada está publicada. */
+            recording: components["schemas"]["EventRecordingRef"] | null;
+        };
+        /** @description O link de transmissão, entregue só na janela e a quem pertence ao público. */
+        EventJoin: {
+            /**
+             * Format: uri
+             * @description URL `https` da transmissão no serviço externo.
+             */
+            streamUrl: string;
+            /** @description Fim do evento; depois dele o link deixa de ser entregue. */
+            endsAt: components["schemas"]["DateTime"];
+        };
+        /** @description Evento passado com gravação, na aba "Gravações". */
+        EventRecording: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            /** @description Descrição em HTML saneado no servidor (ADR 0027). */
+            descriptionHtml: string;
+            kind: components["schemas"]["EventKind"];
+            startsAt: components["schemas"]["DateTime"];
+            endsAt: components["schemas"]["DateTime"];
+            status: components["schemas"]["EventStatus"];
+            audience: components["schemas"]["Audience"];
+            /** @description O usuário pertence ao público (ou é da equipe) e pode pedir o link na janela. */
+            canJoin: boolean;
+            /** @description Curso relacionado, se houver. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Agrupa os eventos criados pela mesma repetição semanal. */
+            seriesId: components["schemas"]["Uuid"] | null;
+            /** @description Capa do evento (imagem `event_cover`, variantes 480 e 1280), se houver. */
+            coverImageId: components["schemas"]["Uuid"] | null;
+            /** @description O evento aponta para uma aula de gravação. */
+            hasRecording: boolean;
+            recording: components["schemas"]["EventRecordingRef"];
+        };
+        EventRecordingPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["EventRecording"][];
+        };
+        /**
+         * @description `Problem` do `409` de `GET /api/v1/events/{id}/join`. `opensAt` só vem com o `code`
+         *     `event_not_open`: é quando o link passa a ser entregue.
+         */
+        EventJoinConflictProblem: components["schemas"]["Problem"] & {
+            opensAt?: components["schemas"]["DateTime"];
+        };
     };
     responses: {
         /**
@@ -4434,6 +4703,19 @@ export interface components {
             };
             content: {
                 "application/problem+json": components["schemas"]["NoteConflictProblem"];
+            };
+        };
+        /**
+         * @description O link não pode ser entregue agora: `event_not_open` (antes da janela, com `opensAt`),
+         *     `event_ended` (depois do fim) ou `event_link_unavailable` (sem link cadastrado).
+         */
+        EventJoinConflict: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["EventJoinConflictProblem"];
             };
         };
     };
@@ -8078,6 +8360,160 @@ export interface operations {
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEventAgenda: {
+        parameters: {
+            query: {
+                /** @description Início do período (inclusive), pelo `startsAt` do evento. */
+                from: components["schemas"]["DateTime"];
+                /** @description Fim do período (exclusivo); até 62 dias depois de `from`. */
+                to: components["schemas"]["DateTime"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eventos do período. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventAgenda"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listLiveEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Eventos ao vivo visíveis para o usuário. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventAgenda"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEventRecordings: {
+        parameters: {
+            query?: {
+                /** @description Quantidade de itens por página. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Valor de `nextCursor` da página anterior. Ausente na primeira página. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de gravações. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRecordingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O evento. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    joinEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O link de transmissão. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventJoin"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["EventJoinConflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

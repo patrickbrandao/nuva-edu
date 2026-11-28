@@ -1306,12 +1306,14 @@ export interface paths {
         /**
          * Envio de imagem
          * @description Recebe uma imagem em `multipart/form-data` (`specs/029-imagens.md`, "Fluxo de envio"):
-         *     `purpose` primeiro, depois `file` (um arquivo só). No admin há duas finalidades:
-         *     `product_cover` (16:9, cortada, variantes 480 e 1280), de `instructor`, `manager` e `admin`,
-         *     e `school_logo` (proporção original, sem corte, variantes 64, 256 e 512), só do `admin`. A
-         *     imagem passa a ter referência quando vira capa (`coverImageId` de curso, ebook ou pacote)
-         *     ou o logotipo da escola (`settings` `school.logo_image_id`, gravado por
-         *     `PUT /api/v1/settings/branding`); sem referência, o expurgo a apaga em 24 h.
+         *     `purpose` primeiro, depois `file` (um arquivo só). No admin há três finalidades:
+         *     `product_cover` (16:9, cortada, variantes 480 e 1280), de `instructor`, `manager` e `admin`;
+         *     `event_cover` (16:9, cortada, variantes 480 e 1280), de `manager` e `admin` (o `instructor`
+         *     recebe `403` `permission_denied`); e `school_logo` (proporção original, sem corte, variantes
+         *     64, 256 e 512), só do `admin`. A imagem passa a ter referência quando vira capa
+         *     (`coverImageId` de curso, ebook, pacote ou evento) ou o logotipo da escola (`settings`
+         *     `school.logo_image_id`, gravado por `PUT /api/v1/settings/branding`); sem referência, o
+         *     expurgo a apaga em 24 h.
          *
          *     Nas finalidades de proporção original a imagem não é cortada: o nome da variante é o
          *     maior lado do arquivo gerado, então `width` é o nome e `height` a altura real. Nenhuma
@@ -2998,6 +3000,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar eventos
+         * @description Eventos ao alcance de quem gere, do início mais recente para o mais antigo, paginados por
+         *     cursor, com o link de transmissão e os produtos do público. Filtros por período do início
+         *     (`from` inclusive, `to` exclusivo) e por curso relacionado. `manager` e `admin` veem todos; o
+         *     `instructor`, só os ligados aos próprios cursos. O cancelado continua na lista, com
+         *     `status: canceled`. `serverTime` é a hora do servidor usada nos `status`.
+         */
+        get: operations["listEvents"];
+        put?: never;
+        /**
+         * Criar evento
+         * @description Cria o evento e, com `repeatWeeks` de 2 a 26, um por semana no mesmo horário local do fuso da
+         *     escola: eventos independentes, editáveis um a um, com o mesmo `seriesId`. A resposta é sempre a
+         *     lista dos eventos criados, em ordem de início (um item sem repetição). Cada evento futuro ganha
+         *     o lembrete de 30 minutos antes; o público é avisado uma vez (`event.created`, do primeiro). Um
+         *     registro de auditoria `event.create` por evento, sem o link.
+         *
+         *     O `instructor` só cria evento com `courseId` de um curso dele: sem curso, ou com curso de
+         *     outro dono, `403` `permission_denied`.
+         *
+         *     `422`: `event_time_invalid` (fim não posterior ao início, ou mais de 12 horas),
+         *     `event_title_invalid` (título em branco), `markdown_invalid` (descrição em branco),
+         *     `event_stream_url_invalid` (link que não é URL `https`), `event_products_invalid` (produto
+         *     inexistente), `event_course_invalid`, `event_recording_invalid` (curso ou aula inexistente) e
+         *     `cover_image_invalid` (imagem que não é `event_cover`).
+         */
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler evento
+         * @description O evento como a equipe o vê, com o link de transmissão e os produtos do público. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+         *     cursos. Fora do alcance: `404`.
+         */
+        get: operations["getEvent"];
+        put?: never;
+        post?: never;
+        /**
+         * Apagar evento
+         * @description Apaga o evento (cancelado ou não) e o lembrete pendente, com registro `event.delete`. Não avisa
+         *     o público: para avisar, cancele antes. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+         *     cursos. Fora do alcance: `404`.
+         */
+        delete: operations["deleteEvent"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar evento
+         * @description Altera só este evento; os demais da mesma série seguem como estão. Campo ausente não muda;
+         *     `null` em `streamUrl`, `courseId`, `recordingLessonId` ou `coverImageId` limpa o campo. Mudar o
+         *     início refaz o lembrete. Passar `audience` para `product` troca a lista pelos `products`
+         *     enviados; sair de `product` apaga a lista. Não avisa o público. A auditoria (`event.update`)
+         *     guarda só os nomes dos campos alterados, nunca o link.
+         *
+         *     Evento cancelado não é editado, só apagado: `409` `event_canceled`. O `instructor` não tira o
+         *     evento dos próprios cursos (`courseId` nulo ou de outro dono): `403` `permission_denied`.
+         *     `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+         *     cursos. Fora do alcance: `404`.
+         *
+         *     `422`: os mesmos códigos de `POST /api/v1/events`; `event_time_invalid` vale para o par
+         *     resultante de início e fim.
+         */
+        patch: operations["updateEvent"];
+        trace?: never;
+    };
+    "/api/v1/events/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar evento
+         * @description Marca o cancelamento (`canceledAt`), tira o lembrete da fila e, se o evento ainda não terminou,
+         *     avisa o público (`event.canceled`). Repetir a chamada devolve o mesmo evento, sem novo aviso
+         *     nem novo registro de auditoria. Não há como desfazer: evento cancelado só se apaga. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+         *     cursos. Fora do alcance: `404`.
+         */
+        post: operations["cancelEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3537,10 +3646,11 @@ export interface components {
         /**
          * @description Finalidade da imagem enviada pelo admin (`specs/029-imagens.md`). `product_cover` é a capa
          *     de curso, ebook e pacote, de `instructor`, `manager` e `admin`; `school_logo` é o logotipo
-         *     da escola, só do `admin`, enviado antes de `PUT /api/v1/settings/branding`.
+         *     da escola, só do `admin`, enviado antes de `PUT /api/v1/settings/branding`; `event_cover` é
+         *     a capa de evento, de `manager` e `admin`, usada no `coverImageId` do evento.
          * @enum {string}
          */
-        ImagePurpose: "product_cover" | "school_logo";
+        ImagePurpose: "product_cover" | "school_logo" | "event_cover";
         /**
          * @description Uma variante gerada da imagem enviada. `width` é o nome da variante — a largura nas
          *     finalidades com corte e o maior lado do arquivo gerado nas de proporção original —, e
@@ -5563,6 +5673,125 @@ export interface components {
             /** @description Novo responsável; `null` retira a atribuição. */
             assigneeId?: components["schemas"]["Uuid"] | null;
             kind?: components["schemas"]["TicketKind"];
+        };
+        /**
+         * @description Tipo do evento (`specs/018-calendario-e-eventos.md`, "Regras").
+         * @enum {string}
+         */
+        EventKind: "live" | "meeting" | "workshop" | "other";
+        /**
+         * @description Status do evento pela hora do servidor: `upcoming` antes do início, `live` do início ao
+         *     fim, `past` depois do fim; `canceled` é o único guardado, e prevalece sobre o relógio.
+         * @enum {string}
+         */
+        EventStatus: "upcoming" | "live" | "past" | "canceled";
+        /**
+         * @description Público de evento e de novidade: `all` (qualquer cadastrado), `active` (quem tem direito
+         *     ativo a produto que não é `open`) ou `product` (quem tem direito ativo a um dos produtos
+         *     listados). A equipe sempre pertence ao público.
+         * @enum {string}
+         */
+        Audience: "all" | "active" | "product";
+        /** @description Produto do público `product`, com título e slug para a tela mostrar o caminho de acesso. */
+        AudienceProductRef: {
+            productType: components["schemas"]["ProductType"];
+            productId: components["schemas"]["Uuid"];
+            title: string;
+            slug: string;
+        };
+        /** @description Produto do público `product`, na escrita. */
+        AudienceProductInput: {
+            productType: components["schemas"]["ProductType"];
+            productId: components["schemas"]["Uuid"];
+        };
+        /** @description O evento como a equipe o vê, com o link de transmissão. */
+        Event: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            /** @description Markdown como foi escrito. */
+            descriptionMd: string;
+            /** @description HTML saneado no servidor (ADR 0027). */
+            descriptionHtml: string;
+            kind: components["schemas"]["EventKind"];
+            startsAt: components["schemas"]["DateTime"];
+            endsAt: components["schemas"]["DateTime"];
+            status: components["schemas"]["EventStatus"];
+            /** @description Link de transmissão (URL `https`); nulo enquanto não foi informado. */
+            streamUrl: string | null;
+            audience: components["schemas"]["Audience"];
+            /** @description Produtos do público `product`; vazio nos demais públicos. */
+            products: components["schemas"]["AudienceProductRef"][];
+            /** @description Curso relacionado, se houver. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Aula que guarda a gravação, se houver. */
+            recordingLessonId: components["schemas"]["Uuid"] | null;
+            /** @description Agrupa os eventos criados pela mesma repetição semanal. */
+            seriesId: components["schemas"]["Uuid"] | null;
+            /** @description Capa do evento (imagem `event_cover`), se houver. */
+            coverImageId: components["schemas"]["Uuid"] | null;
+            /** @description Quando foi cancelado; nulo se não foi. */
+            canceledAt: components["schemas"]["DateTime"] | null;
+            createdBy: components["schemas"]["Uuid"];
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+        };
+        /** @description Página de eventos, com a hora do servidor usada nos `status` (RNF-02). */
+        EventPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["Event"][];
+            serverTime: components["schemas"]["DateTime"];
+        };
+        /** @description Eventos criados por `POST /api/v1/events`, em ordem de início: um, ou um por semana. */
+        EventList: {
+            items: components["schemas"]["Event"][];
+        };
+        /** @description Dados do evento. Sem `audience`, o público é `all`. */
+        CreateEvent: {
+            title: string;
+            /** @description Descrição em Markdown; o servidor grava também o HTML saneado. */
+            descriptionMd: string;
+            kind: components["schemas"]["EventKind"];
+            /** @description Início, com fuso; guardado em UTC. */
+            startsAt: components["schemas"]["DateTime"];
+            /** @description Fim; depois do início e no máximo 12 horas depois. */
+            endsAt: components["schemas"]["DateTime"];
+            /** @description URL `https` da transmissão; nulo (ou vazio) enquanto não existe. */
+            streamUrl?: string | null;
+            audience?: components["schemas"]["Audience"];
+            /** @description Produtos do público; só é lido com `audience` `product`. */
+            products?: components["schemas"]["AudienceProductInput"][];
+            /** @description Curso relacionado; obrigatório para o `instructor`. */
+            courseId?: components["schemas"]["Uuid"] | null;
+            /** @description Aula que guarda a gravação. */
+            recordingLessonId?: components["schemas"]["Uuid"] | null;
+            /** @description Imagem de finalidade `event_cover`, enviada antes por `POST /api/v1/images`. */
+            coverImageId?: components["schemas"]["Uuid"] | null;
+            /**
+             * @description Total de eventos criados, um por semana; 1 não repete.
+             * @default 1
+             */
+            repeatWeeks: number;
+        };
+        /** @description Campos a alterar; ao menos um. */
+        UpdateEvent: {
+            title?: string;
+            /** @description Descrição em Markdown; o servidor grava também o HTML saneado. */
+            descriptionMd?: string;
+            kind?: components["schemas"]["EventKind"];
+            /** @description Início, com fuso; guardado em UTC. */
+            startsAt?: components["schemas"]["DateTime"];
+            /** @description Fim; depois do início e no máximo 12 horas depois. */
+            endsAt?: components["schemas"]["DateTime"];
+            /** @description URL `https` da transmissão; nulo (ou vazio) enquanto não existe. */
+            streamUrl?: string | null;
+            audience?: components["schemas"]["Audience"];
+            /** @description Produtos do público; só é lido com `audience` `product`. */
+            products?: components["schemas"]["AudienceProductInput"][];
+            /** @description Curso relacionado; obrigatório para o `instructor`. */
+            courseId?: components["schemas"]["Uuid"] | null;
+            /** @description Aula que guarda a gravação. */
+            recordingLessonId?: components["schemas"]["Uuid"] | null;
+            /** @description Imagem de finalidade `event_cover`, enviada antes por `POST /api/v1/images`. */
+            coverImageId?: components["schemas"]["Uuid"] | null;
         };
     };
     responses: {
@@ -11275,6 +11504,208 @@ export interface operations {
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEvents: {
+        parameters: {
+            query?: {
+                /** @description Só os eventos que começam a partir deste instante (inclusive). */
+                from?: components["schemas"]["DateTime"];
+                /** @description Só os eventos que começam antes deste instante (exclusivo). */
+                to?: components["schemas"]["DateTime"];
+                /** @description Só os eventos ligados a este curso. */
+                courseId?: components["schemas"]["Uuid"];
+                /** @description Quantidade de itens por página. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Valor de `nextCursor` da página anterior. Ausente na primeira página. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de eventos. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEvent"];
+            };
+        };
+        responses: {
+            /** @description Eventos criados. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O evento. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Evento apagado. */
+            204: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEvent"];
+            };
+        };
+        responses: {
+            /** @description O evento, já alterado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    cancelEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O evento, cancelado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
