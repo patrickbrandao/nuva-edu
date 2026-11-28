@@ -33,7 +33,7 @@ A equipe tem poderes amplos (inclusive ver senhas, no caso do admin) e agentes d
 | Vendas | `plan.*`, `coupon.*`, `order.refund`, `sales.export` |
 | Acessos | `entitlement.grant`, `entitlement.revoke` |
 | Comunidade | `forum.post_hide`, `forum.post_edit`, `forum.topic_close`, `forum.topic_pin`, `forum.category.*`, `case.hide`, `report.resolve`, `badge.award`, `points.adjust` |
-| Suporte | `ticket.reply`, `ticket.set_status` |
+| Suporte | `ticket.open` (pelo aluno, origem `classroom`), `ticket.reply` (resposta ou nota da equipe), `ticket.set_status` (pela equipe, pelo aluno ao marcar como resolvido e pelo worker no fechamento automático), `ticket.assign`, `ticket.set_kind`; nas mudanças, `details` traz `from` e `to`; o texto das mensagens nunca entra no registro |
 | Conteúdo da escola | `event.create` (um registro por evento da repetição), `event.update` (`details` só com os nomes dos campos alterados), `event.cancel`, `event.delete`; o link de transmissão nunca entra no registro. `announcement.create`, `announcement.update` (`details` só com os nomes dos campos alterados e se houve "avisar novamente"), `announcement.schedule`, `announcement.unschedule`, `announcement.publish` (pela equipe ou, na agendada, pelo worker), `announcement.archive`, `announcement.delete` |
 | Configuração | `settings.update`, `terms.publish` |
 | MCP | `mcp_key.create`, `mcp_key.revoke`, `mcp.tool_call` |

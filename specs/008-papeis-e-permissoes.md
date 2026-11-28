@@ -78,7 +78,7 @@ Legenda: ✓ permitido · ◐ só nos próprios cursos · — negado.
 | Ocultar e destacar cases | — | — | ✓ | ✓ |
 | Conceder medalha manual | — | ◐ (a alunos dos seus cursos) | ✓ | ✓ |
 | Editar tabela de pontos, níveis e medalhas | — | — | — | ✓ |
-| Atender chamados | — | ◐ (só os de conteúdo dos seus cursos, inclusive "link quebrado") | ✓ | ✓ |
+| Atender chamados | — | ◐ (só os de conteúdo dos seus cursos: `question`, `broken_link`, `bug`, `suggestion`) | ✓ | ✓ |
 | Ver progresso e certificados dos alunos | — | ◐ | ✓ | ✓ |
 | Emitir e reemitir certificado manualmente ([015](015-certificados.md)) | — | — | ✓ | ✓ |
 | Revogar certificado | — | — | — | ✓ |
@@ -137,7 +137,7 @@ Cada linha das matrizes é uma ação de `packages/core`, com o identificador ab
 ### Regra do instrutor
 
 - Cada curso tem `owner_id`. Quem cria o curso como `instructor` vira o dono; `manager` e `admin` podem atribuir o dono.
-- "Próprios cursos" inclui: módulos, aulas e links do curso; ebooks vinculados ao curso (vínculo, não o ebook em si); a categoria e os tópicos do curso no fórum; denúncias sobre esse conteúdo; progresso e certificados dos alunos do curso; eventos e novidades ligados ao curso; chamados de conteúdo do curso (inclusive "link quebrado").
+- "Próprios cursos" inclui: módulos, aulas e links do curso; ebooks vinculados ao curso (vínculo, não o ebook em si); a categoria e os tópicos do curso no fórum; denúncias sobre esse conteúdo; progresso e certificados dos alunos do curso; eventos e novidades ligados ao curso; chamados de conteúdo do curso (tipos `question`, `broken_link`, `bug` e `suggestion`; `access`, `payment`, `refund` e `privacy` não, [023](023-chamados-de-suporte.md)).
 - O filtro é aplicado na consulta ao banco. Recurso de outro curso responde `404`.
 - O instrutor não vê e-mail, CPF/CNPJ, compras nem senha de aluno; vê nome, avatar, progresso e participação no fórum.
 - Curso sem dono (instrutor removido ou rebaixado) passa a ser gerido só por `manager` e `admin`.

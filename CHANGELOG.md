@@ -286,6 +286,7 @@ Detalhe das decisões em `specs/decisions/`.
 - interface: cliente regenerado com as operações de novidades (4 no classroom, 8 no admin) e a finalidade `content_image` no envio de imagem do admin (task 615).
 - `classroom-api`: mural de novidades do aluno (lista com fixadas no topo, contador de não lidas, abertura do mural e leitura), respeitando o público e com o evento SSE `announcement.published` (task 617).
 - `admin-api`: rotas de novidades (listar, criar, ler, editar, apagar, publicar ou agendar, cancelar agendamento e arquivar) com alcance do instrutor, limite de três fixadas, auditoria e capa `content_image` (task 618).
+- Specs 023, 028 e 008: texto dos chamados alinhado ao núcleo e aos contratos da janela 597, sem mudar comportamento (tipos de conteúdo do instrutor sem `access`, `report-link` preenchido pelo servidor com `{ note? }` e `{ ticket, merged }`, códigos de erro, ações `ticket.open`, `ticket.assign` e `ticket.set_kind` na auditoria, `tickets.autoclose_days` só no banco no MVP) (task 771).
 
 ### Alterado
 - infra: os Dockerfiles dos sites copiam `packages/core` nos estágios `deps` (manifesto) e `build` (código): desde a ADR 0027 o `@nuva-edu/ui` importa `@nuva-edu/core/markdown` e o `vite build` dentro da imagem não resolvia o pacote, derrubando `pnpm dev:up` e o deploy; `scripts/site-images.test.mjs` refaz o caminho contrário (todo pacote do workspace alcançado pelo bundle precisa estar copiado, e declarado no `package.json` de quem importa), no lugar de depender do `packages/core` presente no disco (spec 031; task 702).
