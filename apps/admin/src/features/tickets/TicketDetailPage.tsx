@@ -43,7 +43,6 @@ import {
   useTicket,
 } from './queries';
 
-const MESSAGE_MAX = 10000;
 const orderPath = (id: string) => `/pedidos/${encodeURIComponent(id)}`;
 
 /** Conversa do chamado (spec 006, `/chamados/:id`; spec 023). */
@@ -181,7 +180,8 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
 
 /**
  * Resposta ao aluno ou nota interna; chamado encerrado só aceita nota (spec 023). O contador do
- * editor usa o limite do fórum; o da mensagem de chamado (RNF-02) é conferido no envio.
+ * `TicketComposer` já usa o limite da mensagem de chamado (10.000, RNF-02) e marca o excesso; quem
+ * recusa é a API (`422 markdown_too_long`), com a mesma contagem.
  */
 function ReplyForm({ ticket }: { ticket: TicketDetail }) {
   const { t } = useTranslation();
@@ -193,7 +193,6 @@ function ReplyForm({ ticket }: { ticket: TicketDetail }) {
   const [body, setBody] = useState('');
   const [internalChoice, setInternal] = useState(false);
   const [empty, setEmpty] = useState(false);
-  const [tooLong, setTooLong] = useState(false);
   const internal = closed || internalChoice;
   const send = useAction(async (bodyMd: string, asInternal: boolean) => {
     await api.POST('/api/v1/tickets/{id}/messages', {
@@ -206,10 +205,6 @@ function ReplyForm({ ticket }: { ticket: TicketDetail }) {
     const bodyMd = body.trim();
     setEmpty(!bodyMd);
     if (!bodyMd) return;
-    if (bodyMd.length > MESSAGE_MAX) {
-      setTooLong(true);
-      return;
-    }
     const result = await send.run(bodyMd, internal);
     // Recusado ou não, o chamado pode ter mudado (encerrado por outra pessoa): relê.
     void cache.invalidateQueries({ queryKey: ticketsKeys.all });
@@ -220,11 +215,9 @@ function ReplyForm({ ticket }: { ticket: TicketDetail }) {
 
   const error = empty
     ? t('tickets.reply.empty')
-    : tooLong
-      ? t('tickets.errors.tooLong')
-      : send.error
-        ? (ticketErrorText(t, send.error) ?? describe(send.error).text)
-        : undefined;
+    : send.error
+      ? (ticketErrorText(t, send.error) ?? describe(send.error).text)
+      : undefined;
 
   return (
     <AdminCard pad>
@@ -233,7 +226,6 @@ function ReplyForm({ ticket }: { ticket: TicketDetail }) {
         onChange={(value) => {
           setBody(value);
           setEmpty(false);
-          setTooLong(false);
         }}
         onSubmit={() => void submit()}
         showInternalToggle
