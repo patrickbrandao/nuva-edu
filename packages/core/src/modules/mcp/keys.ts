@@ -118,6 +118,7 @@ function selectKeys(db: Database) {
       'k.lastUsedAt',
       'k.lastUsedIp',
       'r.name as revokedByName',
+      'r.deletedAt as revokedByDeletedAt',
       sql<boolean>`k.expires_at IS NOT NULL AND k.expires_at <= now()`.as('expired'),
     ]);
 }
@@ -134,7 +135,14 @@ function toView(row: KeyRow): McpKeyView {
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
     revokedAt: row.revokedAt,
-    revokedBy: row.revokedBy !== null ? { id: row.revokedBy, name: row.revokedByName ?? '' } : null,
+    // Forma do `UserRef` do contrato: conta excluída não expõe o nome guardado.
+    revokedBy:
+      row.revokedBy !== null
+        ? {
+            id: row.revokedBy,
+            name: row.revokedByDeletedAt === null ? (row.revokedByName ?? '') : 'usuário removido',
+          }
+        : null,
     lastUsedAt: row.lastUsedAt,
     lastUsedIp: row.lastUsedIp,
   };

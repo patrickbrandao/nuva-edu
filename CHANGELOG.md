@@ -6,6 +6,7 @@ Detalhe das decisões em `specs/decisions/`.
 ## [Não lançado]
 
 ### Adicionado
+- núcleo: nas chaves MCP, quem revogou e teve a conta excluída aparece como `usuário removido` (forma do `UserRef`), não mais com o nome guardado (task 808).
 - núcleo: a máscara dos logs (`redactString`) passa a reconhecer a chave MCP pela forma (`nuva_mcp_` + 40 base62) em qualquer posição do texto, não só depois de `Bearer` ou em par `nome=valor`, com expressão linear (spec 027, RF-11; task 807).
 - worker: o `retention.purge` apaga as chaves MCP revogadas ou expiradas há mais que o prazo da auditoria (`NUVA_RETENTION_AUDIT_DAYS`), depois do expurgo da auditoria e só as que nenhum registro cita; a contagem sai no log como `mcpRevokedOrExpired` (task 805).
 - core: auditoria do MCP (specs 027 e 028): `recordMcpToolCall` grava um `mcp.tool_call` por chamada de ferramenta (leitura, escrita, negação e erro), com argumentos mascarados e texto acima de 500 caracteres trocado pelo tamanho; `exportAuditCsv` exporta a auditoria em CSV em fluxo, com os filtros da lista, limite de 100.000 linhas e registro `audit.export`.

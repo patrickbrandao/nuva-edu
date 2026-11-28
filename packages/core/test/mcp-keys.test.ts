@@ -342,6 +342,24 @@ describe('listagem', () => {
     await rejects(listMcpKeys(db, as(student)), 'permission_denied', 403);
   });
 
+  it('quem revogou e depois foi excluído aparece como "usuário removido", com o id', async () => {
+    const owner = await makeUser('manager');
+    const revoker = await makeUser('admin');
+    const key = await issue(owner, 'Revogada por quem saiu');
+    await revokeMcpKey(db, as(revoker), key.id);
+    const before = (await listMcpKeys(db, as(owner))).items[0];
+    expect(before?.revokedBy?.id).toBe(revoker.id);
+    expect(before?.revokedBy?.name).not.toBe('usuário removido');
+
+    await db
+      .updateTable('users')
+      .set({ deletedAt: sql<Date>`now()` })
+      .where('id', '=', revoker.id)
+      .execute();
+    const after = (await listMcpKeys(db, as(owner))).items[0];
+    expect(after?.revokedBy).toEqual({ id: revoker.id, name: 'usuário removido' });
+  });
+
   it('as chaves de outro usuário são só do admin; usuário inexistente é 404', async () => {
     const owner = await makeUser('manager');
     const key = await issue(owner, 'Do gerente');
