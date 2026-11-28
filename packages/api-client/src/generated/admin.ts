@@ -2905,6 +2905,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar chamados
+         * @description Chamados ao alcance de quem atende, ordenados pela resposta mais antiga do aluno
+         *     (`lastUserMessageAt`, de onde a tela tira o tempo de espera). `manager` e `admin` alcançam
+         *     todos os chamados; o `instructor`, só os de conteúdo (`question`, `broken_link`, `bug`,
+         *     `suggestion`) ligados aos próprios cursos. Filtros por estado, tipo, responsável e curso.
+         */
+        get: operations["listTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler chamado
+         * @description O chamado com a conversa inteira (inclusive as notas internas e os relatos somados), quem
+         *     acompanha e o contexto do aluno: produtos com direito ativo e, só para `manager` e
+         *     `admin`, dados da conta e pedidos recentes. Nunca traz a senha. `manager` e `admin`
+         *     alcançam todos os chamados; o `instructor`, só os de conteúdo (`question`, `broken_link`,
+         *     `bug`, `suggestion`) ligados aos próprios cursos. Fora do alcance: `404`.
+         */
+        get: operations["getTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mudar estado, responsável ou tipo
+         * @description Altera o estado, o responsável e o tipo; cada mudança gera o próprio registro de auditoria
+         *     (`ticket.set_status`, `ticket.assign`, `ticket.set_kind`). Valor igual ao atual não muda
+         *     nada. A mudança de estado avisa o aluno; o novo responsável é avisado da atribuição.
+         *
+         *     Transições: `open` → `pending`, `resolved`, `closed`; `pending` → `open`, `resolved`,
+         *     `closed`; `resolved` → `open`, `closed`. Outra: `422` `ticket_transition_invalid`. Chamado
+         *     `closed` não muda: `409` `ticket_closed`.
+         *
+         *     Resolver, fechar ou reclassificar chamado `refund` ou `privacy` (de ou para esses tipos) é
+         *     só do `admin`: `403` `permission_denied`, com a recusa auditada. O `instructor` só
+         *     reclassifica entre tipos de conteúdo e só atribui o chamado a si mesmo ou retira a própria
+         *     atribuição (`403`). Responsável que não é da equipe, está suspenso ou é instrutor sem
+         *     alcance sobre o chamado: `422` `ticket_assignee_invalid`. `manager` e `admin` alcançam
+         *     todos os chamados; o `instructor`, só os de conteúdo (`question`, `broken_link`, `bug`,
+         *     `suggestion`) ligados aos próprios cursos. Fora do alcance: `404`.
+         */
+        patch: operations["updateTicket"];
+        trace?: never;
+    };
+    "/api/v1/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responder ou anotar no chamado
+         * @description Resposta da equipe ou, com `internal: true`, nota interna. A resposta muda `open` para
+         *     `pending` e avisa o aluno na plataforma e por e-mail. A nota interna não muda o estado,
+         *     não avisa ninguém e nunca sai pela `classroom-api`.
+         *
+         *     Resposta em chamado `closed`: `409` `ticket_closed` (a nota interna ainda é aceita). Mais
+         *     de 30 mensagens por hora do mesmo autor no chamado: `429` com `Retry-After`. Texto: `422`
+         *     `markdown_invalid` ou `markdown_too_long`. `manager` e `admin` alcançam todos os chamados;
+         *     o `instructor`, só os de conteúdo (`question`, `broken_link`, `bug`, `suggestion`) ligados
+         *     aos próprios cursos. Fora do alcance: `404`.
+         */
+        post: operations["replyToTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5297,6 +5390,179 @@ export interface components {
         };
         ForumModerationReason: {
             reason: string;
+        };
+        /**
+         * @description Tipo do chamado (`specs/023-chamados-de-suporte.md`, "Tipos").
+         * @enum {string}
+         */
+        TicketKind: "question" | "access" | "payment" | "refund" | "broken_link" | "bug" | "suggestion" | "privacy";
+        /**
+         * @description Estado do chamado (`specs/023-chamados-de-suporte.md`, "Estados"): `open` aguarda a
+         *     equipe, `pending` aguarda o aluno, `resolved` volta a `open` se o aluno responder no prazo
+         *     e `closed` não aceita mais respostas.
+         * @enum {string}
+         */
+        TicketStatus: "open" | "pending" | "resolved" | "closed";
+        /** @description Quem escreveu a mensagem; `id` nulo e nome genérico se a conta foi removida. */
+        TicketAuthor: {
+            id: components["schemas"]["Uuid"] | null;
+            displayName: string;
+        };
+        /** @description Quem abriu o chamado; `id` nulo e nome genérico se a conta foi removida. */
+        TicketUserRef: {
+            id: components["schemas"]["Uuid"] | null;
+            displayName: string;
+        };
+        /** @description Um integrante da equipe ou um aluno que acompanha o chamado. */
+        TicketStaffRef: {
+            id: components["schemas"]["Uuid"];
+            displayName: string;
+        };
+        /** @description Curso citado pelo chamado. */
+        TicketCourseRef: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+        };
+        /** @description Mensagem do chamado, como a equipe a vê. */
+        TicketMessage: {
+            id: components["schemas"]["Uuid"];
+            author: components["schemas"]["TicketAuthor"];
+            /** @description Escrita por quem atende, e não por quem abriu o chamado ou somou um relato. */
+            fromStaff: boolean;
+            /** @description Markdown como foi escrito. */
+            bodyMd: string;
+            /** @description HTML saneado no servidor (ADR 0027). */
+            bodyHtml: string;
+            /** @description Nota interna da equipe: invisível ao aluno e nunca devolvida pela `classroom-api`. */
+            internal: boolean;
+            createdAt: components["schemas"]["DateTime"];
+        };
+        /** @description Um chamado na lista de atendimento. */
+        Ticket: {
+            id: components["schemas"]["Uuid"];
+            /** @description Número legível e sequencial do chamado. */
+            number: number;
+            kind: components["schemas"]["TicketKind"];
+            subject: string;
+            status: components["schemas"]["TicketStatus"];
+            /** @description Pedido ligado ao chamado, se houver. */
+            orderId: components["schemas"]["Uuid"] | null;
+            /** @description Curso ligado ao chamado; preenchido também a partir da aula. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Aula ligada ao chamado, se houver. */
+            lessonId: components["schemas"]["Uuid"] | null;
+            /** @description Ebook ligado ao chamado, se houver. */
+            ebookId: components["schemas"]["Uuid"] | null;
+            /** @description Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados. */
+            reportsCount: number;
+            /** @description Última mensagem de quem abriu o chamado. */
+            lastUserMessageAt: components["schemas"]["DateTime"];
+            /** @description Quando passou a `resolved`; nulo se foi reaberto. */
+            resolvedAt: components["schemas"]["DateTime"] | null;
+            closedAt: components["schemas"]["DateTime"] | null;
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+            /** @description Quem abriu o chamado. */
+            user: components["schemas"]["TicketUserRef"];
+            /** @description Responsável; nulo sem atribuição. */
+            assignee: components["schemas"]["TicketStaffRef"] | null;
+            /** @description Curso ligado ao chamado, se houver. */
+            course: components["schemas"]["TicketCourseRef"] | null;
+        };
+        TicketPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["Ticket"][];
+        };
+        /** @description Dados da conta de quem abriu o chamado. Nunca traz a senha. */
+        TicketUserAccount: {
+            email: components["schemas"]["Email"];
+            role: components["schemas"]["UserRole"];
+            emailVerified: boolean;
+            /** @description Suspensão vigente; nulo sem suspensão. */
+            suspendedKind: components["schemas"]["SuspensionKind"] | null;
+            createdAt: components["schemas"]["DateTime"];
+            lastLoginAt: components["schemas"]["DateTime"] | null;
+        };
+        /** @description Produto a que o aluno tem direito ativo. */
+        TicketUserProduct: {
+            productType: components["schemas"]["ProductType"];
+            productId: components["schemas"]["Uuid"];
+            title: string;
+            /** @description Fim do direito; nulo quando não expira. */
+            expiresAt: components["schemas"]["DateTime"] | null;
+        };
+        /** @description Pedido recente do aluno. */
+        TicketUserOrder: {
+            id: components["schemas"]["Uuid"];
+            number: number;
+            status: components["schemas"]["OrderStatus"];
+            totalCents: components["schemas"]["MoneyCents"];
+            createdAt: components["schemas"]["DateTime"];
+        };
+        /**
+         * @description Contexto do aluno para quem atende (`specs/023-chamados-de-suporte.md`, "Regras"), sem a
+         *     senha. O `instructor` recebe só os produtos: `account` nulo e `recentOrders` vazio.
+         */
+        TicketUserContext: {
+            /** @description Só para `manager` e `admin`. */
+            account: components["schemas"]["TicketUserAccount"] | null;
+            /** @description Produtos com direito ativo, por título. */
+            products: components["schemas"]["TicketUserProduct"][];
+            /** @description Os cinco pedidos mais recentes; só para `manager` e `admin`. */
+            recentOrders: components["schemas"]["TicketUserOrder"][];
+        };
+        /** @description O chamado com a conversa inteira, quem acompanha e o contexto do aluno. */
+        TicketDetail: {
+            id: components["schemas"]["Uuid"];
+            /** @description Número legível e sequencial do chamado. */
+            number: number;
+            kind: components["schemas"]["TicketKind"];
+            subject: string;
+            status: components["schemas"]["TicketStatus"];
+            /** @description Pedido ligado ao chamado, se houver. */
+            orderId: components["schemas"]["Uuid"] | null;
+            /** @description Curso ligado ao chamado; preenchido também a partir da aula. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Aula ligada ao chamado, se houver. */
+            lessonId: components["schemas"]["Uuid"] | null;
+            /** @description Ebook ligado ao chamado, se houver. */
+            ebookId: components["schemas"]["Uuid"] | null;
+            /** @description Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados. */
+            reportsCount: number;
+            /** @description Última mensagem de quem abriu o chamado. */
+            lastUserMessageAt: components["schemas"]["DateTime"];
+            /** @description Quando passou a `resolved`; nulo se foi reaberto. */
+            resolvedAt: components["schemas"]["DateTime"] | null;
+            closedAt: components["schemas"]["DateTime"] | null;
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+            /** @description Quem abriu o chamado. */
+            user: components["schemas"]["TicketUserRef"];
+            /** @description Responsável; nulo sem atribuição. */
+            assignee: components["schemas"]["TicketStaffRef"] | null;
+            /** @description Curso ligado ao chamado, se houver. */
+            course: components["schemas"]["TicketCourseRef"] | null;
+            /** @description Da mais antiga para a mais nova, com as notas internas e os relatos somados. */
+            messages: components["schemas"]["TicketMessage"][];
+            /** @description Alunos que somaram relato de `broken_link`. */
+            followers: components["schemas"]["TicketStaffRef"][];
+            userContext: components["schemas"]["TicketUserContext"];
+        };
+        /** @description Resposta da equipe ou nota interna. */
+        CreateTicketMessage: {
+            /** @description Markdown; sem anexos, aceita links. */
+            bodyMd: string;
+            /**
+             * @description `true` grava nota interna, invisível ao aluno.
+             * @default false
+             */
+            internal: boolean;
+        };
+        /** @description Campos a alterar; ao menos um. */
+        UpdateTicket: {
+            status?: components["schemas"]["TicketStatus"];
+            /** @description Novo responsável; `null` retira a atribuição. */
+            assigneeId?: components["schemas"]["Uuid"] | null;
+            kind?: components["schemas"]["TicketKind"];
         };
     };
     responses: {
@@ -10850,6 +11116,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listTickets: {
+        parameters: {
+            query?: {
+                /** @description Só os chamados neste estado. */
+                status?: components["schemas"]["TicketStatus"];
+                /** @description Só os chamados deste tipo. */
+                kind?: components["schemas"]["TicketKind"];
+                /** @description Id do responsável, ou `none` para os chamados sem responsável. */
+                assigneeId?: components["schemas"]["Uuid"] | "none";
+                /** @description Só os chamados ligados a este curso (direto ou pela aula). */
+                courseId?: components["schemas"]["Uuid"];
+                /** @description Quantidade de itens por página. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Valor de `nextCursor` da página anterior. Ausente na primeira página. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de chamados. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O chamado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTicket"];
+            };
+        };
+        responses: {
+            /** @description O chamado, já alterado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    replyToTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTicketMessage"];
+            };
+        };
+        responses: {
+            /** @description Mensagem gravada. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketMessage"];
                 };
             };
             400: components["responses"]["BadRequest"];

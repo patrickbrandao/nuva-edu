@@ -2070,6 +2070,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meus chamados
+         * @description Chamados que o usuário abriu (`relation: owner`) ou acompanha por ter somado um relato de
+         *     link quebrado (`relation: follower`), do mais recente para o mais antigo. Nunca traz
+         *     chamado de outra pessoa. Conta com suspensão `full` não tem sessão: `401`
+         *     `unauthenticated`, como toda rota privada; não há link, token nem sessão de suporte
+         *     (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        get: operations["listMyTickets"];
+        put?: never;
+        /**
+         * Abrir chamado
+         * @description Abre um chamado com tipo, assunto e descrição (a primeira mensagem, em Markdown saneado),
+         *     com vínculo opcional a um pedido próprio, curso, aula ou ebook. A aula define o curso.
+         *     Avisa o responsável ou, sem ele, os gerentes e admins. Suspensão `posting` não impede.
+         *
+         *     Erros da regra: `422` `ticket_subject_invalid`, `ticket_kind_invalid`,
+         *     `ticket_link_invalid` (vínculo inexistente, pedido de outra pessoa ou curso diferente do
+         *     da aula), `markdown_invalid` e `markdown_too_long`; `429` `rate_limited` no sexto chamado
+         *     (ou relato somado) em 24 horas, com `Retry-After`. Conta com suspensão `full` não tem
+         *     sessão: `401` `unauthenticated`, como toda rota privada; não há link, token nem sessão de
+         *     suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        post: operations["openTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler chamado
+         * @description O chamado e a conversa visível ao usuário. Nota interna da equipe nunca aparece. Quem
+         *     abriu vê a conversa com a equipe, sem os relatos de quem acompanha; quem acompanha
+         *     (`relation: follower`) vê só o que ele mesmo escreveu. Chamado de terceiros ou
+         *     inexistente: `404`. Conta com suspensão `full` não tem sessão: `401` `unauthenticated`,
+         *     como toda rota privada; não há link, token nem sessão de suporte
+         *     (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        get: operations["getMyTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responder no próprio chamado
+         * @description Resposta de quem abriu o chamado. Reabre `pending` e `resolved` (este, só dentro do prazo
+         *     do fechamento automático) para `open` e avisa o responsável ou a equipe.
+         *
+         *     Chamado `closed`, ou `resolved` com o prazo vencido: `409` `ticket_closed`. Quem só
+         *     acompanha o chamado: `403` `permission_denied`. Chamado de terceiros: `404`. Mais de 30
+         *     mensagens por hora no chamado: `429` com `Retry-After`. Texto: `422` `markdown_invalid` ou
+         *     `markdown_too_long`. Conta com suspensão `full` não tem sessão: `401` `unauthenticated`,
+         *     como toda rota privada; não há link, token nem sessão de suporte
+         *     (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        post: operations["replyToMyTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tickets/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar o próprio chamado como resolvido
+         * @description Quem abriu marca o chamado como `resolved`, de qualquer tipo. Já resolvido: devolve o
+         *     chamado sem mudança. `closed`: `409` `ticket_closed`. Quem só acompanha: `403`
+         *     `permission_denied`. Chamado de terceiros: `404`. Sem corpo. Conta com suspensão `full`
+         *     não tem sessão: `401` `unauthenticated`, como toda rota privada; não há link, token nem
+         *     sessão de suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        post: operations["resolveMyTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{id}/report-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reportar problema na aula
+         * @description Botão "Reportar problema" do player: abre um chamado `broken_link` já preenchido pelo
+         *     servidor com o curso, a aula e o link do vídeo (o cliente só manda uma observação
+         *     opcional). Exige o mesmo acesso da aula: sem ele, `403` `access_denied` com `reason`; aula
+         *     inexistente ou não publicada: `404`.
+         *
+         *     Se já existe chamado `broken_link` `open` ou `pending` para o mesmo alvo, o relato é
+         *     somado a ele (`merged: true`, resposta `200`): o contador `reportsCount` sobe e o usuário
+         *     passa a acompanhá-lo sem ver as mensagens dos outros. Repetir o próprio relato não conta
+         *     de novo. Chamado novo responde `201` com `merged: false`.
+         *
+         *     O relato novo ou somado conta no limite de 5 por 24 horas: `429` com `Retry-After`. Conta
+         *     com suspensão `full` não tem sessão: `401` `unauthenticated`, como toda rota privada; não
+         *     há link, token nem sessão de suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        post: operations["reportLessonBrokenLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ebooks/{id}/report-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reportar problema no ebook
+         * @description Botão "Reportar problema" da página do ebook: abre um chamado `broken_link` já preenchido
+         *     pelo servidor com o ebook e o link do arquivo (o cliente só manda uma observação
+         *     opcional). Exige o mesmo acesso do download: sem ele, `403` `access_denied` com `reason`;
+         *     ebook inexistente ou não publicado: `404`.
+         *
+         *     Se já existe chamado `broken_link` `open` ou `pending` para o mesmo alvo, o relato é
+         *     somado a ele (`merged: true`, resposta `200`): o contador `reportsCount` sobe e o usuário
+         *     passa a acompanhá-lo sem ver as mensagens dos outros. Repetir o próprio relato não conta
+         *     de novo. Chamado novo responde `201` com `merged: false`.
+         *
+         *     O relato novo ou somado conta no limite de 5 por 24 horas: `429` com `Retry-After`. Conta
+         *     com suspensão `full` não tem sessão: `401` `unauthenticated`, como toda rota privada; não
+         *     há link, token nem sessão de suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+         */
+        post: operations["reportEbookBrokenLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3904,6 +4082,133 @@ export interface components {
         };
         MyForumReportPage: components["schemas"]["Page"] & {
             items: components["schemas"]["MyForumReport"][];
+        };
+        /**
+         * @description Tipo do chamado (`specs/023-chamados-de-suporte.md`, "Tipos").
+         * @enum {string}
+         */
+        TicketKind: "question" | "access" | "payment" | "refund" | "broken_link" | "bug" | "suggestion" | "privacy";
+        /**
+         * @description Estado do chamado (`specs/023-chamados-de-suporte.md`, "Estados"): `open` aguarda a
+         *     equipe, `pending` aguarda o aluno, `resolved` volta a `open` se o aluno responder no prazo
+         *     e `closed` não aceita mais respostas.
+         * @enum {string}
+         */
+        TicketStatus: "open" | "pending" | "resolved" | "closed";
+        /** @description Quem escreveu a mensagem; `id` nulo e nome genérico se a conta foi removida. */
+        TicketAuthor: {
+            id: components["schemas"]["Uuid"] | null;
+            displayName: string;
+        };
+        /**
+         * @description Como o usuário se relaciona com o chamado: `owner` abriu; `follower` somou um relato de
+         *     `broken_link` e acompanha o desfecho, sem ver as mensagens dos outros nem poder responder.
+         * @enum {string}
+         */
+        TicketRelation: "owner" | "follower";
+        /**
+         * @description Mensagem visível ao aluno. Nota interna da equipe nunca aparece aqui, e este esquema não tem
+         *     o campo `internal`.
+         */
+        TicketMessage: {
+            id: components["schemas"]["Uuid"];
+            author: components["schemas"]["TicketAuthor"];
+            /** @description Escrita por quem atende, e não por quem abriu o chamado ou somou um relato. */
+            fromStaff: boolean;
+            /** @description Markdown como foi escrito. */
+            bodyMd: string;
+            /** @description HTML saneado no servidor (ADR 0027). */
+            bodyHtml: string;
+            createdAt: components["schemas"]["DateTime"];
+        };
+        /** @description Um chamado que o usuário abriu ou acompanha, sem a conversa. */
+        MyTicket: {
+            id: components["schemas"]["Uuid"];
+            /** @description Número legível e sequencial do chamado. */
+            number: number;
+            kind: components["schemas"]["TicketKind"];
+            subject: string;
+            status: components["schemas"]["TicketStatus"];
+            /** @description Pedido ligado ao chamado, se houver. */
+            orderId: components["schemas"]["Uuid"] | null;
+            /** @description Curso ligado ao chamado; preenchido também a partir da aula. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Aula ligada ao chamado, se houver. */
+            lessonId: components["schemas"]["Uuid"] | null;
+            /** @description Ebook ligado ao chamado, se houver. */
+            ebookId: components["schemas"]["Uuid"] | null;
+            /** @description Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados. */
+            reportsCount: number;
+            /** @description Última mensagem de quem abriu o chamado. */
+            lastUserMessageAt: components["schemas"]["DateTime"];
+            /** @description Quando passou a `resolved`; nulo se foi reaberto. */
+            resolvedAt: components["schemas"]["DateTime"] | null;
+            closedAt: components["schemas"]["DateTime"] | null;
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+            relation: components["schemas"]["TicketRelation"];
+        };
+        MyTicketPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["MyTicket"][];
+        };
+        /** @description O chamado com as mensagens visíveis ao usuário, da mais antiga para a mais nova. */
+        MyTicketDetail: {
+            id: components["schemas"]["Uuid"];
+            /** @description Número legível e sequencial do chamado. */
+            number: number;
+            kind: components["schemas"]["TicketKind"];
+            subject: string;
+            status: components["schemas"]["TicketStatus"];
+            /** @description Pedido ligado ao chamado, se houver. */
+            orderId: components["schemas"]["Uuid"] | null;
+            /** @description Curso ligado ao chamado; preenchido também a partir da aula. */
+            courseId: components["schemas"]["Uuid"] | null;
+            /** @description Aula ligada ao chamado, se houver. */
+            lessonId: components["schemas"]["Uuid"] | null;
+            /** @description Ebook ligado ao chamado, se houver. */
+            ebookId: components["schemas"]["Uuid"] | null;
+            /** @description Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados. */
+            reportsCount: number;
+            /** @description Última mensagem de quem abriu o chamado. */
+            lastUserMessageAt: components["schemas"]["DateTime"];
+            /** @description Quando passou a `resolved`; nulo se foi reaberto. */
+            resolvedAt: components["schemas"]["DateTime"] | null;
+            closedAt: components["schemas"]["DateTime"] | null;
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+            relation: components["schemas"]["TicketRelation"];
+            messages: components["schemas"]["TicketMessage"][];
+        };
+        /**
+         * @description Abertura de chamado. Os vínculos são opcionais; `lessonId` define o curso, e `courseId`
+         *     enviado junto precisa ser o da aula.
+         */
+        OpenTicket: {
+            kind: components["schemas"]["TicketKind"];
+            subject: string;
+            /** @description Markdown; sem anexos, aceita links. */
+            bodyMd: string;
+            /** @description Pedido do próprio usuário. */
+            orderId?: components["schemas"]["Uuid"] | null;
+            courseId?: components["schemas"]["Uuid"] | null;
+            lessonId?: components["schemas"]["Uuid"] | null;
+            ebookId?: components["schemas"]["Uuid"] | null;
+        };
+        /** @description Resposta do aluno no próprio chamado. */
+        CreateTicketMessage: {
+            /** @description Markdown; sem anexos, aceita links. */
+            bodyMd: string;
+        };
+        /** @description Observação opcional de quem reporta o problema. */
+        ReportBrokenLink: {
+            /** @description Texto livre em Markdown, somado à descrição preenchida pelo servidor. */
+            note?: string;
+        };
+        /** @description Resultado do relato de link quebrado. */
+        BrokenLinkReport: {
+            ticket: components["schemas"]["MyTicket"];
+            /** @description `true` quando o relato foi somado a um chamado que já existia. */
+            merged: boolean;
         };
     };
     responses: {
@@ -7507,6 +7812,274 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMyTickets: {
+        parameters: {
+            query?: {
+                /** @description Só os chamados neste estado. */
+                status?: components["schemas"]["TicketStatus"];
+                /** @description Quantidade de itens por página. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Valor de `nextCursor` da página anterior. Ausente na primeira página. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de chamados. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTicketPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    openTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenTicket"];
+            };
+        };
+        responses: {
+            /** @description Chamado aberto. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTicketDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O chamado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTicketDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    replyToMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTicketMessage"];
+            };
+        };
+        responses: {
+            /** @description Mensagem gravada. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    resolveMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O chamado, já resolvido. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTicketDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reportLessonBrokenLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportBrokenLink"];
+            };
+        };
+        responses: {
+            /** @description Relato somado a um chamado que já existia. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrokenLinkReport"];
+                };
+            };
+            /** @description Chamado aberto com este relato. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrokenLinkReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reportEbookBrokenLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportBrokenLink"];
+            };
+        };
+        responses: {
+            /** @description Relato somado a um chamado que já existia. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrokenLinkReport"];
+                };
+            };
+            /** @description Chamado aberto com este relato. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrokenLinkReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
