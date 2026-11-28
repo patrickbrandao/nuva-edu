@@ -34,7 +34,7 @@ A equipe tem poderes amplos (inclusive ver senhas, no caso do admin) e agentes d
 | Acessos | `entitlement.grant`, `entitlement.revoke` |
 | Comunidade | `forum.post_hide`, `forum.post_edit`, `forum.topic_close`, `forum.topic_pin`, `forum.category.*`, `case.hide`, `report.resolve`, `badge.award`, `points.adjust` |
 | Suporte | `ticket.reply`, `ticket.set_status` |
-| Conteúdo da escola | `event.create` (um registro por evento da repetição), `event.update` (`details` só com os nomes dos campos alterados), `event.cancel`, `event.delete`; o link de transmissão nunca entra no registro. `announcement.*` |
+| Conteúdo da escola | `event.create` (um registro por evento da repetição), `event.update` (`details` só com os nomes dos campos alterados), `event.cancel`, `event.delete`; o link de transmissão nunca entra no registro. `announcement.create`, `announcement.update` (`details` só com os nomes dos campos alterados e se houve "avisar novamente"), `announcement.schedule`, `announcement.unschedule`, `announcement.publish` (pela equipe ou, na agendada, pelo worker), `announcement.archive`, `announcement.delete` |
 | Configuração | `settings.update`, `terms.publish` |
 | MCP | `mcp_key.create`, `mcp_key.revoke`, `mcp.tool_call` |
 | Auditoria | `audit.search` |

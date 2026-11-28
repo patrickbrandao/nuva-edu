@@ -34,7 +34,7 @@ Avatar, capa de perfil, capa de curso, pacote, ebook e evento, e a galeria dos c
 | `product_cover` | `instructor`, `manager`, `admin` | 480, 1280 (16:9) |
 | `event_cover` | `manager`, `admin` | 480, 1280 (16:9) |
 | `case_image` | Usuário com acesso ativo | 480, 1600 (proporção original) |
-| `content_image` | `instructor`, `manager`, `admin` | 1600 (proporção original); sem uso no plano atual |
+| `content_image` | `instructor`, `manager`, `admin` | 1600 (proporção original); capa de novidade ([025](025-novidades.md)) |
 | `school_logo` | `admin` | 64, 256, 512 (proporção original) |
 
 O `logoUrl` do `/meta` ([003](003-admin-api.md)) aponta para a variante de 256 do `school_logo`; as de 64 e 512 ficam para quem precisar de outro tamanho (ícone, tela de alta densidade).
@@ -74,7 +74,7 @@ Na Fase 2 entra `product_cover`, enviada pela `admin-api` (`POST /api/v1/images`
 
 Na Fase 4 entra `school_logo`, enviada pela `admin-api` só pelo `admin`, com as variantes 64, 256 e 512 de proporção original e referência em `settings` `school.logo_image_id`. O `logoUrl` do `/meta` e a marca dos e-mails usam a de 256 ([024](024-notificacoes-e-email.md), "E-mail"); a tela de identidade da escola envia pelo `POST /api/v1/images` e grava o identificador em `PUT /api/v1/settings/branding`. Ao gravar a identidade, `logoImageId` precisa ser uma imagem existente, não oculta e de finalidade `school_logo` (ou nulo); outro valor é `422` `image_purpose_mismatch`. O logotipo em uso é protegido como qualquer imagem referenciada: `DELETE /api/v1/images/{imageId}` responde `404`.
 
-`content_image` não entra em nenhuma fase do plano atual: descrições e novidades usam imagem externa `https` ([0027](decisions/0027-markdown-saneado-no-servidor.md)) e nenhum recurso aberto envia essa finalidade. Ela continua definida, com a regra desta spec, para um recurso futuro. `case_image` entra com a galeria de cases na Fase 6 ([022](022-cases.md)).
+Na Fase 4 entra também `content_image`, só como capa de novidade ([025](025-novidades.md)): enviada pela `admin-api` por `instructor`, `manager` e `admin`, com a variante 1600 de proporção original e referência em `announcements.cover_image_id`; os sites a exibem recortada em 1,91:1 por CSS. A `classroom-api` continua recusando essa finalidade. No Markdown de descrições e novidades as imagens seguem externas `https` ([0027](decisions/0027-markdown-saneado-no-servidor.md)), que não muda. `case_image` entra com a galeria de cases na Fase 6 ([022](022-cases.md)).
 
 O template de certificado ([015](015-certificados.md)) pode citar uma imagem já enviada pelo caminho de entrega (`/api/v1/images/<id>/<variant>.webp`). Isso não cria referência: a imagem citada só no template continua sujeita ao expurgo de imagens sem referência, e o worker a embute no PDF enquanto ela existir. Não há finalidade de envio própria para template na Fase 2.
 
@@ -109,7 +109,7 @@ Uma página do classroom (vitrine, diretório, fórum) mostra dezenas de avatare
 
 ### Expurgo
 
-A tarefa diária `image.cleanup` do worker ([005](005-worker-e-fila.md)) apaga as imagens sem referência há mais de 24 horas. A referência é mantida por chaves estrangeiras das tabelas donas (`profiles`, `courses`, `bundles`, `ebooks`, `events`, `case_images`) e, para as chaves sem chave estrangeira, pela consulta do expurgo: `settings` `school.logo_image_id` (valor JSONB com o UUID em texto) e, quando entrar, a tabela de uso de `content_image`. `DELETE /api/v1/images/{imageId}` usa a mesma condição antes de apagar.
+A tarefa diária `image.cleanup` do worker ([005](005-worker-e-fila.md)) apaga as imagens sem referência há mais de 24 horas. A referência é mantida por chaves estrangeiras das tabelas donas (`profiles`, `courses`, `bundles`, `ebooks`, `events`, `announcements`, `case_images`) e, para as chaves sem chave estrangeira, pela consulta do expurgo: `settings` `school.logo_image_id` (valor JSONB com o UUID em texto). `DELETE /api/v1/images/{imageId}` usa a mesma condição antes de apagar.
 
 ### Gatilho de revisão
 

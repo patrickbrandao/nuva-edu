@@ -9,7 +9,7 @@ A equipe precisa de um lugar para anunciar cursos novos, mudanças e avisos gera
 
 ## Requisitos
 
-- RF-01: `manager` e `admin` criam, editam, agendam, publicam, fixam e despublicam novidades; `instructor` cria novidades restritas aos próprios cursos.
+- RF-01: `manager` e `admin` criam, editam, agendam, publicam, fixam e arquivam novidades; `instructor` cria, edita, agenda, publica e arquiva novidades restritas aos próprios cursos, sem fixar.
 - RF-02: Cada novidade tem título, corpo em Markdown saneado, imagem de capa opcional, público e link de destino opcional.
 - RF-03: O aluno vê a lista das novidades do seu público, da mais recente para a mais antiga, com as fixadas no topo.
 - RF-04: O menu mostra o contador de novidades não lidas; abrir a lista marca todas as visíveis como lidas.
@@ -32,9 +32,14 @@ A equipe vê todas. Novidades não são visíveis a visitantes sem login.
 ### Estados
 
 - `draft` → `scheduled` (com `publish_at` no futuro) → `published` → `archived`.
+- Toda novidade nasce `draft`. Publicar é uma ação própria: sem data, ou com data já passada, publica na hora; com data futura, agenda (`scheduled`). Publicar de novo uma agendada troca o horário; publicar uma já publicada não muda nada.
+- Cancelar o agendamento devolve a novidade a `draft`. Só vale para a agendada; em rascunho não muda nada.
+- Só a publicada é arquivada. `archived` é final: a arquivada não é editada nem republicada, só apagada. Arquivar solta a fixação.
+- Apagar vale em qualquer estado e retira a publicação agendada da fila.
 - A publicação agendada é feita pela tarefa `announcement.publish` do worker ([005](005-worker-e-fila.md)) no horário marcado, com atraso máximo de 1 minuto.
-- Editar uma novidade publicada não a torna "não lida" de novo, salvo se quem edita marcar "avisar novamente".
+- Editar uma novidade publicada não a torna "não lida" de novo, salvo se quem edita marcar "avisar novamente": aí o `published_at` vai para agora, o contador de quem a vê sobe de novo e, se a novidade avisa por notificação, o aviso é reenviado. "Avisar novamente" só vale para novidade publicada.
 - Arquivar remove da lista do aluno sem apagar.
+- Só `manager` e `admin` fixam. O `instructor` só alcança a novidade de público `product` cujos produtos são todos cursos dele: as demais respondem como inexistentes, e ele não pode levar uma novidade para fora desse público.
 
 ### Não lidas
 
@@ -44,21 +49,39 @@ A equipe vê todas. Novidades não são visíveis a visitantes sem login.
 
 ### Conteúdo
 
-- Markdown saneado com as mesmas regras de [017](017-forum.md); capa conforme [029](029-imagens.md) (1200×630).
-- Link de destino: rota interna (curso, evento, plano) ou URL `https` externa, exibido como botão.
+- Markdown saneado com as mesmas regras de [017](017-forum.md). No corpo, imagem só externa `https` ([0027](decisions/0027-markdown-saneado-no-servidor.md)).
+- Capa conforme [029](029-imagens.md): imagem de finalidade `content_image` (variante 1600, proporção original), enviada antes pelo site admin e exibida recortada em 1,91:1 (1200×630) pelos sites.
+- Link de destino: rota interna (começa com `/`; curso, evento, plano) ou URL `https` externa, com até 2.000 caracteres, exibido como botão. O texto do botão é opcional, tem até 100 caracteres e exige o link.
 - Sem comentários nem reações.
+
+### Casos de erro
+
+| Situação | Resposta |
+| --- | --- |
+| Novidade inexistente, fora do alcance do instrutor ou, no classroom, não publicada ou fora do público | 404 |
+| Instrutor publica fora dos próprios cursos, ou fixa | 403 `permission_denied` |
+| Editar ou publicar novidade arquivada | 409 `announcement_archived` |
+| Arquivar rascunho ou agendada | 409 `announcement_not_published` |
+| Editar com "avisar novamente" novidade que não está publicada | 422 `announcement_not_published` |
+| Cancelar o agendamento de novidade publicada ou arquivada | 409 `announcement_not_scheduled` |
+| Quarta novidade fixada | 422 `announcement_pinned_limit` |
+| Título fora de 5 a 150 caracteres | 422 `announcement_title_invalid` |
+| Corpo em branco depois de saneado | 422 `markdown_invalid` |
+| Link que não é rota interna nem URL `https`, ou texto do botão sem link | 422 `announcement_link_invalid` |
+| Produto do público inexistente | 422 `announcement_products_invalid` |
+| Capa que não é imagem `content_image` | 422 `cover_image_invalid` |
 
 ## Interfaces e contratos
 
-- `apps/classroom-api/openapi.yaml`: `GET /announcements`, `GET /announcements/{id}`, `GET /announcements/unread-count`, `POST /announcements/seen`.
-- `apps/admin-api/openapi.yaml`: `GET|POST /announcements`, `GET|PATCH|DELETE /announcements/{id}`, `POST /announcements/{id}/publish`, `POST /announcements/{id}/archive`.
+- `apps/classroom-api/openapi.yaml`: `GET /announcements`, `GET /announcements/{id}`, `GET /announcements/unread-count`, `POST /announcements/seen`. `/announcements/unread-count` e `/announcements/seen` são caminhos fixos, antes de `/announcements/{id}`. `GET /announcements` não marca nada como lido: a tela chama `POST /announcements/seen` ao abrir o mural.
+- `apps/admin-api/openapi.yaml`: `GET|POST /announcements`, `GET|PATCH|DELETE /announcements/{id}`, `POST /announcements/{id}/publish` (corpo opcional `{ publishAt }`), `POST /announcements/{id}/unschedule`, `POST /announcements/{id}/archive`. O `PATCH` aceita `notifyAgain`. A capa é enviada antes por `POST /images` com a finalidade `content_image`.
 - Evento SSE `announcement.published` ([004](004-classroom-api.md)).
 
 ## Dados
 
 | Tabela | Campos principais | Dono (escrita) |
 | --- | --- | --- |
-| `announcements` | `title`, `body_md`, `body_html`, `cover_image_id`, `audience`, `link_url`, `link_label`, `status`, `pinned`, `publish_at`, `published_at`, `notify`, `author_id` | `admin-api`; `worker` na publicação agendada |
+| `announcements` | `title`, `body_md`, `body_html`, `cover_image_id`, `audience`, `link_url`, `link_label`, `status`, `pinned`, `publish_at`, `published_at`, `archived_at`, `notify`, `author_id` | `admin-api`; `worker` na publicação agendada |
 | `announcement_products` | `announcement_id`, `product_type`, `product_id` | `admin-api` |
 | `profiles.announcements_seen_at` | data da última abertura do mural | `classroom-api` |
 
