@@ -41,6 +41,19 @@ export const NON_SENSITIVE_KEY_NAMES: readonly string[] = [
   'i18nkey',
 ];
 
+/**
+ * Campos de conteúdo privado, já sem caixa e sem separadores: o corpo e a prévia de uma mensagem
+ * direta (spec 021: o corpo nunca vai para log). Só o nome exato, e só quando o valor é texto:
+ * `body` com um objeto dentro (o corpo de uma requisição) continua sendo percorrido campo a
+ * campo.
+ */
+export const PRIVATE_TEXT_KEY_NAMES: readonly string[] = [
+  'body',
+  'messagebody',
+  'preview',
+  'lastbody',
+];
+
 const MAX_DEPTH = 8;
 
 export function isSensitiveKey(key: string): boolean {
@@ -54,6 +67,11 @@ export function isSensitiveKey(key: string): boolean {
     rest = rest.replaceAll(name, ' ');
   }
   return rest.includes('key');
+}
+
+/** `true` para os nomes de `PRIVATE_TEXT_KEY_NAMES` (`body`, `message_body`, `preview`...). */
+export function isPrivateTextKey(key: string): boolean {
+  return PRIVATE_TEXT_KEY_NAMES.includes(key.toLowerCase().replace(/[^a-z0-9]/g, ''));
 }
 
 // As expressões abaixo rodam em toda linha de log e recebem texto vindo de fora: cada uma precisa
@@ -170,6 +188,9 @@ function redactObject(value: object, depth: number, seen: WeakSet<object>): unkn
 function redactEntry(key: string, item: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (isSensitiveKey(key)) {
     return item === null || item === undefined ? item : REDACTED;
+  }
+  if (typeof item === 'string' && isPrivateTextKey(key)) {
+    return REDACTED;
   }
   return redactValue(item, depth + 1, seen);
 }

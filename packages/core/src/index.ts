@@ -72,8 +72,10 @@ export {
   resolveRequestId,
 } from './logging/logger.ts';
 export {
+  isPrivateTextKey,
   isSensitiveKey,
   NON_SENSITIVE_KEY_NAMES,
+  PRIVATE_TEXT_KEY_NAMES,
   REDACTED,
   redact,
   redactString,
@@ -135,6 +137,7 @@ export * from './modules/jobs/tickets.ts';
 export * from './modules/learning/index.ts';
 export * from './modules/markdown/index.ts';
 export * from './modules/mcp/index.ts';
+export * from './modules/messages/index.ts';
 export {
   type AdminForumTopicPatch,
   applyForumModerationAction,
