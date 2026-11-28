@@ -96,6 +96,8 @@ tags:
     description: Chamados de suporte (`specs/023-chamados-de-suporte.md`).
   - name: events
     description: Calendário e eventos (`specs/018-calendario-e-eventos.md`).
+  - name: announcements
+    description: Novidades da escola (`specs/025-novidades.md`).
 
 security:
   - sessionCookie: []
@@ -3421,12 +3423,14 @@ paths:
       x-permission: course.edit
       description: |
         Recebe uma imagem em `multipart/form-data` (`specs/029-imagens.md`, "Fluxo de envio"):
-        `purpose` primeiro, depois `file` (um arquivo só). No admin há três finalidades:
+        `purpose` primeiro, depois `file` (um arquivo só). No admin há quatro finalidades:
         `product_cover` (16:9, cortada, variantes 480 e 1280), de `instructor`, `manager` e `admin`;
         `event_cover` (16:9, cortada, variantes 480 e 1280), de `manager` e `admin` (o `instructor`
-        recebe `403` `permission_denied`); e `school_logo` (proporção original, sem corte, variantes
-        64, 256 e 512), só do `admin`. A imagem passa a ter referência quando vira capa
-        (`coverImageId` de curso, ebook, pacote ou evento) ou o logotipo da escola (`settings`
+        recebe `403` `permission_denied`); `content_image` (proporção original, sem corte, variante
+        1600), de `instructor`, `manager` e `admin`, que é a capa de novidade; e `school_logo`
+        (proporção original, sem corte, variantes 64, 256 e 512), só do `admin`. A imagem passa a ter
+        referência quando vira capa (`coverImageId` de curso, ebook, pacote, evento ou novidade) ou o
+        logotipo da escola (`settings`
         `school.logo_image_id`, gravado por `PUT /api/v1/settings/branding`); sem referência, o
         expurgo a apaga em 24 h.
 
@@ -7757,6 +7761,400 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements:
+    get:
+      operationId: listAnnouncements
+      tags:
+        - announcements
+      summary: Listar novidades
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Novidades ao alcance de quem gere, em qualquer estado, da mais nova para a mais antiga (pela
+        criação), paginadas por cursor, com o Markdown original e os produtos do público
+        (`specs/025-novidades.md`). `status` filtra por estado. `manager` e `admin` veem todas; o
+        `instructor`, só as de público `product` cujos produtos são todos cursos dele.
+      parameters:
+        - in: query
+          name: status
+          description: Só as novidades neste estado.
+          schema:
+            $ref: "#/components/schemas/AnnouncementStatus"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Página de novidades.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createAnnouncement
+      tags:
+        - announcements
+      summary: Criar novidade
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Cria a novidade sempre como rascunho (`draft`); publicar ou agendar é
+        `POST /api/v1/announcements/{id}/publish`. Sem `audience`, o público é `all`; `pinned` e
+        `notify` começam desligados. Registro de auditoria `announcement.create`.
+
+        O `instructor` só cria novidade de público `product` com ao menos um produto, todos cursos
+        dele, e não fixa: fora disso, `403` `permission_denied`.
+
+        `422`: `announcement_title_invalid` (título fora de 5 a 150 caracteres depois de aparado),
+        `markdown_invalid` (corpo em branco), `announcement_link_invalid` (link que não é rota interna
+        começando com `/` nem URL `https`, ou `linkLabel` sem `linkUrl`),
+        `announcement_products_invalid` (produto inexistente), `announcement_pinned_limit` (já há três
+        fixadas) e `cover_image_invalid` (imagem que não é `content_image`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAnnouncement"
+      responses:
+        "201":
+          description: Novidade criada, em rascunho.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/{id}:
+    get:
+      operationId: getAnnouncement
+      tags:
+        - announcements
+      summary: Ler novidade
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        A novidade como a equipe a vê, em qualquer estado. `manager` e `admin` gerem todas as
+        novidades; o `instructor`, só as restritas aos próprios cursos. Fora do alcance: `404`.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: A novidade.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateAnnouncement
+      tags:
+        - announcements
+      summary: Editar novidade
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Edita a novidade em qualquer estado, menos `archived` (`409` `announcement_archived`). Campo
+        ausente não muda; `null` em `linkUrl`, `linkLabel` ou `coverImageId` limpa o campo, e limpar o
+        link limpa também o texto do botão. Passar `audience` para `product` troca a lista pelos
+        `products` enviados; sair de `product` apaga a lista. Não muda o estado nem o agendamento. A
+        auditoria (`announcement.update`) guarda só os nomes dos campos alterados.
+
+        Editar uma publicada não a torna "não lida". Com `notifyAgain: true`, sim: o `publishedAt`
+        vai para agora, o contador de quem a vê sobe de novo (SSE `announcement.published`) e, se
+        `notify` estiver ligado, a notificação é reenviada. `notifyAgain` só vale para novidade
+        publicada: nas demais, `422` `announcement_not_published`.
+
+        O `instructor` não tira a novidade dos próprios cursos nem a fixa: `403` `permission_denied`.
+        `manager` e `admin` gerem todas as novidades; o `instructor`, só as restritas aos próprios
+        cursos. Fora do alcance: `404`.
+
+        `422`: além de `announcement_not_published`, os mesmos códigos de
+        `POST /api/v1/announcements`; `announcement_pinned_limit` vale ao fixar a quarta. Corpo só com
+        `notifyAgain: false` não altera nada: `422` `announcement_patch_empty`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAnnouncement"
+      responses:
+        "200":
+          description: A novidade, já alterada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteAnnouncement
+      tags:
+        - announcements
+      summary: Apagar novidade
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Apaga a novidade em qualquer estado, junto com a publicação agendada, com registro
+        `announcement.delete`. `manager` e `admin` gerem todas as novidades; o `instructor`, só as
+        restritas aos próprios cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Novidade apagada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/{id}/publish:
+    post:
+      operationId: publishAnnouncement
+      tags:
+        - announcements
+      summary: Publicar ou agendar novidade
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Publica agora ou agenda, a partir de `draft` ou de `scheduled`. O corpo é opcional: sem
+        `publishAt`, com `null` ou com data já passada, publica na hora (`published`, auditoria
+        `announcement.publish`); com data futura, agenda (`scheduled`, auditoria
+        `announcement.schedule`), e o worker publica no horário. Chamar de novo numa agendada troca o
+        horário ou publica na hora. Novidade já publicada volta como está, sem novo aviso.
+
+        Ao publicar, o contador de não lidas de quem a vê sobe (SSE `announcement.published` no
+        classroom) e, com `notify` ligado na novidade, o público recebe a notificação
+        `announcement.published`.
+
+        Novidade arquivada não é republicada: `409` `announcement_archived`. `manager` e `admin` gerem
+        todas as novidades; o `instructor`, só as restritas aos próprios cursos. Fora do alcance:
+        `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishAnnouncement"
+      responses:
+        "200":
+          description: A novidade, publicada ou agendada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/{id}/unschedule:
+    post:
+      operationId: unscheduleAnnouncement
+      tags:
+        - announcements
+      summary: Cancelar o agendamento
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Devolve a novidade agendada a rascunho (`draft`, sem `publishAt`) e tira a publicação da fila,
+        com registro `announcement.unschedule`. Em novidade que já é rascunho, devolve-a como está.
+        Publicada ou arquivada: `409` `announcement_not_scheduled`. `manager` e `admin` gerem todas as
+        novidades; o `instructor`, só as restritas aos próprios cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: A novidade, em rascunho.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/{id}/archive:
+    post:
+      operationId: archiveAnnouncement
+      tags:
+        - announcements
+      summary: Arquivar novidade
+      x-nuva-pending: true
+      x-permission: announcement.publish
+      description: |
+        Tira a novidade publicada da lista do aluno sem apagá-la, solta a fixação e grava
+        `archivedAt`, com registro `announcement.archive`. `archived` é final: a arquivada não é
+        editada nem republicada, só apagada. Repetir a chamada devolve a mesma novidade. Rascunho ou
+        agendada: `409` `announcement_not_published`. `manager` e `admin` gerem todas as novidades; o
+        `instructor`, só as restritas aos próprios cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: A novidade, arquivada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -8975,12 +9373,14 @@ components:
     # --- só admin-api: catálogo, aprendizado e certificados (Fase 2) ---
     ImagePurpose:
       type: string
-      enum: [product_cover, school_logo, event_cover]
+      enum: [product_cover, school_logo, event_cover, content_image]
       description: |
         Finalidade da imagem enviada pelo admin (`specs/029-imagens.md`). `product_cover` é a capa
         de curso, ebook e pacote, de `instructor`, `manager` e `admin`; `school_logo` é o logotipo
         da escola, só do `admin`, enviado antes de `PUT /api/v1/settings/branding`; `event_cover` é
-        a capa de evento, de `manager` e `admin`, usada no `coverImageId` do evento.
+        a capa de evento, de `manager` e `admin`, usada no `coverImageId` do evento; `content_image`
+        é a capa de novidade, de `instructor`, `manager` e `admin`, usada no `coverImageId` da
+        novidade.
     ImageVariantInfo:
       type: object
       description: |
@@ -13897,3 +14297,231 @@ components:
           description: Imagem de finalidade `event_cover`, enviada antes por `POST /api/v1/images`.
       additionalProperties: false
       minProperties: 1
+    # --- só admin-api: novidades (Fase 4, spec 025) ---
+    AnnouncementStatus:
+      type: string
+      enum:
+        - draft
+        - scheduled
+        - published
+        - archived
+      description: |
+        Estado da novidade (`specs/025-novidades.md`, "Estados"): `draft` → `scheduled` (com
+        `publishAt` futuro) → `published` → `archived`, que é final.
+    Announcement:
+      type: object
+      description: |
+        A novidade como a equipe a vê, em qualquer estado.
+      required:
+        - id
+        - title
+        - bodyMd
+        - bodyHtml
+        - coverImageId
+        - audience
+        - products
+        - linkUrl
+        - linkLabel
+        - status
+        - pinned
+        - publishAt
+        - publishedAt
+        - archivedAt
+        - notify
+        - authorId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+        bodyMd:
+          type: string
+          description: Markdown como foi escrito.
+        bodyHtml:
+          type: string
+          description: HTML saneado no servidor (ADR 0027).
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Capa da novidade (imagem `content_image`, variante 1600), se houver.
+        audience:
+          $ref: "#/components/schemas/Audience"
+        products:
+          type: array
+          description: Produtos do público `product`; vazio nos demais públicos.
+          items:
+            $ref: "#/components/schemas/AudienceProductRef"
+        linkUrl:
+          type:
+            - string
+            - "null"
+          description: Link de destino (rota interna começando com `/`, ou URL `https`), se houver.
+        linkLabel:
+          type:
+            - string
+            - "null"
+          description: Texto do botão do link, se houver.
+        status:
+          $ref: "#/components/schemas/AnnouncementStatus"
+        pinned:
+          type: boolean
+          description: Fixada no topo do mural; no máximo três ao mesmo tempo.
+        publishAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Horário do agendamento; nulo no rascunho e depois de cancelado o agendamento.
+        publishedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: |
+            Quando foi publicada (ou avisada de novo, com `notifyAgain`); nulo enquanto não foi.
+        archivedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Quando foi arquivada; nulo se não foi.
+        notify:
+          type: boolean
+          description: Avisar o público por notificação (`announcement.published`) ao publicar.
+        authorId:
+          $ref: "#/components/schemas/Uuid"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+      additionalProperties: false
+    AnnouncementPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Announcement"
+    CreateAnnouncement:
+      type: object
+      description: |
+        Dados da novidade, criada como rascunho. Sem `audience`, o público é `all`.
+      required:
+        - title
+        - bodyMd
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+        bodyMd:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Corpo em Markdown; o servidor grava também o HTML saneado.
+        audience:
+          $ref: "#/components/schemas/Audience"
+        products:
+          type: array
+          maxItems: 50
+          description: Produtos do público; só é lido com `audience` `product`.
+          items:
+            $ref: "#/components/schemas/AudienceProductInput"
+        linkUrl:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+          description: |
+            Link de destino, exibido como botão: rota interna começando com `/` ou URL `https`; nulo
+            (ou vazio) quando não há.
+        linkLabel:
+          type:
+            - string
+            - "null"
+          maxLength: 100
+          description: Texto do botão; exige `linkUrl`.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Imagem de finalidade `content_image`, enviada antes por `POST /api/v1/images`.
+        pinned:
+          type: boolean
+          default: false
+          description: Fixar no topo do mural; só `manager` e `admin`.
+        notify:
+          type: boolean
+          default: false
+          description: Avisar o público por notificação ao publicar.
+      additionalProperties: false
+    UpdateAnnouncement:
+      type: object
+      description: |
+        Campos a alterar; ao menos um.
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+        bodyMd:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Corpo em Markdown; o servidor grava também o HTML saneado.
+        audience:
+          $ref: "#/components/schemas/Audience"
+        products:
+          type: array
+          maxItems: 50
+          description: Produtos do público; só é lido com `audience` `product`.
+          items:
+            $ref: "#/components/schemas/AudienceProductInput"
+        linkUrl:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+          description: |
+            Link de destino, exibido como botão: rota interna começando com `/` ou URL `https`; nulo
+            (ou vazio) remove o link e o texto do botão.
+        linkLabel:
+          type:
+            - string
+            - "null"
+          maxLength: 100
+          description: Texto do botão; exige `linkUrl`.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Imagem de finalidade `content_image`, enviada antes por `POST /api/v1/images`.
+        pinned:
+          type: boolean
+          description: Fixar no topo do mural; só `manager` e `admin`.
+        notify:
+          type: boolean
+          description: Avisar o público por notificação ao publicar.
+        notifyAgain:
+          type: boolean
+          description: |
+            `true` torna a novidade publicada "não lida" de novo e reenvia o aviso; não é guardado.
+      additionalProperties: false
+      minProperties: 1
+    PublishAnnouncement:
+      type: object
+      description: |
+        Quando publicar. Sem `publishAt` (ou com `null`, ou com data já passada), agora.
+      properties:
+        publishAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Data futura agenda a publicação.
+      additionalProperties: false

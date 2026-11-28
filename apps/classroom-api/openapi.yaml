@@ -90,6 +90,8 @@ tags:
     description: Chamados de suporte (`specs/023-chamados-de-suporte.md`).
   - name: events
     description: Calendário e eventos (`specs/018-calendario-e-eventos.md`).
+  - name: announcements
+    description: Novidades da escola (`specs/025-novidades.md`).
 
 security:
   - sessionCookie: []
@@ -5082,6 +5084,162 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements:
+    get:
+      operationId: listAnnouncements
+      tags:
+        - announcements
+      summary: Mural de novidades
+      x-nuva-pending: true
+      x-permission: account.self_service
+      description: |
+        Novidades publicadas do público do usuário (`specs/025-novidades.md`, RF-03), com as fixadas
+        no topo e, depois, da mais recente para a mais antiga, paginadas por cursor (20 por página).
+        A equipe vê todas. Rascunho, agendada e arquivada não aparecem; quem perde o acesso ao produto
+        deixa de ver as novidades restritas a ele. `unread` diz se a novidade saiu depois da última
+        abertura do mural (ou do cadastro, o que for mais recente).
+
+        Listar não marca nada como lido: ao abrir o mural, a tela chama
+        `POST /api/v1/announcements/seen`.
+      parameters:
+        - in: query
+          name: limit
+          description: Quantidade de itens por página.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Página de novidades.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/unread-count:
+    get:
+      operationId: getAnnouncementUnreadCount
+      tags:
+        - announcements
+      summary: Contador de novidades não lidas
+      x-nuva-pending: true
+      x-permission: account.self_service
+      description: |
+        Número que o menu mostra (`specs/025-novidades.md`, "Não lidas"): novidades publicadas,
+        visíveis ao usuário e posteriores à última abertura do mural ou ao cadastro, o que for mais
+        recente. O evento SSE `announcement.published` traz o mesmo número sem recarregar.
+      responses:
+        "200":
+          description: O contador.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementUnreadCount"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/seen:
+    post:
+      operationId: markAnnouncementsSeen
+      tags:
+        - announcements
+      summary: Marcar o mural como visto
+      x-nuva-pending: true
+      x-permission: account.self_service
+      description: |
+        Abrir o mural marca todas as novidades visíveis como lidas: grava a hora do servidor como
+        última abertura (`seenAt`) e o contador fica zero. Não há leitura por item. Sem corpo.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "200":
+          description: A hora gravada e o contador, zerado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementsSeen"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/announcements/{id}:
+    get:
+      operationId: getAnnouncement
+      tags:
+        - announcements
+      summary: Ler novidade
+      x-nuva-pending: true
+      x-permission: account.self_service
+      description: |
+        Uma novidade publicada do público do usuário. Rascunho, agendada, arquivada, fora do público
+        ou inexistente: `404`. Ler não a marca como lida.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: A novidade.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -9900,3 +10058,88 @@ components:
           properties:
             opensAt:
               $ref: "#/components/schemas/DateTime"
+    # --- só classroom-api: novidades (Fase 4, spec 025) ---
+    Announcement:
+      type: object
+      description: |
+        Novidade publicada, como o aluno a vê: o corpo já em HTML saneado, sem o Markdown, o público
+        nem o autor.
+      required:
+        - id
+        - title
+        - bodyHtml
+        - coverImageId
+        - linkUrl
+        - linkLabel
+        - pinned
+        - publishedAt
+        - unread
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+        bodyHtml:
+          type: string
+          description: HTML saneado no servidor (ADR 0027).
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: |
+            Capa da novidade (imagem `content_image`, variante 1600, exibida em 1,91:1), se houver.
+        linkUrl:
+          type:
+            - string
+            - "null"
+          description: Link de destino (rota interna começando com `/`, ou URL `https`), se houver.
+        linkLabel:
+          type:
+            - string
+            - "null"
+          description: Texto do botão do link, se houver.
+        pinned:
+          type: boolean
+          description: Fixada no topo do mural.
+        publishedAt:
+          $ref: "#/components/schemas/DateTime"
+        unread:
+          type: boolean
+          description: Publicada depois da última abertura do mural (ou do cadastro).
+      additionalProperties: false
+    AnnouncementPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Announcement"
+    AnnouncementUnreadCount:
+      type: object
+      description: Novidades não lidas do usuário, para o menu.
+      required:
+        - unreadCount
+      properties:
+        unreadCount:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    AnnouncementsSeen:
+      type: object
+      description: |
+        Resultado de abrir o mural: a hora gravada como última abertura e o contador, zerado.
+      required:
+        - seenAt
+        - unreadCount
+      properties:
+        seenAt:
+          $ref: "#/components/schemas/DateTime"
+        unreadCount:
+          type: integer
+          minimum: 0
+          description: Sempre zero.
+      additionalProperties: false
