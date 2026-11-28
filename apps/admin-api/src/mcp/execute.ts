@@ -44,7 +44,7 @@ function errorResult(text: string): CallToolResult {
  * Erro da operação como erro de ferramenta: `code` e `detail` do problem+json e, na validação,
  * `errors[]`. Nada do que foi recebido é repetido.
  */
-function problemResult(body: unknown): { code: string; result: CallToolResult } {
+function problemPayload(body: unknown): { code: string; payload: Record<string, unknown> } {
   const problem = isRecord(body) ? body : {};
   const code = typeof problem.code === 'string' ? problem.code : 'internal_error';
   const payload: Record<string, unknown> = { code };
@@ -57,7 +57,13 @@ function problemResult(body: unknown): { code: string; result: CallToolResult } 
   if (typeof problem.retryAfterSeconds === 'number') {
     payload.retryAfterSeconds = problem.retryAfterSeconds;
   }
-  return { code, result: errorResult(JSON.stringify(payload)) };
+  return { code, payload };
+}
+
+/** Os grupos já gravados quando um grupo seguinte falha: só os nomes. */
+function appliedSoFar(results: Record<string, unknown>): { applied?: string[] } {
+  const applied = Object.keys(results);
+  return applied.length > 0 ? { applied } : {};
 }
 
 /** O alvo do `mcp.tool_call`: só quando o tipo é conhecido e o `id` tem formato de UUID. */
@@ -89,14 +95,19 @@ function missingPermission(
   );
 }
 
-/** A ferramenta está ao alcance do papel: as ações extras e as de pelo menos uma operação. */
+/**
+ * A ferramenta está ao alcance do papel: as ações extras e as de pelo menos uma operação (de
+ * todas, quando a ferramenta executa todas em toda chamada).
+ */
 export function toolAllowedFor(
   tool: CatalogTool,
   actor: { id: string; role: McpCall['principal']['role'] },
 ): boolean {
+  const allowed = (variant: CatalogTool['variants'][number]) =>
+    missingPermission(actor, variant.permissions) === undefined;
   return (
     missingPermission(actor, tool.requires) === undefined &&
-    tool.variants.some((variant) => missingPermission(actor, variant.permissions) === undefined)
+    (tool.needsAllVariants ? tool.variants.every(allowed) : tool.variants.some(allowed))
   );
 }
 
@@ -175,43 +186,64 @@ export function createToolExecutor(options: ToolExecutorOptions) {
         ),
       );
     }
-    const { variant } = resolved;
-    const missing = missingPermission(actor, variant.permissions);
-    if (missing !== undefined) {
-      return denied(missing);
-    }
-    const permission = variant.permissions[0] ?? MCP_ACCESS;
-
-    let response: InvokeOperationResult;
-    try {
-      response = await app.invokeOperation(variant.operationId, {
-        ...resolved.input,
-        principal,
-        requestId: call.requestId,
-        client: call.client,
-      });
-    } catch (error) {
-      app.log.error(
-        { err: error, request_id: call.requestId, tool: tool.name },
-        'Falha ao despachar a operação de uma ferramenta MCP',
-      );
-      return finish(
-        'error',
-        { ...base, outcome: 'error', result: 'internal_error' },
-        errorResult(JSON.stringify({ code: 'internal_error' })),
-      );
-    }
-
-    if (response.problem || response.status >= 400) {
-      const { code, result } = problemResult(response.body);
-      if (response.status === 403 && code === 'permission_denied') {
-        // Negação que depende do alvo (conta de equipe, alcance): o núcleo já a gravou.
-        return denied(tool.requires[0] ?? permission);
+    // Uma operação, ou uma por grupo (`settings_get`, `settings_update`), na ordem do catálogo.
+    const grouped = 'groups' in resolved;
+    const operations = grouped ? resolved.groups : [{ group: null, ...resolved }];
+    // A permissão de todas é conferida antes do primeiro despacho.
+    for (const { variant } of operations) {
+      const missing = missingPermission(actor, variant.permissions);
+      if (missing !== undefined) {
+        return denied(missing);
       }
-      return finish('error', { ...base, outcome: 'error', result: code }, result);
+    }
+    const permission = operations[0]?.variant.permissions[0] ?? MCP_ACCESS;
+
+    const results: Record<string, unknown> = {};
+    let single: unknown;
+    for (const { group, variant, input } of operations) {
+      let response: InvokeOperationResult;
+      try {
+        response = await app.invokeOperation(variant.operationId, {
+          ...input,
+          principal,
+          requestId: call.requestId,
+          client: call.client,
+        });
+      } catch (error) {
+        app.log.error(
+          { err: error, request_id: call.requestId, tool: tool.name },
+          'Falha ao despachar a operação de uma ferramenta MCP',
+        );
+        return finish(
+          'error',
+          { ...base, outcome: 'error', result: 'internal_error' },
+          errorResult(JSON.stringify({ code: 'internal_error', ...appliedSoFar(results) })),
+        );
+      }
+
+      if (response.problem || response.status >= 400) {
+        const { code, payload } = problemPayload(response.body);
+        if (response.status === 403 && code === 'permission_denied') {
+          // Negação que depende do alvo (conta de equipe, alcance): o núcleo já a gravou.
+          return denied(tool.requires[0] ?? variant.permissions[0] ?? permission);
+        }
+        // Numa ferramenta de grupos, o erro diz o grupo que falhou e os que já foram gravados.
+        const detail = group === null ? payload : { ...payload, group, ...appliedSoFar(results) };
+        return finish(
+          'error',
+          { ...base, outcome: 'error', result: code },
+          errorResult(JSON.stringify(detail)),
+        );
+      }
+      const body = isRecord(response.body) ? response.body : { ok: true };
+      if (group === null) {
+        single = body;
+      } else {
+        results[group] = body;
+      }
     }
 
-    const structuredContent = isRecord(response.body) ? response.body : { ok: true };
+    const structuredContent = grouped ? results : (single as Record<string, unknown>);
     return finish(
       'ok',
       { ...base, outcome: 'ok' },

@@ -10,6 +10,7 @@ import {
 import type { FieldError } from '@nuva-edu/core';
 import { CATALOG_TOOLS } from './tools/catalog.ts';
 import { COMMUNITY_TOOLS } from './tools/community.ts';
+import { OPERATIONS_TOOLS } from './tools/operations.ts';
 import { SALES_TOOLS } from './tools/sales.ts';
 import { USER_TOOLS } from './tools/users.ts';
 
@@ -28,6 +29,22 @@ export interface OperationChoice {
   options: Readonly<Record<string, string>>;
 }
 
+/**
+ * Ferramenta que reúne operações por grupo (`settings_get`, `settings_update`): cada grupo é uma
+ * operação do contrato, e o resultado é `{ grupo: resposta da operação }`.
+ */
+export interface OperationGroups {
+  /** Nome do grupo (chave do resultado e, em `sent`, do argumento) → `operationId`. */
+  groups: Readonly<Record<string, string>>;
+  /**
+   * `all`: executa todas, sem argumentos (leitura reunida). `sent`: executa só os grupos
+   * enviados, cada um com o corpo da própria operação, na ordem de `groups`.
+   */
+  mode: 'all' | 'sent';
+  /** Texto de cada grupo no esquema de entrada (`sent`). */
+  descriptions?: Readonly<Record<string, string>>;
+}
+
 /** Um descritor do catálogo. */
 export interface ToolDescriptor {
   /** `dominio_acao`, em inglês. */
@@ -35,8 +52,11 @@ export interface ToolDescriptor {
   title: string;
   /** Em português: é o que o agente lê para decidir quando usar a ferramenta. */
   description: string;
-  /** `operationId` da operação espelhada, ou a escolha entre poucas por um argumento. */
-  operation: string | OperationChoice;
+  /**
+   * `operationId` da operação espelhada, a escolha entre poucas por um argumento, ou a reunião
+   * de operações por grupo.
+   */
+  operation: string | OperationChoice | OperationGroups;
   /**
    * Especialização: do corpo da operação, só estes campos são argumentos da ferramenta
    * (`products_set_price` envia só `priceCents` e `version`). Qualquer outro é recusado.
@@ -78,9 +98,20 @@ export interface ToolVariant {
   input: OperationInput;
 }
 
-/** Os argumentos de uma chamada, prontos para o despacho, ou o que há de errado neles. */
+/** Uma operação de uma ferramenta de grupos, pronta para o despacho. */
+export interface ResolvedGroupCall {
+  group: string;
+  variant: ToolVariant;
+  input: SplitOperationInput;
+}
+
+/**
+ * Os argumentos de uma chamada, prontos para o despacho, ou o que há de errado neles. A
+ * ferramenta de grupos devolve uma operação por grupo, na ordem em que são executadas.
+ */
 export type ResolvedToolCall =
   | { variant: ToolVariant; input: SplitOperationInput }
+  | { groups: ResolvedGroupCall[] }
   | { errors: FieldError[] };
 
 /** Uma ferramenta pronta: o descritor mais o que foi lido do contrato. */
@@ -91,6 +122,11 @@ export interface CatalogTool {
   variants: readonly ToolVariant[];
   /** `descriptor.requires`: exigidas em toda chamada. */
   requires: readonly string[];
+  /**
+   * A ferramenta executa todas as operações em toda chamada (grupos em modo `all`): o papel
+   * precisa das permissões de todas, e não só das de uma.
+   */
+  needsAllVariants: boolean;
   /** Esquema de entrada anunciado, derivado do contrato. */
   inputSchema: StandaloneSchema;
   /** Esquema do `structuredContent` de sucesso. */
@@ -113,6 +149,7 @@ export const TOOL_DESCRIPTORS: readonly ToolDescriptor[] = [
   ...CATALOG_TOOLS,
   ...SALES_TOOLS,
   ...COMMUNITY_TOOLS,
+  ...OPERATIONS_TOOLS,
 ];
 
 /**
@@ -189,11 +226,144 @@ function mergeDefs(schemas: readonly Record<string, unknown>[]): Record<string, 
   return Object.keys(defs).length > 0 ? { $defs: defs } : {};
 }
 
+type Fail = (reason: string) => never;
+
+/** A operação de uma ferramenta, lida do contrato; as proibidas impedem a montagem. */
+function variantOf(contract: Contract, operationId: string, fail: Fail): ToolVariant {
+  const operation = contract.operation(operationId);
+  if (
+    FORBIDDEN_OPERATIONS.includes(operation.operationId) ||
+    FORBIDDEN_PATH_PATTERN.test(operation.path)
+  ) {
+    fail(`aponta para "${operation.operationId}", que nunca vira ferramenta (spec 027)`);
+  }
+  return {
+    operationId: operation.operationId,
+    permissions: operation.permissions,
+    input: operationInputSchema(contract, operation.operationId),
+  };
+}
+
+function annotationsOf(descriptor: ToolDescriptor): CatalogTool['annotations'] {
+  return {
+    readOnlyHint: descriptor.kind === 'read',
+    destructiveHint: descriptor.kind === 'destructive',
+  };
+}
+
+/**
+ * Ferramenta de grupos: o resultado é um objeto com a resposta de cada operação sob o nome do
+ * grupo. Em `all` não há argumentos (as operações não podem ter nenhum); em `sent` cada grupo
+ * enviado é o corpo da operação dele, e ao menos um é exigido.
+ */
+function buildGroupedTool(
+  contract: Contract,
+  descriptor: ToolDescriptor,
+  grouped: OperationGroups,
+  fail: Fail,
+): CatalogTool {
+  const names = Object.keys(grouped.groups);
+  if (names.length === 0) {
+    fail('a reunião de operações não tem grupos');
+  }
+  if (descriptor.body || descriptor.fixed || descriptor.required || descriptor.target) {
+    fail('ferramenta de grupos não aceita body, fixed, required nem target');
+  }
+  const variants = names.map((group) => variantOf(contract, grouped.groups[group] as string, fail));
+  const byGroup = new Map(names.map((group, index) => [group, variants[index] as ToolVariant]));
+  const all = grouped.mode === 'all';
+
+  const inputProperties: Record<string, unknown> = {};
+  for (const [group, variant] of byGroup) {
+    const sources = Object.values(variant.input.arguments);
+    if (all && sources.length > 0) {
+      fail(`a operação "${variant.operationId}" tem argumentos e não cabe numa leitura reunida`);
+    }
+    if (!all) {
+      if (sources.length === 0 || sources.some((source) => source.in !== 'body')) {
+        fail(`o grupo "${group}" precisa de uma operação só com corpo JSON`);
+      }
+      const { $defs: _defs, ...schema } = variant.input.schema;
+      const description = grouped.descriptions?.[group];
+      inputProperties[group] = description === undefined ? schema : { ...schema, description };
+    }
+  }
+  const inputSchema: StandaloneSchema = all
+    ? { type: 'object', properties: {}, additionalProperties: false }
+    : {
+        type: 'object',
+        properties: inputProperties,
+        minProperties: 1,
+        additionalProperties: false,
+        ...mergeDefs(variants.map((variant) => variant.input.schema)),
+      };
+
+  const outputs = variants.map((variant) => outputSchemaOf(contract, variant.operationId));
+  const outputSchema: StandaloneSchema = {
+    type: 'object',
+    properties: Object.fromEntries(
+      names.map((group, index) => {
+        const { $defs: _defs, ...root } = outputs[index] as StandaloneSchema;
+        return [group, root];
+      }),
+    ),
+    // Em `sent` só voltam os grupos enviados.
+    ...(all ? { required: names } : {}),
+    additionalProperties: false,
+    ...mergeDefs(outputs),
+  };
+
+  const invalid = (argument: string, message: string): ResolvedToolCall => ({
+    errors: [{ path: `arguments.${argument}`, message }],
+  });
+  return {
+    descriptor,
+    name: descriptor.name,
+    variants,
+    requires: descriptor.requires ?? [],
+    needsAllVariants: all,
+    inputSchema,
+    outputSchema,
+    annotations: annotationsOf(descriptor),
+    resolve(args) {
+      for (const argument of Object.keys(args)) {
+        if (all || !byGroup.has(argument)) {
+          return invalid(argument, 'Argumento não aceito por esta ferramenta.');
+        }
+        if (!isRecord(args[argument])) {
+          return invalid(argument, 'Deve ser um objeto com os campos do grupo.');
+        }
+      }
+      const sent = all ? names : names.filter((group) => args[group] !== undefined);
+      if (sent.length === 0) {
+        return {
+          errors: [{ path: 'arguments', message: `Envie ao menos um grupo: ${names.join(', ')}.` }],
+        };
+      }
+      return {
+        groups: sent.map((group) => {
+          const variant = byGroup.get(group) as ToolVariant;
+          const body = all ? {} : (args[group] as Record<string, unknown>);
+          // O grupo inteiro é o corpo: campo desconhecido cai na validação do contrato.
+          return { group, variant, input: variant.input.split(body) };
+        }),
+      };
+    },
+  };
+}
+
+function isOperationGroups(operation: ToolDescriptor['operation']): operation is OperationGroups {
+  return typeof operation !== 'string' && 'groups' in operation;
+}
+
 function buildTool(contract: Contract, descriptor: ToolDescriptor): CatalogTool {
   const { name } = descriptor;
-  const fail = (reason: string): never => {
+  const fail: Fail = (reason) => {
     throw new TypeError(`Ferramenta MCP "${name}": ${reason}.`);
   };
+  if (isOperationGroups(descriptor.operation)) {
+    return buildGroupedTool(contract, descriptor, descriptor.operation, fail);
+  }
   const choice = typeof descriptor.operation === 'string' ? null : descriptor.operation;
   const operationIds =
     typeof descriptor.operation === 'string'
@@ -202,18 +372,7 @@ function buildTool(contract: Contract, descriptor: ToolDescriptor): CatalogTool 
   if (operationIds.length === 0) {
     fail('a escolha de operação não tem opções');
   }
-  const forbidden = new Set(FORBIDDEN_OPERATIONS);
-  const variants = operationIds.map((operationId): ToolVariant => {
-    const operation = contract.operation(operationId);
-    if (forbidden.has(operation.operationId) || FORBIDDEN_PATH_PATTERN.test(operation.path)) {
-      fail(`aponta para "${operation.operationId}", que nunca vira ferramenta (spec 027)`);
-    }
-    return {
-      operationId: operation.operationId,
-      permissions: operation.permissions,
-      input: operationInputSchema(contract, operation.operationId),
-    };
-  });
+  const variants = operationIds.map((operationId) => variantOf(contract, operationId, fail));
   const byOption = new Map(
     Object.keys(choice?.options ?? {}).map((option, index) => [option, variants[index]]),
   );
@@ -315,12 +474,10 @@ function buildTool(contract: Contract, descriptor: ToolDescriptor): CatalogTool 
     name,
     variants,
     requires: descriptor.requires ?? [],
+    needsAllVariants: false,
     inputSchema,
     outputSchema,
-    annotations: {
-      readOnlyHint: descriptor.kind === 'read',
-      destructiveHint: descriptor.kind === 'destructive',
-    },
+    annotations: annotationsOf(descriptor),
     resolve(args) {
       let variant = single;
       const rest: Record<string, unknown> = { ...args };

@@ -22,6 +22,11 @@ export const ADMIN_ONLY_TOOLS: readonly string[] = [
   'coupons_list',
   'coupons_create',
   'coupons_update',
+  'jobs_failed_list',
+  'webhooks_failed_list',
+  'audit_search',
+  'settings_get',
+  'settings_update',
 ];
 
 /** Todo valor de chave emitido nos testes: a varredura do log e da auditoria o procura. */
