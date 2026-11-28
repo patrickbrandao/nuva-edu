@@ -98,6 +98,8 @@ tags:
     description: Calendário e eventos (`specs/018-calendario-e-eventos.md`).
   - name: announcements
     description: Novidades da escola (`specs/025-novidades.md`).
+  - name: mcp-keys
+    description: Chaves do servidor MCP, emissão, listagem e revogação (`specs/027-mcp.md`).
 
 security:
   - sessionCookie: []
@@ -1020,6 +1022,179 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/users/{id}/mcp-keys:
+    get:
+      operationId: listUserMcpKeys
+      tags: [mcp-keys]
+      summary: Chaves MCP de um usuário
+      x-nuva-pending: true
+      x-permission: mcp_key.manage_all
+      description: |
+        Só `admin` (`specs/027-mcp.md`, "Chaves"). Todas as chaves do usuário, em qualquer
+        estado, mais novas primeiro, sem paginação. Nunca traz o valor nem o hash. Usuário
+        inexistente ou excluído: `404`.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: As chaves do usuário.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpKeyList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/mcp-keys:
+    get:
+      operationId: listMcpKeys
+      tags: [mcp-keys]
+      summary: Minhas chaves MCP
+      x-nuva-pending: true
+      x-permission: mcp_key.own
+      description: |
+        Só `admin` e `manager` (`specs/027-mcp.md`, "Chaves"). As chaves de quem pede, em
+        qualquer estado, mais novas primeiro, sem paginação. Nunca traz o valor nem o hash.
+      responses:
+        "200":
+          description: As chaves de quem pede.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpKeyList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createMcpKey
+      tags: [mcp-keys]
+      summary: Emitir chave MCP
+      x-nuva-pending: true
+      x-permission: mcp_key.own
+      description: |
+        Emite uma chave para quem pede; emitir em nome de outro não existe. A resposta é a única
+        que traz o valor (`key`): o banco guarda só o hash. Grava `mcp_key.create` na auditoria.
+        Nome vazio ou com mais de 60 caracteres, sem contar os espaços das pontas: `422`
+        `mcp_key_name_invalid`. `expiresAt` que não está no futuro: `422`
+        `mcp_key_expires_at_invalid`. Limite de chaves ativas atingido (`NUVA_MCP_MAX_KEYS`,
+        padrão 20): `409` `mcp_key_limit_reached`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  description: |
+                    1 a 60 caracteres, sem contar os espaços das pontas; fora disso,
+                    `mcp_key_name_invalid`.
+                expiresAt:
+                  oneOf:
+                    - $ref: "#/components/schemas/DateTime"
+                    - type: "null"
+                  description: Validade, no futuro; `null` ou ausente é sem validade.
+              additionalProperties: false
+      responses:
+        "201":
+          description: Chave emitida; `key` só aparece aqui.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/McpKeyCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/mcp-keys/{id}:
+    delete:
+      operationId: revokeMcpKey
+      tags: [mcp-keys]
+      summary: Revogar chave MCP
+      x-nuva-pending: true
+      x-permission: mcp_key.own
+      description: |
+        Revoga a própria chave, ativa ou expirada; o `admin` (`mcp_key.manage_all`) revoga a de
+        qualquer usuário. Vale na requisição seguinte ao servidor MCP. Grava `mcp_key.revoke` na
+        auditoria. Chave inexistente, ou de outro usuário sem `mcp_key.manage_all`: `404`. Já
+        revogada: `409` `mcp_key_already_revoked`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Chave revogada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -9280,6 +9455,142 @@ components:
           description: Mais nova primeiro.
           items:
             $ref: "#/components/schemas/TermsVersionEntry"
+      additionalProperties: false
+    # --- só admin-api: chaves MCP (Fase 5, spec 027) ---
+    McpKeyStatus:
+      type: string
+      enum: [active, expired, revoked]
+      description: |
+        Estado da chave, calculado na leitura: `revoked` tem precedência sobre `expired`. Só
+        `active` autentica no servidor MCP e conta no limite de chaves.
+    McpKey:
+      type: object
+      description: Uma chave MCP como a lista a mostra, sem o valor e sem o hash.
+      required:
+        - id
+        - userId
+        - name
+        - keyPrefix
+        - status
+        - createdAt
+        - expiresAt
+        - revokedAt
+        - revokedBy
+        - lastUsedAt
+        - lastUsedIp
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        userId:
+          $ref: "#/components/schemas/Uuid"
+          description: O emissor.
+        name:
+          type: string
+          description: Nome dado pelo emissor.
+        keyPrefix:
+          type: string
+          description: Os 8 caracteres em claro depois de `nuva_mcp_`, para identificar a chave.
+          examples: [a1B2c3D4]
+        status:
+          $ref: "#/components/schemas/McpKeyStatus"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        expiresAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Validade; `null` é sem validade.
+        revokedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        revokedBy:
+          oneOf:
+            - $ref: "#/components/schemas/UserRef"
+            - type: "null"
+          description: Quem revogou, nas revogadas.
+        lastUsedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Último uso, com precisão de um minuto; `null` se nunca foi usada.
+        lastUsedIp:
+          type: [string, "null"]
+          description: IP do último uso.
+      additionalProperties: false
+    McpKeyCreated:
+      type: object
+      description: |
+        A chave recém-emitida: os campos de `McpKey` mais `key`, o valor completo, que só esta
+        resposta devolve.
+      required:
+        - id
+        - userId
+        - name
+        - keyPrefix
+        - status
+        - createdAt
+        - expiresAt
+        - revokedAt
+        - revokedBy
+        - lastUsedAt
+        - lastUsedIp
+        - key
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        userId:
+          $ref: "#/components/schemas/Uuid"
+          description: O emissor.
+        name:
+          type: string
+          description: Nome dado pelo emissor.
+        keyPrefix:
+          type: string
+          description: Os 8 caracteres em claro depois de `nuva_mcp_`, para identificar a chave.
+          examples: [a1B2c3D4]
+        status:
+          $ref: "#/components/schemas/McpKeyStatus"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        expiresAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Validade; `null` é sem validade.
+        revokedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        revokedBy:
+          oneOf:
+            - $ref: "#/components/schemas/UserRef"
+            - type: "null"
+          description: Quem revogou, nas revogadas.
+        lastUsedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Último uso, com precisão de um minuto; `null` se nunca foi usada.
+        lastUsedIp:
+          type: [string, "null"]
+          description: IP do último uso.
+        key:
+          type: string
+          pattern: "^nuva_mcp_[0-9A-Za-z]{40}$"
+          description: |
+            O valor da chave, para o cabeçalho `Authorization: Bearer`. Exibido uma única vez;
+            nenhuma outra operação o devolve.
+      additionalProperties: false
+    McpKeyList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: Mais nova primeiro (`createdAt`).
+          items:
+            $ref: "#/components/schemas/McpKey"
       additionalProperties: false
     # --- comum: catálogo, aprendizado e certificados (Fase 2) ---
     ProductType:
