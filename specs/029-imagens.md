@@ -76,6 +76,8 @@ Na Fase 4 entra `school_logo`, enviada pela `admin-api` só pelo `admin`, com as
 
 Na Fase 4 entra também `content_image`, só como capa de novidade ([025](025-novidades.md)): enviada pela `admin-api` por `instructor`, `manager` e `admin`, com a variante 1600 de proporção original e referência em `announcements.cover_image_id`; os sites a exibem recortada em 1,91:1 por CSS. A `classroom-api` continua recusando essa finalidade. No Markdown de descrições e novidades as imagens seguem externas `https` ([0027](decisions/0027-markdown-saneado-no-servidor.md)), que não muda. `case_image` entra com a galeria de cases na Fase 6 ([022](022-cases.md)).
 
+Na Fase 6 a `classroom-api` passa a aceitar `profile_cover`, de qualquer usuário, com referência em `profiles.cover_image_id` ([019](019-perfil-e-diretorio.md)), e `case_image`, de quem pode criar case (acesso ativo e e-mail confirmado, ou equipe), com referência em `case_images.image_id`; o expurgo passa a considerar as duas. A `admin-api` não aceita nenhuma das duas. Imagem de case `hidden` responde `404` na entrega enquanto durar a ocultação; avatar e capa removidos por "limpar perfil" perdem a referência e somem no expurgo.
+
 O template de certificado ([015](015-certificados.md)) pode citar uma imagem já enviada pelo caminho de entrega (`/api/v1/images/<id>/<variant>.webp`). Isso não cria referência: a imagem citada só no template continua sujeita ao expurgo de imagens sem referência, e o worker a embute no PDF enquanto ela existir. Não há finalidade de envio própria para template na Fase 2.
 
 O processamento acontece na API (não na fila), porque o usuário espera o resultado; a API limita a 2 processamentos simultâneos por instância e devolve 503 com `Retry-After` quando a fila interna passa de 10.

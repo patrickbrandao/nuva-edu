@@ -79,7 +79,8 @@ Este é o catálogo único de tipos de tarefa; as demais specs usam exatamente e
 | `certificate.render` | `course.completed`, emissão manual, reemissão | Gera o PDF a partir da versão do template guardada no certificado, com o Chromium headless ([015](015-certificados.md), [0026](decisions/0026-certificado-por-template-html.md)) | 5 |
 | `certificate.backfill` | Admin liga o certificado num curso já concluído por alunos; o curso passa a ter template efetivo (template do curso ou padrão da escola cadastrado) | Emite os certificados pendentes ([015](015-certificados.md)) | 3 |
 | `certificate.preview` | `admin-api`, pedido de PDF de exemplo de um template | Renderiza o template com dados de exemplo e grava o PDF em `certificate_previews` ([015](015-certificados.md)) | 1 |
-| `gamification.award` | Aula concluída, publicação, case, curso concluído | Lança pontos, recalcula nível e medalhas automáticas ([020](020-gamificacao.md)) | 5 |
+| `gamification.award` | Aula concluída, publicação, case, curso concluído, perfil completo; com `reverse`, o desfazer da ação | Lança pontos (ou o estorno), recalcula nível e medalhas automáticas e notifica `level.up` e `badge.awarded` ([020](020-gamificacao.md)) | 5 |
+| `gamification.relevel` | `admin-api`, ao salvar a tabela de níveis | Recalcula o nível de todos em lotes, sem notificar ([020](020-gamificacao.md)) | 3 |
 | `event.reminder` | Criação ou mudança de horário de evento (agendada para 30 min antes) | Notifica o público do evento ([018](018-calendario-e-eventos.md)) | 3 |
 | `announcement.publish` | Novidade com publicação agendada | Publica no horário marcado ([025](025-novidades.md)) | 3 |
 | `account.export` | Pedido do aluno ou do admin | Monta o arquivo de dados pessoais ([030](030-lgpd.md)) | 3 |

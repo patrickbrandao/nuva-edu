@@ -79,9 +79,26 @@ O admin altera nomes e limites e cria até 20 níveis; os mínimos devem ser cre
 
 ### Processamento
 
-- As APIs gravam o fato (aula concluída, resposta criada) e enfileiram a tarefa `gamification.award`; o worker ([005](005-worker-e-fila.md)) aplica limites, grava o lançamento, atualiza os totais e avalia medalhas.
+- As APIs gravam o fato (aula concluída, resposta criada) e enfileiram, na mesma transação, a tarefa `gamification.award`; o worker ([005](005-worker-e-fila.md)) aplica limites, grava o lançamento, atualiza os totais e avalia medalhas.
 - Chave de idempotência: `action` + identificador do objeto + usuário (e a data, para ações com limite diário).
 - Alterar a tabela de pontos vale só para ações futuras; lançamentos passados não são recalculados. Alterar níveis reavalia o nível de todos numa tarefa em segundo plano, sem notificações retroativas.
+
+### Decisões da Fase 6
+
+Tomadas no planejamento da fase (tarefa 900); nenhuma reabre decisão aceita.
+
+- **Quem pontua.** Só contas com papel `student`. A tarefa `gamification.award` de um membro da equipe termina sem lançamento; quem deixa de ser aluno mantém o extrato, mas sai dos rankings.
+- **Reação e curtida.** `reaction.received` vale só para reações do fórum ([017](017-forum.md)). Case não tem reação por emoji: tem a curtida ([022](022-cases.md)), que pontua como `case.liked`. A tabela `reactions` não ganha o alvo `case`.
+- **Estorno.** O desfazer usa a mesma tarefa, com `reverse: true` e a chave de idempotência do lançamento original acrescida de `:reverse`; só estorna o que foi lançado (ação que bateu no limite diário e não pontuou não gera estorno). Reexibir conteúdo ocultado não devolve os pontos.
+- **Sequência de estudo.** `daily.streak` é lançado junto de `lesson.completed`, quando `activity_days` mostra aula concluída no dia anterior (fuso do usuário) e ainda não há lançamento de sequência no dia.
+- **Empate.** `profiles.points_total_at` e `profiles.points_week_at` guardam quando o total e o acumulado da semana chegaram ao valor atual; os rankings ordenam por pontos decrescentes e por essa data crescente.
+- **Virada da semana.** `gamification.weekly` zera `points_week` e `points_week_at` de todos numa transação. O ranking semanal é lido de `profiles`; não há tabela de histórico de semanas.
+- **Mudança de níveis.** Salvar a tabela de níveis enfileira `gamification.relevel`, que recalcula `level_position` de todos em lotes, sem `level.up`.
+- **Permissões.** Tabela de pontos, níveis e medalhas e o ajuste manual de pontos: `gamification.configure` (só `admin`). Conceder e retirar medalha manual: `badge.award`, com o alcance do instrutor (aluno com direito ativo a curso dele) conferido no núcleo. Ajuste manual tem justificativa obrigatória (5 a 500 caracteres) e grava `gamification.points_adjusted` na auditoria; conceder e retirar medalha gravam `gamification.badge_awarded` e `gamification.badge_revoked`.
+- **Ícone e cor da medalha.** O ícone é um nome de uma lista fechada do núcleo (subconjunto da biblioteca de ícones da interface); a cor é uma das cores nomeadas dos tokens da interface. Valor fora da lista: `422`.
+- **Medalhas de fábrica.** A migration semeia as cinco da tabela "Medalhas" e os sete níveis; a tabela de pontos de fábrica vive no núcleo e `settings` (`gamification.actions`) guarda só o que o admin alterou.
+- **Notificações.** `badge.awarded` e `level.up` saem por `notify` no worker; ajuste manual negativo que rebaixa o nível não notifica.
+- **MCP.** `badges_award` e `points_adjust` espelham `awardUserBadge` e `adjustUserPoints` ([027](027-mcp.md)).
 
 ## Interfaces e contratos
 

@@ -56,7 +56,7 @@ Regra adicional: recurso que existe mas ao qual o aluno não tem direito respond
 | `/notes` | Sim | Anotações | [016](016-anotacoes.md) |
 | `/forum/*` | Sim | Categorias, tópicos, respostas, reações | [017](017-forum.md) |
 | `/events` | Sim | Calendário | [018](018-calendario-e-eventos.md) |
-| `/members`, `/profile`, `/follows` | Sim | Diretório, perfil, seguir | [019](019-perfil-e-diretorio.md) |
+| `/members`, `/me/profile`, `/me/handle`, `/me/blocks` | Sim | Diretório, perfil, seguir, bloqueio | [019](019-perfil-e-diretorio.md) |
 | `/me/points`, `/rankings/*`, `/members/{handle}/achievements` | Sim | Pontos, nível, medalhas, ranking | [020](020-gamificacao.md) |
 | `/conversations`, `/blocks` | Sim | Mensagens diretas, bloqueio | [021](021-mensagens-diretas.md) |
 | `/cases` | Leitura: não (cases públicos são visíveis a visitantes) | Cases, curtidas, comentários, salvos | [022](022-cases.md) |
@@ -101,7 +101,6 @@ Carga do `NOTIFY` (JSON):
 | `notification.created` | `notificationId`, `type`, `unreadCount` | Nova notificação ([024](024-notificacoes-e-email.md)) |
 | `forum.post.created` | `topicId`, `postId` | Nova resposta num tópico aberto na tela ([017](017-forum.md)) |
 | `announcement.published` | `announcementId`, `unreadCount` | Nova novidade publicada ([025](025-novidades.md)) |
-| `presence` | `userId`, `online` | Mudança de presença de alguém numa conversa aberta |
 | `ping` | objeto vazio | A cada 25 s, para manter a conexão viva |
 
 - O evento carrega só identificadores; o conteúdo é buscado pela rota normal, que checa permissão.
@@ -110,7 +109,7 @@ Carga do `NOTIFY` (JSON):
 - Ao abrir, a API envia o comentário `: ok`, para os cabeçalhos saírem de imediato.
 - Limite de 3 conexões SSE por usuário; a quarta derruba a mais antiga.
 - Cliente que não lê: com mais de 256 KB pendentes de envio, a conexão é derrubada.
-- Presença: usuário é "online" enquanto tiver conexão SSE aberta; `profiles.last_seen_at` ([019](019-perfil-e-diretorio.md)) é atualizado no fechamento e a cada 60 s.
+- Presença: `profiles.last_seen_at` ([019](019-perfil-e-diretorio.md)) é atualizado pela conexão SSE aberta (a cada 60 s e no fechamento) e por qualquer requisição autenticada, no máximo uma vez por minuto por usuário. Não há evento `presence`: o esquema `StreamEventPresence`, publicado sem emissor, sai do contrato na janela das mensagens diretas ([0032](decisions/0032-mensagens-diretas-sobre-o-sse-existente.md)).
 - Sessão encerrada ou usuário com suspensão `full`: a conexão é fechada pelo servidor.
 - A rota existe nas duas APIs desde a Fase 4. Na `classroom-api`, atende alunos e equipe na comunidade; na `admin-api`, atende só a equipe e entrega os eventos de notificação do grupo `staff` ([003](003-admin-api.md), [024](024-notificacoes-e-email.md)). O cookie de um host não vale no outro. O e2e de fumaça cobre os dois hosts: sem sessão, ambos respondem `401 unauthenticated`.
 

@@ -69,16 +69,34 @@ Cases são projetos que os alunos publicam para mostrar o que construíram com o
 - O perfil mostra os cases publicados na aba "Trabalho" ([019](019-perfil-e-diretorio.md)).
 - Se o autor perde o acesso ativo, os cases publicados permanecem; ele continua podendo editá-los e apagá-los, mas não criar novos.
 
+### Decisões da Fase 6
+
+Tomadas no planejamento da fase (tarefa 900); nenhuma reabre decisão aceita.
+
+- **Endereço público.** Cada case tem `slug` único: o título normalizado seguido de 8 caracteres do identificador, fixado na primeira publicação (editar o título depois não muda o endereço). A página é `/cases/:slug` ([006](006-sites-e-interface.md)) e a leitura pública é `GET /cases/{slug}`; as operações de escrita usam o `id`. Rascunho só é lido pelo autor, em `GET /me/cases/{id}`.
+- **Curtida, sem reação.** Case tem só a curtida (`case_likes`); a tabela `reactions` continua só do fórum ([020](020-gamificacao.md)).
+- **Imagens.** `case_image` passa a ser enviada pelo classroom ([029](029-imagens.md)) por quem pode criar case (acesso ativo e e-mail confirmado, ou equipe). A galeria é gravada com a lista ordenada de identificadores (`PUT /cases/{id}/images`), que substitui `POST|DELETE /cases/{id}/images` e `PUT /cases/{id}/images/order`: imagem que sai da lista perde a referência e some no expurgo. Só entra imagem `case_image` enviada pelo próprio autor; outra é `422` `image_purpose_mismatch`. Case `hidden` faz as imagens dele responderem `404` na entrega.
+- **Publicar** confere, além do consentimento, os campos obrigatórios (título, galeria com ao menos 1 imagem, 1 a 3 categorias, estágio); faltando algo, `422` com o campo. O limite de 3 por semana conta publicações (primeira publicação de cada case), não rascunhos.
+- **Suspensão `posting`** impede criar, editar, publicar e comentar; despublicar e apagar o próprio case continuam permitidos (é a retirada do consentimento).
+- **Ocultar e reexibir** são ações da moderação ([026](026-moderacao-e-denuncias.md)) sobre o alvo `case` ou `case_comment`, pela mesma operação da fila; não há rota própria em `/cases`. Reexibir volta o case a `published`. O autor não republica nem edita um case `hidden`; pode apagá-lo.
+- **Destaque.** `PUT|DELETE /cases/{id}/featured` exige `case.moderate`; há um destaque manual por vez (marcar outro desmarca o anterior). Sem destaque manual, `GET /cases/featured` devolve o mais curtido entre os publicados nos últimos 30 dias, ou vazio.
+- **Comentários de visitante.** A leitura pública não traz comentários nem `@handle`; `GET /cases/{id}/comments` exige login.
+- **Notificações.** `case.liked` agrupa por case: no máximo uma notificação por case a cada 60 minutos, com a contagem do período; `case.commented` sai a cada comentário de terceiro, e a resposta a um comentário notifica também o autor do comentário respondido.
+- **Atividade.** Publicar case e comentar somam em `activity_days.community_actions` ([014](014-aprendizado-e-progresso.md)).
+- **Open Graph.** Como a vitrine é SPA ([0018](decisions/0018-vitrine-spa.md)), título, descrição e as marcas Open Graph do case são definidos no cliente, como nas páginas de produto; não há renderização no servidor.
+- **Categorias e ferramentas.** Categoria em uso não é excluída (`409`); ferramenta sugerida (`approved = false`) aparece só no case que a sugeriu e na tela do admin, que a aprova, a funde com outra ou a recusa (some dos cases). As seis categorias padrão são semeadas pela migration.
+- **MCP.** `cases_hide` espelha a ação de ocultar da moderação com o alvo `case` ([027](027-mcp.md)).
+
 ## Interfaces e contratos
 
-- `apps/classroom-api/openapi.yaml` (rotas de leitura sem autenticação): `GET /cases`, `GET /cases/{id}`, `GET /cases/facets`, `GET /cases/featured`; autenticadas: `POST /cases`, `PATCH|DELETE /cases/{id}`, `POST /cases/{id}/publish`, `POST /cases/{id}/unpublish`, `POST|DELETE /cases/{id}/images`, `PUT /cases/{id}/images/order`, `PUT|DELETE /cases/{id}/like`, `PUT|DELETE /cases/{id}/save`, `GET|POST /cases/{id}/comments`, `PATCH|DELETE /cases/comments/{id}`, `GET /me/cases`, `GET /me/cases/saved`.
-- `apps/admin-api/openapi.yaml`: CRUD de categorias e ferramentas, `PUT|DELETE /cases/{id}/featured`, ocultar e reexibir.
+- `apps/classroom-api/openapi.yaml` (rotas de leitura sem autenticação): `GET /cases`, `GET /cases/{slug}`, `GET /cases/facets`, `GET /cases/featured`; autenticadas: `POST /cases`, `PATCH|DELETE /cases/{id}`, `POST /cases/{id}/publish`, `POST /cases/{id}/unpublish`, `PUT /cases/{id}/images`, `PUT|DELETE /cases/{id}/like`, `PUT|DELETE /cases/{id}/save`, `GET|POST /cases/{id}/comments`, `PATCH|DELETE /cases/comments/{id}`, `GET /me/cases`, `GET /me/cases/{id}`, `GET /me/cases/saved`.
+- `apps/admin-api/openapi.yaml`: `GET /cases` e `GET /cases/{id}` (inclusive ocultos), CRUD de categorias e ferramentas, `PUT|DELETE /cases/{id}/featured`; ocultar e reexibir pela moderação ([026](026-moderacao-e-denuncias.md)).
 
 ## Dados
 
 | Tabela | Campos principais | Dono (escrita) |
 | --- | --- | --- |
-| `cases` | `author_id`, `title`, `summary`, `body_md`, `body_html`, `stage`, `result`, `external_url`, `status`, `consent_at`, `consent_version`, `featured_at`, `published_at`, `likes_count`, `comments_count`, `views_count` | `classroom-api`; destaque e ocultação pela `admin-api` |
+| `cases` | `author_id`, `slug`, `title`, `summary`, `body_md`, `body_html`, `stage`, `result`, `external_url`, `status`, `consent_at`, `consent_version`, `featured_at`, `published_at`, `likes_count`, `comments_count`, `views_count`, `hidden_at`, `hidden_by` | `classroom-api`; destaque e ocultação pela `admin-api` |
 | `case_images` | `case_id`, `image_id`, `position` | `classroom-api` |
 | `case_comments` | `case_id`, `parent_comment_id`, `author_id`, `body_md`, `body_html`, `edited_at`, `hidden_at` | `classroom-api` |
 | `case_categories`, `case_tools` | `name`, `slug`, `approved` (ferramentas) | `admin-api`; sugestões de ferramenta pela `classroom-api` |

@@ -67,6 +67,24 @@ Denúncias contra membros da equipe são visíveis apenas ao `admin`.
 - Resolver um item resolve todas as denúncias do mesmo conteúdo.
 - A equipe recebe `report.created` (grupo `staff`, [024](024-notificacoes-e-email.md)); ocultação automática por limite gera notificação com prioridade.
 
+### Alvos da Fase 6
+
+Até a Fase 4 só tópico e resposta do fórum eram denunciáveis. Com a Fase 6 entram `case`, `case_comment`, `profile` e `message`. Decisões do planejamento (tarefa 900):
+
+| Alvo | Quem denuncia | Ações da equipe | Ocultação automática |
+| --- | --- | --- | --- |
+| `case` | Usuário logado que não é o autor | descartar, ocultar, reexibir, advertir, suspender | sim (RNF-02) |
+| `case_comment` | Usuário logado que não é o autor | descartar, ocultar, reexibir, advertir, suspender | sim (RNF-02) |
+| `profile` (`target_id` = usuário) | Usuário logado que pode ver o perfil | descartar, limpar perfil, advertir, suspender | não: perfil não se oculta |
+| `message` | Só o outro participante da conversa | descartar, ocultar, reexibir, advertir, suspender | não: só há um denunciante possível |
+
+- As rotas e operações continuam as mesmas da Fase 4 (`POST /reports`, `GET /me/reports`, fila e `POST /moderation/actions`); só os valores aceitos de `target_type` e de ação crescem. Os identificadores das operações não mudam, para não quebrar o cliente gerado nem as ferramentas MCP.
+- "Editar" continua só do fórum. "Limpar perfil" recebe a lista de campos (`avatar`, `cover`, `headline`, `about`, `city`, `links`, `skills`) e os esvazia; a versão anterior dos textos vai para a auditoria.
+- Cases, comentários de case, perfis e mensagens são alcance de `manager` e `admin` (`report.handle` sem a restrição de curso); o `instructor` não os vê na fila.
+- O contexto da denúncia de mensagem (a mensagem, até 10 antes e 10 depois) é copiado pelo servidor para `reports.context` no momento da denúncia; a equipe lê essa cópia, nunca a conversa. Abrir o item grava `moderation.dm_context_viewed` na auditoria, com o moderador e a denúncia, sem o texto.
+- Ocultar case ou comentário de case estorna os pontos ligados ao conteúdo ([020](020-gamificacao.md)) e avisa o autor (`moderation.content_hidden`), como no fórum.
+- Suspensão `posting` passa a bloquear também cases, comentários de case, mensagens diretas e a edição dos textos do perfil.
+
 ### Casos de erro
 
 | Situação | Resposta |
