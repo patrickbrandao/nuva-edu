@@ -158,9 +158,11 @@ function PostComposerHarness({ onSubmit }: { onSubmit: () => void }) {
 function TicketComposerHarness({
   onSubmit,
   onInternalChange,
+  maxLength,
 }: {
   onSubmit: () => void;
   onInternalChange: (internal: boolean) => void;
+  maxLength?: number;
 }) {
   const [value, setValue] = useState('Resposta');
   return (
@@ -179,6 +181,7 @@ function TicketComposerHarness({
       internal
       onInternalChange={onInternalChange}
       onSubmit={onSubmit}
+      maxLength={maxLength}
     />
   );
 }
@@ -712,6 +715,20 @@ describe('chamados', () => {
     await expectNoAxeViolations();
   });
 
+  it('conta os caracteres pelo limite do chamado ou pelo informado', () => {
+    const { rerender } = wrap(
+      <TicketComposerHarness onSubmit={() => {}} onInternalChange={() => {}} />,
+    );
+    expect(screen.getByText('8 de 10000 caracteres')).toBeTruthy();
+    rerender(
+      <AdminScope>
+        <TicketComposerHarness onSubmit={() => {}} onInternalChange={() => {}} maxLength={5} />
+      </AdminScope>,
+    );
+    expect(screen.getByText('8 de 5 caracteres')).toBeTruthy();
+    expect(screen.getByText('Passou de 5 caracteres')).toBeTruthy();
+  });
+
   const ticketLabels: TicketListLabels = {
     region: 'Chamados',
     statuses: {
@@ -813,6 +830,52 @@ describe('chamados', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
     expect(onSubmit).toHaveBeenCalledWith('Dá erro 404');
     await expectNoAxeViolations();
+  });
+
+  it('reporta problema de ebook sem as linhas de aula e de link', async () => {
+    const labels = {
+      title: 'Reportar problema',
+      productLabel: 'Ebook',
+      messageLabel: 'O que aconteceu?',
+      submit: 'Enviar',
+      cancel: 'Cancelar',
+      close: 'Fechar',
+    };
+    const { rerender } = wrap(
+      <ReportLinkDialog
+        open
+        onClose={() => {}}
+        onSubmit={() => {}}
+        labels={labels}
+        product="Guia de React"
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Reportar problema' });
+    expect(within(dialog).getByText('Guia de React')).toBeTruthy();
+    expect(
+      within(dialog)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Ebook']);
+    await expectNoAxeViolations();
+
+    // Rótulo informado sem valor (ou valor vazio) também não deixa linha vazia.
+    rerender(
+      <AdminScope>
+        <ReportLinkDialog
+          open
+          onClose={() => {}}
+          onSubmit={() => {}}
+          labels={{ ...labels, lessonLabel: 'Aula', linkLabel: 'Link' }}
+          product="Guia de React"
+          lesson={null}
+          link=""
+        />
+      </AdminScope>,
+    );
+    const again = screen.getByRole('dialog', { name: 'Reportar problema' });
+    expect(within(again).queryByText('Aula')).toBeNull();
+    expect(within(again).queryByText('Link')).toBeNull();
   });
 });
 

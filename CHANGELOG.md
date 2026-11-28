@@ -274,6 +274,7 @@ Detalhe das decisões em `specs/decisions/`.
 - `classroom-api`: chamados de suporte do aluno (abrir, listar, ler, responder, resolver) e "Reportar problema" de aula e ebook, sem nota interna nas respostas (task 603).
 - `admin-api`: chamados de suporte para a equipe (lista com filtros, detalhe com contexto do aluno sem senha, estado, responsável, tipo, respostas e notas internas), com escopo por papel e auditoria (task 604).
 - worker: fechamento automático dos chamados `resolved` vencidos (`ticket.autoclose`, diária às 04:00 da escola, prazo de `tickets.autoclose_days`), com auditoria e aviso a quem abriu e a quem acompanha, sem duplicar ao repetir (task 605).
+- `packages/ui`: `TicketComposer` aceita `maxLength` (padrão 10.000, o limite da mensagem de chamado) e o repassa ao contador; `ReportLinkDialog` deixa de exigir aula e link (`lesson`, `link`, `lessonLabel` e `linkLabel` opcionais; linha sem valor não aparece) (task 773).
 
 ### Alterado
 - infra: os Dockerfiles dos sites copiam `packages/core` nos estágios `deps` (manifesto) e `build` (código): desde a ADR 0027 o `@nuva-edu/ui` importa `@nuva-edu/core/markdown` e o `vite build` dentro da imagem não resolvia o pacote, derrubando `pnpm dev:up` e o deploy; `scripts/site-images.test.mjs` refaz o caminho contrário (todo pacote do workspace alcançado pelo bundle precisa estar copiado, e declarado no `package.json` de quem importa), no lugar de depender do `packages/core` presente no disco (spec 031; task 702).

@@ -30,8 +30,8 @@ import { MarkdownEditor, type MarkdownEditorLabels } from './Editor';
  *   `showInternal` (o admin passa; o classroom, não).
  * - O aluno e a equipe usam o mesmo formulário; o seletor de nota interna só aparece no
  *   admin. O estado, o responsável e o prazo continuam na API.
- * - "Reportar problema" do player e do ebook é um diálogo com produto, aula e link já
- *   preenchidos; o tipo `broken_link` é da API, não do componente.
+ * - "Reportar problema" do player e do ebook é um diálogo com o produto já preenchido; a
+ *   aula e o link são opcionais (o ebook não tem aula); o tipo `broken_link` é da API, não do componente.
  */
 
 const AdminButton = RawAdminButton as Loose<typeof RawAdminButton>;
@@ -162,6 +162,9 @@ export function TicketConversation({
   );
 }
 
+/** Limite da mensagem de chamado (spec 023, RNF-02; `CreateTicketMessage.bodyMd`). */
+const TICKET_MESSAGE_MAX_LENGTH = 10_000;
+
 export interface TicketComposerProps {
   value: string;
   onChange: (value: string) => void;
@@ -183,6 +186,8 @@ export interface TicketComposerProps {
   busy?: boolean;
   disabled?: boolean;
   error?: ReactNode;
+  /** Limite de caracteres mostrado no contador; o padrão é o do chamado (10.000). */
+  maxLength?: number | undefined;
   className?: string | undefined;
 }
 
@@ -198,6 +203,7 @@ export function TicketComposer({
   busy = false,
   disabled = false,
   error,
+  maxLength = TICKET_MESSAGE_MAX_LENGTH,
   className,
 }: TicketComposerProps) {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -217,6 +223,7 @@ export function TicketComposer({
         labels={labels}
         disabled={disabled || busy}
         rows={5}
+        maxLength={maxLength}
       />
       {showInternalToggle && labels.internal ? (
         <div className="minui-ticket-composer__internal">
@@ -375,8 +382,10 @@ export interface ReportLinkDialogLabels {
   title: string;
   description?: ReactNode;
   productLabel: string;
-  lessonLabel: string;
-  linkLabel: string;
+  /** Rótulo da linha da aula; sem ele a linha não aparece. */
+  lessonLabel?: string | undefined;
+  /** Rótulo da linha do link; sem ele a linha não aparece. */
+  linkLabel?: string | undefined;
   messageLabel: string;
   messageHint?: string;
   submit: string;
@@ -390,10 +399,12 @@ export interface ReportLinkDialogProps {
   onClose: () => void;
   onSubmit: (message: string) => void;
   labels: ReportLinkDialogLabels;
-  /** Produto, aula e link já preenchidos pela tela do player ou do ebook. */
+  /** Produto já preenchido pela tela do player ou do ebook. */
   product: string;
-  lesson: string;
-  link: string;
+  /** Aula do relato; sem valor (caso do ebook) a linha não aparece. */
+  lesson?: string | null | undefined;
+  /** Endereço relatado; sem valor a linha não aparece. */
+  link?: string | null | undefined;
   busy?: boolean;
   error?: ReactNode;
   container?: Element | null | undefined;
@@ -452,14 +463,18 @@ export function ReportLinkDialog({
           <dt>{labels.productLabel}</dt>
           <dd>{product}</dd>
         </div>
-        <div>
-          <dt>{labels.lessonLabel}</dt>
-          <dd>{lesson}</dd>
-        </div>
-        <div>
-          <dt>{labels.linkLabel}</dt>
-          <dd className="minui-report-link__url">{link}</dd>
-        </div>
+        {lesson && labels.lessonLabel ? (
+          <div>
+            <dt>{labels.lessonLabel}</dt>
+            <dd>{lesson}</dd>
+          </div>
+        ) : null}
+        {link && labels.linkLabel ? (
+          <div>
+            <dt>{labels.linkLabel}</dt>
+            <dd className="minui-report-link__url">{link}</dd>
+          </div>
+        ) : null}
       </dl>
       <div className="minui-report-link__message">
         <label className="minui-adm-field__label" htmlFor={`${baseId}-message`}>
