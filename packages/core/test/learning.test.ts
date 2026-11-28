@@ -25,6 +25,7 @@ import {
   listCourseStudents,
   listMyCourses,
   listMyEbooks,
+  pickUserTimezone,
   progressCounts,
   type Role,
   resolveUserTimezone,
@@ -783,6 +784,12 @@ describe('mapa de atividade', () => {
     try {
       const student = await makeUser();
       expect(await resolveUserTimezone(db, student.id)).toBe(timezone);
+      // Sem fuso no perfil (nulo, vazio ou inválido) vale o da escola; fuso válido vale o dele.
+      expect(pickUserTimezone(null, timezone)).toBe(timezone);
+      expect(pickUserTimezone(undefined, timezone)).toBe(timezone);
+      expect(pickUserTimezone('', timezone)).toBe(timezone);
+      expect(pickUserTimezone('Marte/Olympus', timezone)).toBe(timezone);
+      expect(pickUserTimezone('Europe/Lisbon', timezone)).toBe('Europe/Lisbon');
       const course = await courseWith(3, { mode: 'open' });
       const [a, b, c] = course.lessons as [string, string, string];
       const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date());

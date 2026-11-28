@@ -4,7 +4,15 @@
 
 import { type Expression, type SqlBool, sql } from 'kysely';
 import type { Database } from '../../db/database.ts';
-import { businessRule, notFound, rateLimited } from '../../errors/domain-error.ts';
+import {
+  businessRule,
+  notFound,
+  permissionDenied,
+  rateLimited,
+} from '../../errors/domain-error.ts';
+import { emailNotVerified } from '../accounts/errors.ts';
+import { hasActiveAccess } from '../entitlements/access.ts';
+import { isRole, isStaffRole } from '../permissions/roles.ts';
 import { imagePath, isImageId } from './image-url.ts';
 import { type ImageProcessingLimiter, imageProcessingLimiter } from './limiter.ts';
 import { processImage } from './processing.ts';
@@ -102,6 +110,32 @@ export async function assertImageUploadAllowed(
 }
 
 /**
+ * Quem pode enviar `case_image` é quem pode criar case (specs 022 e 029): a equipe, ou o aluno
+ * com e-mail confirmado e acesso ativo. Lê a conta no banco: o papel da sessão não basta.
+ * Recusas: `403` `email_not_verified` e `403` `permission_denied` (sem acesso ativo, ou conta
+ * inexistente ou removida).
+ */
+export async function assertCanUploadCaseImage(
+  db: Database,
+  uploader: ImageUploader,
+): Promise<void> {
+  const user = await db
+    .selectFrom('users')
+    .select(['id', 'role', 'emailVerifiedAt'])
+    .where('id', '=', uploader.id)
+    .where('deletedAt', 'is', null)
+    .executeTakeFirst();
+  if (!user) {
+    throw permissionDenied('Só quem tem acesso ativo envia imagens de case.');
+  }
+  if (isRole(user.role) && isStaffRole(user.role)) return;
+  if (user.emailVerifiedAt === null) throw emailNotVerified();
+  if (!(await hasActiveAccess(db, { id: user.id, role: 'student' }))) {
+    throw permissionDenied('Só quem tem acesso ativo envia imagens de case.');
+  }
+}
+
+/**
  * Envio completo (spec 029, "Fluxo de envio", passos 2 a 4): confere finalidade e papel,
  * tamanho e limite por hora; processa dentro do limitador; grava `images` e as variantes numa
  * transação (o limite por hora é conferido de novo ali, com trava por usuário).
@@ -116,6 +150,9 @@ export async function uploadImage(
   assertCanUploadImagePurpose(input.site, uploader.role, purpose);
   if (data.length > imageUploadMaxBytes(options.limits.maxUploadMb)) {
     throw imagePayloadTooLarge(options.limits.maxUploadMb);
+  }
+  if (purpose === 'case_image') {
+    await assertCanUploadCaseImage(db, uploader);
   }
   await assertImageUploadAllowed(db, uploader, options.limits.uploadsPerHour);
 

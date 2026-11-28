@@ -6,7 +6,7 @@ Os módulos da Fase 1 (`accounts`, `audit`, `images`, `jobs`, `notifications`, `
 
 | Pasta | Conteúdo | Spec |
 | --- | --- | --- |
-| `settings` | Configuração da escola (inclusive quem assina o certificado) | 003, 031 |
+| `settings` | Configuração da escola (inclusive quem assina o certificado); em `community.ts`, as chaves da comunidade: `gamification.actions`, `dm.rate_per_min`, `dm.new_conversations_per_day` e `cases.consent_version` | 003, 031 |
 | `accounts` | Cadastro, login, sessão, admin inicial; gestão de usuários pela equipe em `management/` | 007 |
 | `oauth` | Login social: provedores Google, Facebook e Apple, `id_token`, vínculo | 007 |
 | `permissions` | Papéis e matriz de permissões | 008 |
@@ -22,7 +22,7 @@ Os módulos da Fase 1 (`accounts`, `audit`, `images`, `jobs`, `notifications`, `
 | `forum` | Fórum | 017 |
 | `events` | Calendário e eventos: gestão pela equipe (`admin.ts`, escopo em `permissions/events.ts`), agenda, link e gravações do aluno (`classroom.ts`) e lembrete do worker (`reminders.ts`). O público (`all`, `active`, `product`) é o de `entitlements/audience.ts`, comum às novidades | 018 |
 | `profiles` | Perfil, seguir, diretório | 019 |
-| `gamification` | Pontos, níveis, medalhas | 020 |
+| `gamification` | Pontos, níveis, medalhas. Base da Fase 6 (906): lista de ações e tabela de fábrica (`actions.ts`), tipos de regra, ícones e cores de medalha (`badges.ts`); a tabela alterada pelo admin fica em `settings/community.ts` e as tarefas da fila em `jobs/gamification.ts` | 020 |
 | `messages` | Mensagens diretas | 021 |
 | `cases` | Cases | 022 |
 | `tickets` | Chamados de suporte: o aluno pelo classroom (`classroom.ts`), o atendimento pela equipe (`admin.ts`, escopo em `permissions/tickets.ts`) e o fechamento automático do worker (`autoclose.ts`) | 023 |
@@ -33,7 +33,7 @@ Os módulos da Fase 1 (`accounts`, `audit`, `images`, `jobs`, `notifications`, `
 | `audit` | Auditoria | 028 |
 | `images` | Imagens | 029 |
 | `privacy` | Termos, exportação e exclusão (LGPD) | 030 |
-| `jobs` | Fila de tarefas; tipo sem manipulador no worker fica em `PendingHandlerJobType` até o manipulador chegar (hoje nenhum) | 005 |
+| `jobs` | Fila de tarefas; tipo sem manipulador no worker fica em `PendingHandlerJobType` até o manipulador chegar (hoje `gamification.award`, `gamification.weekly` e `gamification.relevel`, até a tarefa 916) | 005 |
 | `stream` | Eventos em tempo real para o usuário (`NOTIFY nuva_user_events`) | 004 |
 
 Regras:

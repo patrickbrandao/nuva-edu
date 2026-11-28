@@ -356,6 +356,71 @@ describe('envio', () => {
     expect((await countMine()).images).toBe(0);
   });
 
+  it('profile_cover de qualquer usuário pelo classroom grava 480 e 1600 em 4:1; pelo admin é 403', async () => {
+    const student = await createUser();
+    const image = await uploadImage(
+      db,
+      { uploader: student, site: 'classroom', purpose: 'profile_cover', data: await png(900, 600) },
+      { limits: LIMITS },
+    );
+    expect(image.purpose).toBe('profile_cover');
+    expect(image.variants.map((variant) => [variant.width, variant.height])).toEqual([
+      [480, 120],
+      [1600, 400],
+    ]);
+    expect(await getImageVariantInfo(db, image.id, '1600')).toMatchObject({ height: 400 });
+    const admin = await createUser('admin');
+    await expectDomainError(
+      uploadImage(
+        db,
+        { uploader: admin, site: 'admin', purpose: 'profile_cover', data: await png() },
+        { limits: LIMITS },
+      ),
+      403,
+      'permission_denied',
+    );
+    expect(await countMine()).toEqual({ images: 1, variants: 2 });
+  });
+
+  it('case_image pelo classroom: equipe e aluno com e-mail confirmado e acesso ativo; sem corte', async () => {
+    const data = await png(600, 1200);
+    const upload = (uploader: ImageUploader, site: 'classroom' | 'admin' = 'classroom') =>
+      uploadImage(db, { uploader, site, purpose: 'case_image', data }, { limits: LIMITS });
+
+    // Aluno sem e-mail confirmado, depois confirmado mas sem direito ativo: recusado sem gravar.
+    const student = await createUser();
+    await expectDomainError(upload(student), 403, 'email_not_verified');
+    await sql`UPDATE users SET email_verified_at = now() WHERE id = ${student.id}`.execute(db);
+    await expectDomainError(upload(student), 403, 'permission_denied');
+    expect(await countMine()).toEqual({ images: 0, variants: 0 });
+
+    const instructor = await createUser('instructor');
+    await sql`
+      INSERT INTO entitlements (user_id, product_type, product_id, source, source_id, granted_reason)
+      VALUES (${student.id}, 'course', ${randomUUID()}, 'grant', ${instructor.id}, 'teste')`.execute(
+      db,
+    );
+    const image = await upload(student);
+    expect(image.purpose).toBe('case_image');
+    // Retrato 600×1200: o nome da variante é o maior lado, sem ampliar além do original.
+    expect(image.variants.map((variant) => variant.width)).toEqual([480, 1600]);
+    expect(await getImageVariantInfo(db, image.id, '480')).toMatchObject({ height: 480 });
+
+    // A equipe envia sem e-mail confirmado e sem direito; o site admin não aceita de ninguém.
+    await expect(upload(instructor)).resolves.toMatchObject({ purpose: 'case_image' });
+    await expectDomainError(upload(instructor, 'admin'), 403, 'permission_denied');
+
+    // Direito revogado: o aluno deixa de enviar. Conta removida: também.
+    await sql`UPDATE entitlements SET revoked_at = now(), revoke_reason = 'manual' WHERE user_id = ${student.id}`.execute(
+      db,
+    );
+    await expectDomainError(upload(student), 403, 'permission_denied');
+    const gone = await createUser();
+    await sql`UPDATE users SET deleted_at = now() WHERE id = ${gone.id}`.execute(db);
+    await expectDomainError(upload(gone), 403, 'permission_denied');
+    expect(await countMine()).toEqual({ images: 2, variants: 4 });
+  });
+
   it('recusa tamanho acima do limite com 413 e tipo errado com 415, sem gravar', async () => {
     const user = await createUser();
     await expectDomainError(

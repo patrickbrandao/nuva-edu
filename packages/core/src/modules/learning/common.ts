@@ -5,7 +5,7 @@
 import { sql } from 'kysely';
 import type { Database } from '../../db/database.ts';
 import type { CatalogViewer } from '../catalog/classroom.ts';
-import { getSchoolTimezone } from '../settings/settings.ts';
+import { getSchoolTimezone, isTimeZone } from '../settings/settings.ts';
 
 /** O usuário da sessão do classroom, com o papel lido nesta requisição. */
 export type LearningViewer = CatalogViewer;
@@ -52,12 +52,37 @@ export function emptyProgress(total: number): ProgressCounts {
 }
 
 /**
- * Fuso em que os dias do usuário são contados (mapa de atividade). Até a Fase 6, que cria
- * `profiles.timezone` (spec 019), vale `school.timezone` para todos: este é o único ponto que
- * muda. Aceita transação.
+ * Único ponto de leitura de `profiles.timezone` (spec 019). A coluna chega com a migration do
+ * perfil (tarefa 901); até a tarefa 910 ligar a consulta aqui, ninguém tem fuso próprio e o
+ * resultado é `null`, sem ir ao banco.
  */
-export function resolveUserTimezone(db: Database, _userId: string): Promise<string> {
-  return getSchoolTimezone(db);
+async function readProfileTimezone(_db: Database, _userId: string): Promise<string | null> {
+  return null;
+}
+
+/**
+ * O fuso que vale para o usuário: o do perfil, se for um fuso IANA válido; senão o da escola.
+ * Perfil sem fuso (`null`), vazio ou com valor que o `Intl` não conhece cai no da escola.
+ */
+export function pickUserTimezone(
+  profileTimezone: string | null | undefined,
+  schoolTimezone: string,
+): string {
+  return typeof profileTimezone === 'string' &&
+    profileTimezone !== '' &&
+    isTimeZone(profileTimezone)
+    ? profileTimezone
+    : schoolTimezone;
+}
+
+/**
+ * Fuso em que os dias do usuário são contados (mapa de atividade, sequência de estudo, limites
+ * diários da gamificação): `profiles.timezone` (spec 019) quando preenchido, senão
+ * `school.timezone`. Aceita transação.
+ */
+export async function resolveUserTimezone(db: Database, userId: string): Promise<string> {
+  const own = await readProfileTimezone(db, userId);
+  return pickUserTimezone(own, await getSchoolTimezone(db));
 }
 
 /**

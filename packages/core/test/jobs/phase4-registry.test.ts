@@ -10,6 +10,8 @@ import {
 
 // Tarefa 622: os tipos da Fase 4 deixam de ser pendentes de manipulador. O worker (tarefas 586,
 // 605, 612 e 619) tem o manipulador de todos, então `JobHandlers` os exige.
+// Tarefa 906: os três tipos da gamificação (Fase 6) entram como pendentes até os manipuladores
+// da 917; a 916 os retira e este arquivo volta a esperar `never` e a lista vazia.
 
 const PHASE4_TYPES = [
   'notify',
@@ -26,10 +28,26 @@ function handlersForEveryType(): JobHandlers {
   ) as unknown as JobHandlers;
 }
 
-describe('registro da fila sem tipos pendentes da Fase 4 (tarefa 622)', () => {
-  it('a lista de pendentes está vazia, no tipo e em tempo de execução', () => {
-    expectTypeOf<PendingHandlerJobType>().toBeNever();
-    expect(PENDING_HANDLER_JOB_TYPES).toHaveLength(0);
+describe('registro da fila: Fase 4 sem pendentes (tarefa 622), gamificação pendente (tarefa 906)', () => {
+  it('os pendentes são exatamente os três tipos da gamificação, no tipo e em tempo de execução', () => {
+    expectTypeOf<PendingHandlerJobType>().toEqualTypeOf<
+      'gamification.award' | 'gamification.weekly' | 'gamification.relevel'
+    >();
+    expect([...PENDING_HANDLER_JOB_TYPES]).toEqual([
+      'gamification.award',
+      'gamification.weekly',
+      'gamification.relevel',
+    ]);
+    // Opcionais em `JobHandlers` enquanto pendentes.
+    expectTypeOf<JobHandlers['gamification.award']>().toEqualTypeOf<
+      JobHandler<'gamification.award'> | undefined
+    >();
+    const withoutGamification: JobHandlers = Object.fromEntries(
+      Object.keys(JOB_DEFINITIONS)
+        .filter((type) => !type.startsWith('gamification.'))
+        .map((type) => [type, noop]),
+    ) as unknown as JobHandlers;
+    expect(withoutGamification['gamification.weekly']).toBeUndefined();
   });
 
   it('o manipulador de cada tipo da Fase 4 é obrigatório em JobHandlers', () => {

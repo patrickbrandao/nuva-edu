@@ -148,7 +148,8 @@ export const SETTING_DEFAULTS: Readonly<SettingValues> = {
   'certificate.signer_role': SETTING_DEFINITIONS['certificate.signer_role'].defaultValue,
 };
 
-function isTimeZone(value: string): boolean {
+/** Verdadeiro para um fuso IANA que o `Intl` deste processo conhece. */
+export function isTimeZone(value: string): boolean {
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value });
     return true;

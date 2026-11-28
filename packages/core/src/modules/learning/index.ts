@@ -23,6 +23,7 @@ export {
   type LearningViewer,
   type ProgressCounts,
   type ProgressModule,
+  pickUserTimezone,
   progressCounts,
   resolveUserTimezone,
 } from './common.ts';

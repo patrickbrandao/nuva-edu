@@ -140,8 +140,9 @@ describe('recusas do processamento (spec 029)', () => {
     await expectDomainError(processImage(huge, 'avatar'), 422, 'image_dimensions_exceeded');
   });
 
-  it('finalidade ainda não implementada é erro de quem chama', async () => {
-    await expect(processImage(await solid(8, 8, 'png'), 'profile_cover')).rejects.toThrow(
+  it('finalidade sem variantes definidas é erro de quem chama', async () => {
+    // Todas as finalidades da tabela têm variantes desde a Fase 6; o erro cobre valor de fora.
+    await expect(processImage(await solid(8, 8, 'png'), 'banana' as never)).rejects.toThrow(
       TypeError,
     );
   });
@@ -362,7 +363,7 @@ describe('regras de envio e entrega', () => {
       expect(canUploadImagePurpose('admin', role, 'school_logo')).toBe(role === 'admin');
       expect(canUploadImagePurpose('classroom', role, 'school_logo')).toBe(false);
     }
-    expect(canUploadImagePurpose('classroom', 'student', 'profile_cover')).toBe(false);
+    expect(canUploadImagePurpose('classroom', 'student', 'profile_cover')).toBe(true);
     expect(canUploadImagePurpose('classroom', 'student', 'banana')).toBe(false);
     expect(canUploadImagePurpose('classroom', '', 'avatar')).toBe(false);
     expect(() => assertCanUploadImagePurpose('admin', 'admin', 'avatar')).toThrow(DomainError);
@@ -373,6 +374,7 @@ describe('regras de envio e entrega', () => {
     }
     expect(Object.keys(IMAGE_VARIANT_SPECS)).toEqual([
       'avatar',
+      'profile_cover',
       'product_cover',
       'event_cover',
       'case_image',
@@ -381,17 +383,31 @@ describe('regras de envio e entrega', () => {
     ]);
   });
 
-  it('case_image é processável, mas nenhum site aceita o envio; content_image só no admin', async () => {
+  it('profile_cover e case_image só no classroom, de qualquer papel; content_image só no admin', async () => {
+    expect(IMAGE_VARIANT_SPECS.profile_cover).toEqual({ widths: [480, 1600], aspect: 4 });
     expect(IMAGE_VARIANT_SPECS.case_image).toEqual({ widths: [480, 1600] });
     expect(IMAGE_VARIANT_SPECS.content_image).toEqual({ widths: [1600] });
     expect((await processImage(await solid(800, 600, 'png'), 'case_image')).variants).toHaveLength(
       2,
     );
-    for (const site of ['classroom', 'admin'] as const) {
+    // Capa do perfil: corte central em 4:1, ampliando o original menor (spec 029).
+    const cover = await processImage(await solid(800, 600, 'png'), 'profile_cover');
+    expect(cover.variants.map((variant) => [variant.width, variant.height])).toEqual([
+      [480, 120],
+      [1600, 400],
+    ]);
+    for (const purpose of ['profile_cover', 'case_image']) {
       for (const role of ['student', 'instructor', 'manager', 'admin']) {
-        expect(canUploadImagePurpose(site, role, 'case_image')).toBe(false);
+        expect(canUploadImagePurpose('classroom', role, purpose)).toBe(true);
+        expect(canUploadImagePurpose('admin', role, purpose)).toBe(false);
       }
+      expect(canUploadImagePurpose('classroom', '', purpose)).toBe(false);
+      expect(domainErrorCode(() => assertCanUploadImagePurpose('admin', 'admin', purpose))).toBe(
+        'permission_denied',
+      );
     }
+    expect(parseImageVariant('profile_cover', '1600')).toBe(1600);
+    expect(parseImageVariant('profile_cover', '1280')).toBeNull();
     expect(
       domainErrorCode(() => assertCanUploadImagePurpose('classroom', 'admin', 'content_image')),
     ).toBe('permission_denied');

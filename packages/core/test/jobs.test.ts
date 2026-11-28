@@ -92,6 +92,9 @@ describe('registro de tipos', () => {
       'entitlement.recompute',
       'event.reminder',
       'example.echo',
+      'gamification.award',
+      'gamification.relevel',
+      'gamification.weekly',
       'image.cleanup',
       'notify',
       'order.fulfill',
@@ -177,17 +180,31 @@ describe('registro de tipos', () => {
     // @ts-expect-error falta o manipulador de `certificate.preview` (tarefa 416).
     const missingPreview: JobHandlers = withoutPreview;
     const complete: JobHandlers = { ...withoutCleanup, ...withoutExpire };
-    expect(Object.keys(complete).sort()).toEqual(Object.keys(JOB_DEFINITIONS).sort());
+    // Os pendentes de manipulador (gamificação, até a tarefa 916) são opcionais no mapa.
+    const pending: readonly string[] = PENDING_HANDLER_JOB_TYPES;
+    expect(Object.keys(complete).sort()).toEqual(
+      Object.keys(JOB_DEFINITIONS)
+        .filter((type) => !pending.includes(type))
+        .sort(),
+    );
     expect(Object.keys(missingPhase2)).not.toContain('course.completed');
     expect(Object.keys(missingPreview)).not.toContain('certificate.preview');
   });
 });
 
 describe('tipos da Fase 2 (tarefa 405)', () => {
-  it('nenhum tipo aguarda manipulador no worker (tarefa 622)', () => {
-    expectTypeOf<PendingHandlerJobType>().toBeNever();
-    expectTypeOf<(typeof PENDING_HANDLER_JOB_TYPES)[number]>().toBeNever();
-    expect(PENDING_HANDLER_JOB_TYPES).toEqual([]);
+  it('só os três tipos da gamificação aguardam manipulador no worker (tarefas 906, 917 e 916)', () => {
+    expectTypeOf<PendingHandlerJobType>().toEqualTypeOf<
+      'gamification.award' | 'gamification.weekly' | 'gamification.relevel'
+    >();
+    expectTypeOf<
+      (typeof PENDING_HANDLER_JOB_TYPES)[number]
+    >().toEqualTypeOf<PendingHandlerJobType>();
+    expect(PENDING_HANDLER_JOB_TYPES).toEqual([
+      'gamification.award',
+      'gamification.weekly',
+      'gamification.relevel',
+    ]);
   });
 
   it('os tipos de vendas e pagamentos seguem a tabela da spec 005', () => {

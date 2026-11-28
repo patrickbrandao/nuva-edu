@@ -123,6 +123,7 @@ export {
   setForumSolution,
   toggleForumFollow,
 } from './modules/forum/write.ts';
+export * from './modules/gamification/index.ts';
 export * from './modules/idempotency/index.ts';
 export * from './modules/images/index.ts';
 export * from './modules/jobs/announcements.ts';
@@ -163,6 +164,7 @@ export * from './modules/permissions/tickets.ts';
 export * from './modules/privacy/index.ts';
 export * from './modules/sales/index.ts';
 export * from './modules/sales/refunds.ts';
+export * from './modules/settings/community.ts';
 export {
   getNotificationBranding,
   NOTIFICATION_EMAIL_FOOTER_KEY,
@@ -180,6 +182,7 @@ export {
   getSchoolTimezone,
   getSetting,
   getSettings,
+  isTimeZone,
   SCHOOL_NAME_MAX_LENGTH,
   SETTING_DEFAULTS,
   SETTING_KEYS,

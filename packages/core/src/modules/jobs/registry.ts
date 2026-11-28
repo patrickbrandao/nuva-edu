@@ -1,4 +1,5 @@
 import type { JsonObject } from '../../db/generated/database.ts';
+import type { GamificationAwardJobPayload } from './gamification.ts';
 import type { NotifyJobPayload } from './notifications.ts';
 
 /**
@@ -84,6 +85,20 @@ export interface JobPayloads {
    * manipulador (`publishScheduledAnnouncement`) ignora a de um agendamento que mudou.
    */
   'announcement.publish': { announcementId: string; publishAt: string };
+  /**
+   * Lança os pontos de uma ação do aluno, ou o estorno com `reverse` (spec 020,
+   * "Processamento"). Enfileirada por `enqueueGamificationAward`, na transação do fato; o payload
+   * tipado está em `gamification.ts`. O manipulador chega com o worker da Fase 6 (tarefa 917).
+   */
+  'gamification.award': GamificationAwardJobPayload;
+  /**
+   * Virada da semana do ranking (spec 020): segunda-feira 00:00 no fuso da escola, zera o
+   * acumulado da semana. Recorrente, sem parâmetros; `unique_key` =
+   * `gamification.weekly:<data local da segunda>`.
+   */
+  'gamification.weekly': Record<string, never>;
+  /** Recalcula o nível de todos em lotes, sem notificar, ao salvar a tabela de níveis (020). */
+  'gamification.relevel': Record<string, never>;
 }
 
 /**
@@ -140,18 +155,29 @@ export const JOB_DEFINITIONS: { readonly [T in JobType]: JobDefinition } = {
   'ticket.autoclose': { maxAttempts: 5, priority: 0 },
   'event.reminder': { maxAttempts: 3, priority: 0 },
   'announcement.publish': { maxAttempts: 3, priority: 0 },
+  'gamification.award': { maxAttempts: 5, priority: 0 },
+  'gamification.weekly': { maxAttempts: 5, priority: 0 },
+  'gamification.relevel': { maxAttempts: 3, priority: 0 },
 };
 
 /**
  * Tipos já no registro cujo manipulador ainda não existe no worker (chega em outra tarefa).
  * `JobHandlers` exige o manipulador dos demais; estes são opcionais. Tipo novo cujo manipulador
  * venha depois entra aqui até ele chegar; tarefa sem manipulador falha como erro comum e segue
- * as tentativas do tipo. Hoje nenhum: o worker tem o manipulador de todos (tarefa 622).
+ * as tentativas do tipo. Hoje os três da gamificação (Fase 6): os manipuladores chegam na tarefa
+ * 917 e a 916 os retira daqui.
  */
-export type PendingHandlerJobType = never;
+export type PendingHandlerJobType =
+  | 'gamification.award'
+  | 'gamification.weekly'
+  | 'gamification.relevel';
 
 /** Os mesmos tipos de `PendingHandlerJobType`, para conferência em tempo de execução. */
-export const PENDING_HANDLER_JOB_TYPES = [] as const satisfies readonly PendingHandlerJobType[];
+export const PENDING_HANDLER_JOB_TYPES = [
+  'gamification.award',
+  'gamification.weekly',
+  'gamification.relevel',
+] as const satisfies readonly PendingHandlerJobType[];
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];

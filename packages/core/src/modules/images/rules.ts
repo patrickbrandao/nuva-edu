@@ -34,11 +34,12 @@ export interface ImageVariantSpec {
 
 /**
  * Finalidades implementadas e as variantes de cada uma (spec 029, "Finalidades e variantes").
- * `case_image` fica processável, mas nenhum site aceita o envio dela por enquanto (ver
- * `UPLOAD_RULES`).
+ * Quem envia cada uma, e por qual site, está em `UPLOAD_RULES`.
  */
 export const IMAGE_VARIANT_SPECS: Readonly<Partial<Record<ImagePurpose, ImageVariantSpec>>> = {
   avatar: { widths: [64, 256], aspect: 1 },
+  // Fase 6 (spec 019): capa do perfil, 4:1, enviada pelo classroom por qualquer usuário.
+  profile_cover: { widths: [480, 1600], aspect: 4 },
   // Fase 2 (tarefa 410): capa de curso, ebook e pacote, 16:9.
   product_cover: { widths: [480, 1280], aspect: 16 / 9 },
   // Fase 4 (spec 018): capa de evento, 16:9, enviada por `manager` e `admin`.
@@ -58,14 +59,17 @@ export type ImageUploadSite = 'classroom' | 'admin';
 type UploadRule = 'any' | readonly string[];
 
 /**
- * Finalidades aceitas por site e os papéis que podem enviá-las. O classroom aceita `avatar` de
- * qualquer usuário; o admin aceita `product_cover` de `instructor`, `manager` e `admin` (Fase 2),
- * `event_cover` de `manager` e `admin`, `content_image` de `instructor`, `manager` e `admin` (a
- * capa de novidade, de quem cria novidades: spec 025, RF-01) e `school_logo` só de `admin`
- * (Fase 4). O classroom não aceita `content_image`; `case_image` não entra em nenhum site.
+ * Finalidades aceitas por site e os papéis que podem enviá-las. O classroom aceita `avatar` e
+ * `profile_cover` de qualquer usuário e `case_image` de quem pode criar case (Fase 6): aqui
+ * qualquer papel, e `uploadImage` confere o resto da regra, que depende do banco (aluno com
+ * e-mail confirmado e acesso ativo; spec 029). O admin aceita `product_cover` de `instructor`,
+ * `manager` e `admin` (Fase 2), `event_cover` de `manager` e `admin`, `content_image` de
+ * `instructor`, `manager` e `admin` (a capa de novidade, de quem cria novidades: spec 025,
+ * RF-01) e `school_logo` só de `admin` (Fase 4). O classroom não aceita `content_image`; o admin
+ * não aceita `profile_cover` nem `case_image`.
  */
 const UPLOAD_RULES: Readonly<Record<ImageUploadSite, Partial<Record<ImagePurpose, UploadRule>>>> = {
-  classroom: { avatar: 'any' },
+  classroom: { avatar: 'any', profile_cover: 'any', case_image: 'any' },
   admin: {
     product_cover: ['instructor', 'manager', 'admin'],
     event_cover: ['manager', 'admin'],
