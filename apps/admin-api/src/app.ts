@@ -32,6 +32,7 @@ import { registerCertificateRoutes } from './routes/certificates.ts';
 import { registerCourseRoutes } from './routes/courses.ts';
 import { registerEmailOperationsRoutes } from './routes/email-operations.ts';
 import { registerEntitlementRoutes } from './routes/entitlements.ts';
+import { registerEventRoutes } from './routes/events.ts';
 import { registerAdminForumRoutes } from './routes/forum.ts';
 import { registerImageRoutes } from './routes/images.ts';
 import { registerModerationRoutes } from './routes/moderation.ts';
@@ -291,6 +292,8 @@ export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
   registerEmailOperationsRoutes(app, { db });
   // Chamados de suporte (spec 023): lista, detalhe, estado, responsável, tipo e respostas.
   registerTicketRoutes(app, { db });
+  // Calendário e eventos (spec 018): gestão, repetição semanal e cancelamento.
+  registerEventRoutes(app, { db });
   registerBrandingRoutes(app, { db, settings });
   return app;
 }
