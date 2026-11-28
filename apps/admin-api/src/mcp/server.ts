@@ -13,14 +13,12 @@ import {
 import {
   authenticateMcpKey,
   type Config,
-  can,
   type Database,
   isDomainError,
-  isPermissionAction,
   rateLimited,
 } from '@nuva-edu/core';
 import type { CatalogTool, McpCatalog } from './catalog.ts';
-import { createToolExecutor, type McpToolOutcome } from './execute.ts';
+import { createToolExecutor, type McpToolOutcome, toolAllowedFor } from './execute.ts';
 import type { McpCall, McpPrincipal } from './principal.ts';
 import { createWindowCounter } from './rate-limit.ts';
 
@@ -84,12 +82,9 @@ function contractSchema(schema: Record<string, unknown>) {
   );
 }
 
-/** A ferramenta aparece em `tools/list` quando o papel atual tem todas as permissões dela. */
+/** A ferramenta aparece em `tools/list` quando o papel atual do emissor a alcança. */
 export function toolVisibleTo(tool: CatalogTool, principal: McpPrincipal): boolean {
-  const actor = { id: principal.userId, role: principal.role };
-  return tool.permissions.every(
-    (permission) => isPermissionAction(permission) && can(actor, permission),
-  );
+  return toolAllowedFor(tool, { id: principal.userId, role: principal.role });
 }
 
 const mcpCall = createRequestState<McpCall>('mcpCall');
@@ -143,7 +138,7 @@ export function registerMcpServer(app: FastifyInstance, options: McpServerOption
         {
           title: tool.descriptor.title,
           description: tool.descriptor.description,
-          inputSchema: contractSchema(tool.input.schema),
+          inputSchema: contractSchema(tool.inputSchema),
           outputSchema: contractSchema(tool.outputSchema),
           annotations: tool.annotations,
         },
@@ -157,7 +152,7 @@ export function registerMcpServer(app: FastifyInstance, options: McpServerOption
           name: tool.name,
           title: tool.descriptor.title,
           description: tool.descriptor.description,
-          inputSchema: tool.input.schema as { type: 'object' },
+          inputSchema: tool.inputSchema as { type: 'object' },
           outputSchema: tool.outputSchema as { type: 'object' },
           annotations: tool.annotations,
         })),

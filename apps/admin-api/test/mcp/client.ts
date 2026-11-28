@@ -8,6 +8,12 @@ import type { TestApp } from '../helpers.ts';
 export const MCP_URL = '/mcp';
 export const PROTOCOL_VERSION = '2025-06-18';
 
+/**
+ * Ferramentas que a tabela da spec 027 dá só ao `admin` (coluna "Papel"), entre as que já
+ * existem: o `manager` não as vê na lista e é recusado se as chamar.
+ */
+export const ADMIN_ONLY_TOOLS: readonly string[] = ['users_set_role', 'products_set_price'];
+
 /** Todo valor de chave emitido nos testes: a varredura do log e da auditoria o procura. */
 export const issuedKeys: string[] = [];
 

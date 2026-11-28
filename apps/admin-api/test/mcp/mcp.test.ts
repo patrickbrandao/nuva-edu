@@ -7,10 +7,11 @@ import {
   FORBIDDEN_PATH_PATTERN,
   TOOL_DESCRIPTORS,
 } from '../../src/mcp/catalog.ts';
-import { MCP_PERMISSION_DENIED_TEXT } from '../../src/mcp/execute.ts';
+import { createToolExecutor, MCP_PERMISSION_DENIED_TEXT } from '../../src/mcp/execute.ts';
 import { type Actor, callAs, createActor } from '../actors.ts';
 import { createTestApp, createUser, TEST_PASSWORD, type TestApp } from '../helpers.ts';
 import {
+  ADMIN_ONLY_TOOLS,
   callTool,
   issuedKeys,
   issueKey,
@@ -35,15 +36,8 @@ let managerKey: string;
 let adminKeyId: string;
 let managerKeyId: string;
 
-const USER_TOOL_NAMES = [
-  'entitlements_grant',
-  'entitlements_list',
-  'entitlements_revoke',
-  'users_get',
-  'users_list',
-  'users_suspend',
-  'users_unsuspend',
-];
+const ALL_TOOL_NAMES = TOOL_DESCRIPTORS.map((descriptor) => descriptor.name).sort();
+const MANAGER_TOOL_NAMES = ALL_TOOL_NAMES.filter((name) => !ADMIN_ONLY_TOOLS.includes(name));
 
 let ipSeq = 0;
 /** Um IP por caso: o limite de falhas conta por IP. */
@@ -324,11 +318,11 @@ describe('limites', () => {
 });
 
 describe('lista por papel', () => {
-  it('manager não vê users_set_role; admin vê', async () => {
-    expect(await listToolNames(test, managerKey)).toEqual(USER_TOOL_NAMES);
-    expect(await listToolNames(test, adminKey)).toEqual(
-      [...USER_TOOL_NAMES, 'users_set_role'].sort(),
-    );
+  it('manager não vê as ferramentas só de admin da spec 027; admin vê todas', async () => {
+    expect(MANAGER_TOOL_NAMES).toContain('users_suspend');
+    expect(MANAGER_TOOL_NAMES).not.toContain('users_set_role');
+    expect(await listToolNames(test, managerKey)).toEqual(MANAGER_TOOL_NAMES);
+    expect(await listToolNames(test, adminKey)).toEqual(ALL_TOOL_NAMES);
   });
 
   it('ferramenta fora da lista, chamada mesmo assim: erro de permissão e auditoria denied', async () => {
@@ -380,7 +374,7 @@ describe('lista por papel', () => {
     });
     expect(demote.statusCode, demote.body).toBe(200);
 
-    expect(await listToolNames(test, key)).toEqual(USER_TOOL_NAMES);
+    expect(await listToolNames(test, key)).toEqual(MANAGER_TOOL_NAMES);
     const after = await callTool(test, key, 'users_set_role', { id: target.id, role: 'student' });
     expect(after.isError).toBe(true);
     expect(after.text).toBe(MCP_PERMISSION_DENIED_TEXT);
@@ -673,12 +667,17 @@ describe('guarda do catálogo', () => {
   it('nenhuma ferramenta aponta para senha, chaves MCP, sessão, login, imagem ou fluxo', () => {
     expect(catalog.tools.length).toBe(TOOL_DESCRIPTORS.length);
     for (const tool of catalog.tools) {
-      const operation = contract.operation(tool.operationId);
-      expect(FORBIDDEN_OPERATIONS, tool.name).not.toContain(operation.operationId);
-      expect(operation.path, tool.name).not.toMatch(FORBIDDEN_PATH_PATTERN);
-      expect(operation.operationId.toLowerCase(), tool.name).not.toContain('password');
+      expect(tool.variants.length, tool.name).toBeGreaterThan(0);
+      for (const variant of tool.variants) {
+        const operation = contract.operation(variant.operationId);
+        expect(FORBIDDEN_OPERATIONS, tool.name).not.toContain(operation.operationId);
+        expect(operation.path, tool.name).not.toMatch(FORBIDDEN_PATH_PATTERN);
+        expect(operation.operationId.toLowerCase(), tool.name).not.toContain('password');
+        expect(catalog.operationIds.has(operation.operationId), tool.name).toBe(true);
+      }
       // Nenhum argumento de ferramenta se chama senha.
-      for (const argument of Object.keys(tool.input.arguments)) {
+      const properties = (tool.inputSchema.properties ?? {}) as Record<string, unknown>;
+      for (const argument of Object.keys(properties)) {
         expect(argument.toLowerCase(), tool.name).not.toContain('password');
       }
     }
@@ -722,6 +721,91 @@ describe('guarda do catálogo', () => {
         { name: 'Nome Ruim', title: 'x', description: 'x', operation: 'listUsers' },
       ]),
     ).toThrow(/fora do formato/);
+  });
+
+  it('especialização: argumento fixo sai do esquema, entra no despacho e não pode vir na chamada', () => {
+    const tool = buildMcpCatalog(contract, [
+      {
+        name: 'users_list_students',
+        title: 'x',
+        description: 'x',
+        operation: 'listUsers',
+        fixed: { role: 'student' },
+      },
+    ]).tools[0];
+    const properties = (tool?.inputSchema.properties ?? {}) as Record<string, unknown>;
+    expect(Object.keys(properties)).toContain('limit');
+    expect(Object.keys(properties)).not.toContain('role');
+    expect(tool?.inputSchema.additionalProperties).toBe(false);
+    expect(tool?.resolve({ limit: 2 })).toMatchObject({
+      input: { query: { limit: 2, role: 'student' } },
+    });
+    expect(tool?.resolve({ role: 'admin' })).toEqual({
+      errors: [{ path: 'arguments.role', message: expect.any(String) }],
+    });
+  });
+
+  it('especialização que não confere com a operação impede a montagem do catálogo', () => {
+    const base = { name: 'users_teste', title: 'x', description: 'x' };
+    const cases: [object, RegExp][] = [
+      [{ operation: 'listUsers', fixed: { nada: 1 } }, /argumento fixo "nada"/],
+      [{ operation: 'suspendUser', body: ['id'] }, /não é do corpo/],
+      [{ operation: 'suspendUser', required: ['nada'] }, /argumento obrigatório "nada"/],
+      [
+        {
+          operation: {
+            argument: 'id',
+            description: 'x',
+            options: { a: 'getUser', b: 'listUserEntitlements' },
+          },
+        },
+        /argumento de escolha "id"/,
+      ],
+      [{ operation: { argument: 'type', description: 'x', options: {} } }, /não tem opções/],
+    ];
+    for (const [extra, message] of cases) {
+      expect(() =>
+        buildMcpCatalog(contract, [{ ...base, ...extra } as (typeof TOOL_DESCRIPTORS)[number]]),
+      ).toThrow(message);
+    }
+  });
+
+  it('toda ferramenta nega e audita um papel sem permissão, antes de qualquer despacho', async () => {
+    // Chave de `student` não existe (a autenticação a recusa); aqui a execução é chamada
+    // direto, para provar a conferência de cada ferramenta com um papel que não tem nenhuma.
+    const counted: string[] = [];
+    const execute = createToolExecutor({
+      app: test.app,
+      db: test.db,
+      count: (tool, outcome) => counted.push(`${tool}:${outcome}`),
+    });
+    const requestId = `negacao-${crypto.randomUUID()}`;
+    for (const tool of catalog.tools) {
+      const result = await execute(
+        tool,
+        {
+          principal: { userId: admin.id, role: 'student', mcpKeyId: adminKeyId, userAgent: null },
+          requestId,
+          client: { ip: '203.0.113.40', source: 'tcp', peerIp: '203.0.113.40' },
+        },
+        { id: admin.id, type: 'course' },
+      );
+      expect(result.isError, tool.name).toBe(true);
+      expect(result.content, tool.name).toEqual([
+        { type: 'text', text: MCP_PERMISSION_DENIED_TEXT },
+      ]);
+    }
+    expect(counted).toEqual(catalog.tools.map((tool) => `${tool.name}:denied`));
+    const rows = await test.db
+      .selectFrom('auditLog')
+      .select(['outcome', 'actorRole', 'details'])
+      .where('requestId', '=', requestId)
+      .execute();
+    expect(rows).toHaveLength(catalog.tools.length);
+    expect(rows.every((row) => row.outcome === 'denied' && row.actorRole === 'student')).toBe(true);
+    expect(rows.map((row) => (row.details as { tool: string }).tool).sort()).toEqual(
+      catalog.tools.map((tool) => tool.name).sort(),
+    );
   });
 
   it('o despacho interno recusa operação fora do catálogo, com qualquer principal', async () => {

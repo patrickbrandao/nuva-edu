@@ -60,6 +60,46 @@ function problemResult(body: unknown): { code: string; result: CallToolResult } 
   return { code, result: errorResult(JSON.stringify(payload)) };
 }
 
+/** O alvo do `mcp.tool_call`: só quando o tipo é conhecido e o `id` tem formato de UUID. */
+function targetOf(
+  tool: CatalogTool,
+  args: Readonly<Record<string, unknown>>,
+): { type: string; id: string } | null {
+  const target = tool.descriptor.target;
+  if (!target) {
+    return null;
+  }
+  const id = args[target.argument ?? 'id'];
+  const type = target.typeFrom === undefined ? target.type : args[target.typeFrom];
+  const known =
+    typeof type === 'string' && (target.typeFrom === undefined || /^[a-z][a-z_]{0,31}$/.test(type));
+  if (!known || typeof id !== 'string' || !UUID_PATTERN.test(id)) {
+    return null;
+  }
+  return { type, id: id.toLowerCase() };
+}
+
+/** O que falta ao papel para as ações pedidas, ou `undefined` se ele tem todas. */
+function missingPermission(
+  actor: { id: string; role: McpCall['principal']['role'] },
+  permissions: readonly string[],
+): string | undefined {
+  return permissions.find(
+    (permission) => !isPermissionAction(permission) || !can(actor, permission),
+  );
+}
+
+/** A ferramenta está ao alcance do papel: as ações extras e as de pelo menos uma operação. */
+export function toolAllowedFor(
+  tool: CatalogTool,
+  actor: { id: string; role: McpCall['principal']['role'] },
+): boolean {
+  return (
+    missingPermission(actor, tool.requires) === undefined &&
+    tool.variants.some((variant) => missingPermission(actor, variant.permissions) === undefined)
+  );
+}
+
 /** Quem executa as ferramentas do catálogo para uma requisição autenticada a `/mcp`. */
 export function createToolExecutor(options: ToolExecutorOptions) {
   const { app, db } = options;
@@ -77,18 +117,7 @@ export function createToolExecutor(options: ToolExecutorOptions) {
       context: { ip: call.client.ip, userAgent: principal.userAgent, requestId: call.requestId },
       mcpKeyId: principal.mcpKeyId,
     });
-    const targetId = tool.descriptor.target
-      ? args[tool.descriptor.target.argument ?? 'id']
-      : undefined;
-    const base = {
-      context,
-      tool: tool.name,
-      arguments: args,
-      target:
-        tool.descriptor.target && typeof targetId === 'string' && UUID_PATTERN.test(targetId)
-          ? { type: tool.descriptor.target.type, id: targetId.toLowerCase() }
-          : null,
-    };
+    const base = { context, tool: tool.name, arguments: args, target: targetOf(tool, args) };
 
     const finish = async (
       outcome: McpToolOutcome,
@@ -120,20 +149,43 @@ export function createToolExecutor(options: ToolExecutorOptions) {
 
     // A permissão do papel atual, a mesma conferência da listagem: ferramenta fora da lista,
     // chamada mesmo assim, é negada aqui, antes de qualquer leitura.
-    const missing = tool.permissions.find(
-      (permission) => !isPermissionAction(permission) || !can(actor, permission),
-    );
+    const fallback = tool.variants[0]?.permissions[0] ?? MCP_ACCESS;
+    const missingExtra = missingPermission(actor, tool.requires);
+    if (missingExtra !== undefined) {
+      return denied(missingExtra);
+    }
+    if (!toolAllowedFor(tool, actor)) {
+      return denied(missingPermission(actor, tool.variants[0]?.permissions ?? []) ?? fallback);
+    }
+    if (tool.descriptor.refuse?.(args)) {
+      return denied(fallback);
+    }
+    const resolved = tool.resolve(args);
+    if ('errors' in resolved) {
+      // Argumento que a especialização da ferramenta não aceita: o mesmo erro da validação.
+      return finish(
+        'error',
+        { ...base, outcome: 'error', result: 'validation_failed' },
+        errorResult(
+          JSON.stringify({
+            code: 'validation_failed',
+            detail: 'Os argumentos não conferem com o esquema da ferramenta.',
+            errors: resolved.errors,
+          }),
+        ),
+      );
+    }
+    const { variant } = resolved;
+    const missing = missingPermission(actor, variant.permissions);
     if (missing !== undefined) {
       return denied(missing);
     }
-    if (tool.descriptor.refuse?.(args)) {
-      return denied(tool.permissions[0] ?? MCP_ACCESS);
-    }
+    const permission = variant.permissions[0] ?? MCP_ACCESS;
 
     let response: InvokeOperationResult;
     try {
-      response = await app.invokeOperation(tool.operationId, {
-        ...tool.input.split(args),
+      response = await app.invokeOperation(variant.operationId, {
+        ...resolved.input,
         principal,
         requestId: call.requestId,
         client: call.client,
@@ -154,7 +206,7 @@ export function createToolExecutor(options: ToolExecutorOptions) {
       const { code, result } = problemResult(response.body);
       if (response.status === 403 && code === 'permission_denied') {
         // Negação que depende do alvo (conta de equipe, alcance): o núcleo já a gravou.
-        return denied(tool.permissions[0] ?? MCP_ACCESS);
+        return denied(tool.requires[0] ?? permission);
       }
       return finish('error', { ...base, outcome: 'error', result: code }, result);
     }
