@@ -1,6 +1,6 @@
 # 0012 — MCP: chaves herdam o papel do emissor
 
-Status: aceita
+Status: aceita (complementada pela [0031](0031-servidor-mcp-sdk-v2-sem-sessao.md): SDK, transporte sem sessão e execução das ferramentas)
 Data: 2026-11-24
 
 ## Contexto

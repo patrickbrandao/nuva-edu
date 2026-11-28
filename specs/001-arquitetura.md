@@ -107,7 +107,7 @@ Imagens enviadas (avatar, capas, galeria de cases) ficam no próprio banco ([029
 | API | Fastify, contrato primeiro |
 | Banco | PostgreSQL 18, Kysely, migrations em SQL puro |
 | Sites | React 19, Vite, Tailwind 4, React Router, TanStack Query |
-| MCP | SDK oficial em TypeScript, transporte Streamable HTTP |
+| MCP | SDK oficial em TypeScript, geração 2 (`@modelcontextprotocol/server` e `@modelcontextprotocol/node`), transporte Streamable HTTP sem sessão ([0031](decisions/0031-servidor-mcp-sdk-v2-sem-sessao.md)) |
 | E-mail | Nodemailer sobre SMTP |
 | Monorepo | pnpm workspaces (`apps/`, `packages/`) |
 | Imagens Docker | `linux/amd64` e `linux/arm64` |
@@ -146,6 +146,7 @@ Imagens enviadas (avatar, capas, galeria de cases) ficam no próprio banco ([029
 - [0010 — Interface: minui em packages/ui](decisions/0010-interface-minui-em-packages-ui.md)
 - [0011 — Autenticação, sessão e vínculo social](decisions/0011-autenticacao-sessao-e-vinculo-social.md)
 - [0012 — MCP: chaves herdam o papel](decisions/0012-mcp-chaves-herdam-papel.md)
+- [0031 — Servidor MCP: SDK v2, sem sessão, ferramenta como operação do contrato](decisions/0031-servidor-mcp-sdk-v2-sem-sessao.md)
 - [0015 — Traefik próprio opcional](decisions/0015-traefik-proprio-opcional.md)
 - [0018 — Vitrine como SPA](decisions/0018-vitrine-spa.md)
 - [0023 — lighttpd como servidor de arquivos dos sites](decisions/0023-lighttpd-nos-sites.md)

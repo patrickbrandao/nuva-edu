@@ -37,14 +37,16 @@ A equipe tem poderes amplos (inclusive ver senhas, no caso do admin) e agentes d
 | Conteúdo da escola | `event.create` (um registro por evento da repetição), `event.update` (`details` só com os nomes dos campos alterados), `event.cancel`, `event.delete`; o link de transmissão nunca entra no registro. `announcement.create`, `announcement.update` (`details` só com os nomes dos campos alterados e se houve "avisar novamente"), `announcement.schedule`, `announcement.unschedule`, `announcement.publish` (pela equipe ou, na agendada, pelo worker), `announcement.archive`, `announcement.delete` |
 | Configuração | `settings.update`, `terms.publish` |
 | MCP | `mcp_key.create`, `mcp_key.revoke`, `mcp.tool_call` |
-| Auditoria | `audit.search` |
+| Auditoria | `audit.search`, `audit.export` (com o filtro e o número de linhas) |
 
 ### Regras
 
 - `actor_user_id` é quem agiu. Em chamada MCP é o emissor da chave, com `mcp_key_id` preenchido e `origin = mcp`.
 - `origin`: `admin_panel`, `mcp`, `classroom`, `worker`, `cli`.
 - `details` guarda o antes e o depois dos campos alterados, limitado a 8 KB; acima disso é truncado e marcado com `truncated: true`.
-- Em `mcp.tool_call`, `details` traz o nome da ferramenta, os argumentos (com campos sensíveis mascarados) e o resultado (`ok` ou o código do erro), sem o corpo da resposta.
+- Em `mcp.tool_call`, `details` traz o nome da ferramenta (`tool`), os argumentos (`arguments`, com campos sensíveis mascarados pela mesma lista dos logs e texto com mais de 500 caracteres trocado pelo tamanho) e o resultado (`result`: `ok` ou o código do erro), sem o corpo da resposta. O `outcome` é `ok`, `denied` (permissão) ou `error`. O alvo é o da operação espelhada, quando ela tem um `id` no caminho. É um registro por chamada, inclusive de leitura, além dos registros que a própria ação grava com `origin = mcp`.
+- Em `mcp_key.create` e `mcp_key.revoke`, o alvo é a chave e `details` traz o nome, o `key_prefix`, o dono e, na revogação automática pelo rebaixamento, `reason = role_changed`. O valor e o hash da chave nunca entram no registro.
+- Requisição a `/mcp` recusada na autenticação (chave ausente, inválida, revogada ou expirada) não tem ator e não gera registro; vai para o log, sem o valor da chave.
 - `ip` é o IP real do cliente, obtido conforme `TRUSTED_PROXIES` ([031](031-infraestrutura-e-deploy.md)).
 - Ação recusada por falta de permissão também é registrada, com `outcome = denied`.
 - A exclusão de conta ([030](030-lgpd.md)) não apaga registros: o ator ou alvo excluído passa a aparecer como "usuário removido", e o `ip` desses registros é apagado.
@@ -77,7 +79,7 @@ Em `apps/admin-api/openapi.yaml`:
 
 - `GET /api/v1/audit` — lista paginada por cursor, com os filtros de RF-06.
 - `GET /api/v1/audit/{id}` — um registro com `details`.
-- `GET /api/v1/audit/export` — CSV do filtro atual, só `admin`, limitado a 100.000 linhas. Entra na Fase 5, com o MCP; a Fase 1 traz a lista e o registro.
+- `GET /api/v1/audit/export.csv` — CSV do filtro atual (os mesmos filtros da lista), só `admin` (`audit.view`), em fluxo, limitado a 100.000 linhas, das mais novas para as mais antigas; `details` vai como JSON numa coluna. Grava `audit.export`. Entra na Fase 5, com o MCP; a Fase 1 traz a lista e o registro.
 
 Ferramenta MCP `audit_search` ([027](027-mcp.md)), com os mesmos filtros.
 
@@ -105,7 +107,7 @@ Tabela `audit_log`, de propriedade da `admin-api` (a `classroom-api` e o `worker
 Decisões de esquema da migration 0006 (aceitas na tarefa 198):
 
 - `target_id` é `text`: o alvo pode ser um UUID ou uma chave (como em `settings.update`).
-- `actor_user_id` tem chave estrangeira para `users` (a linha de `users` nunca é apagada, [030](030-lgpd.md)). `mcp_key_id` fica sem chave estrangeira até a Fase 5, quando a migration de `mcp_keys` a acrescenta.
+- `actor_user_id` tem chave estrangeira para `users` (a linha de `users` nunca é apagada, [030](030-lgpd.md)). `mcp_key_id` fica sem chave estrangeira até a Fase 5, quando a migration de `mcp_keys` a acrescenta, sem ação na exclusão: a chave só é expurgada quando nenhum registro a cita ([027](027-mcp.md), "Dados").
 - O índice de ação é `(action text_pattern_ops, created_at)`: o banco usa colação `en_US`, e o filtro por prefixo (`user.*` vira `action LIKE 'user.%'`) só usa índice assim; a igualdade também o usa.
 - `action` precisa ter ao menos um ponto, em minúsculas: `CHECK (action ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$')`. Toda ação do catálogo acima já segue esse formato; ação nova também.
 - O limite de 8 KB de `details` e a marca `truncated` são da `recordAudit`; o banco não repete o limite, para não desfazer uma ação por diferença de medida. O banco só exige que `details` seja um objeto.

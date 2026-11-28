@@ -12,7 +12,7 @@ A `admin-api` é o backend do site de administração (`https://<NUVA_ADMIN_HOST
 - RF-01: Expor a API administrativa em `/api/v1`, descrita integralmente em `apps/admin-api/openapi.yaml` (OpenAPI 3.1).
 - RF-02: Expor o servidor MCP em `/mcp` no mesmo processo ([027](027-mcp.md)).
 - RF-03: Recusar com `403` qualquer sessão cujo papel seja apenas `student`.
-- RF-04: Validar toda requisição e toda resposta contra o contrato; rota fora do contrato não é registrada. Única exceção: `/metrics`, que é interna e não entra no contrato. A conferência é estrita na subida ([Subida estrita](#subida-estrita)).
+- RF-04: Validar toda requisição e toda resposta contra o contrato; rota fora do contrato não é registrada. Exceções: `/metrics`, que é interna e não entra no contrato, e, a partir da Fase 5, `/mcp`, cujo contrato é o protocolo MCP e o catálogo da [027](027-mcp.md) ([0031](decisions/0031-servidor-mcp-sdk-v2-sem-sessao.md)); dentro de cada ferramenta, a entrada e a resposta são validadas pelo contrato da operação espelhada. A conferência é estrita na subida ([Subida estrita](#subida-estrita)).
 - RF-05: Registrar em `audit_log` toda requisição que altera dados e toda leitura sensível ([028](028-auditoria.md)).
 - RF-06: Aplicar as migrations pendentes não é função da API: ela só sobe se o banco estiver na versão esperada (caso contrário `/readyz` responde `503`).
 - RF-07: Criar o admin inicial na primeira subida, conforme [007](007-contas-e-autenticacao.md).
@@ -247,6 +247,7 @@ Lê as demais tabelas. Retenção: [033](033-observabilidade-retencao-backup.md)
 - [0028 — SSE também na admin-api](decisions/0028-sse-tambem-na-admin-api.md)
 - [0009 — Stack TypeScript, Fastify e Kysely](decisions/0009-stack-typescript-fastify-kysely.md)
 - [0012 — Chaves MCP herdam o papel](decisions/0012-mcp-chaves-herdam-papel.md)
+- [0031 — Servidor MCP: SDK v2, sem sessão, ferramenta como operação do contrato](decisions/0031-servidor-mcp-sdk-v2-sem-sessao.md)
 - [0019 — Janela de contrato e operações pendentes](decisions/0019-janela-de-contrato-e-operacoes-pendentes.md)
 - [0022 — Janela de contrato num só branch](decisions/0022-janela-de-contrato-num-so-branch.md)
 - [0002 — Senha em texto legível](decisions/0002-senha-em-texto-legivel.md)

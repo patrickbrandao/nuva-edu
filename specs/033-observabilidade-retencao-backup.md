@@ -135,7 +135,7 @@ Expurgo diário às 03:30 (fuso da escola, `settings.timezone`), tarefa `retenti
 | Webhooks recebidos, inclusive `rejected` | 90 dias desde `received_at` | `NUVA_RETENTION_WEBHOOK_DAYS` |
 | Chaves de idempotência financeira (`idempotency_keys`), inclusive reservas sem resposta (`response_status` nulo) | 24 horas desde `created_at` ([003](003-admin-api.md), migration 0021) | fixo |
 | Auditoria | 2 anos (730 dias) | `NUVA_RETENTION_AUDIT_DAYS` |
-| Chaves MCP revogadas ou expiradas | 2 anos | acompanha a auditoria |
+| Chaves MCP revogadas ou expiradas | 2 anos desde a revogação ou a expiração, apagadas depois do expurgo da auditoria e só quando nenhum registro as cita | acompanha a auditoria (`NUVA_RETENTION_AUDIT_DAYS`) |
 | Exportações de dados (LGPD) | 24 horas | fixo |
 | Imagens sem referência | 24 horas | fixo |
 | Pedidos de PDF de exemplo de certificado (`certificate_previews`) | 24 horas | fixo |
