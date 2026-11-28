@@ -149,6 +149,44 @@ app.decorate('mailer', mailer);
 // request.session e app.mailer passam a existir, com tipo, em todo o serviço
 ```
 
+## Despacho interno de operação (base do MCP, ADR 0031)
+
+`app.invokeOperation` executa uma operação do contrato por dentro do processo, com um principal que o chamador já autenticou. O caminho é o da rota: validação de entrada do contrato, tratador, validação da resposta, problem+json nos erros e `onPermissionDenied` no `403 permission_denied`. No lugar dos tratadores de `security` (sessão, CSRF) roda o `internalAuthorizer` do serviço, que confere o `x-permission` com o principal. O limite de taxa das rotas não conta a chamada.
+
+```ts
+declare module '@nuva-edu/api-kit' {
+  interface InternalPrincipal { userId: string; mcpKeyId: string }
+}
+
+const app = createApiApp({
+  // ...
+  internalAuthorizer: async (request, { operation, permissions, principal }) => {
+    // relê o papel do emissor e lança permissionDenied() se faltar a ação
+  },
+});
+
+// na rota /mcp, depois de validar a chave:
+const result = await app.invokeOperation('grantAccess', {
+  params: { id: userId },
+  body: { productId },
+  principal: { userId: issuerId, mcpKeyId },
+  requestId: request.id,   // o log da operação sai com o mesmo request_id
+  client: request.client,  // IP real de quem chamou /mcp
+});
+// result: { status, body, problem } (body é o JSON da resposta, ou o problem+json)
+
+// no tratador da operação:
+const call = request.internalCall; // { principal } ou null (requisição da rede)
+```
+
+**Como a chamada é reconhecida.** A requisição é injetada no Fastify (`app.inject`), para o tratador receber `request` e `reply` de verdade. Ela não leva marcador nenhum: a chamada fica num `AsyncLocalStorage` criado dentro de `invokeOperation`, e a requisição injetada a assume no primeiro gancho. Nada do que a requisição carrega (cabeçalho, cookie, consulta, corpo, endereço) participa da decisão, então não há segredo para vazar nem valor para forjar. Por cima disso: a chamada é assumida uma vez só, por requisição sem soquete de rede (`net.Socket`) e na rota da operação pedida; se não for assumida, `invokeOperation` lança em vez de devolver a resposta. `request.internalCall` é só leitura.
+
+**O que não é despachável** (`TypeError`, erro de programação; `internalDispatchBlocker(operation)` diz o motivo): corpo que não é JSON (multipart, formulário) e resposta de sucesso que não é JSON (fluxo SSE, imagem, PDF, CSV). Também lança sem `internalAuthorizer`, com operação sem rota e com cabeçalho que a operação não declara como parâmetro (`cookie`, `authorization` e `x-forwarded-for` nunca passam). Parâmetro de caminho ausente volta como `400 validation_failed`.
+
+A chamada interna não gera linha "Requisição atendida" nem conta em `http_requests_total` (isso é da requisição de origem); sai uma linha `debug` com a operação, o status e o `request_id` de origem.
+
+**Esquemas para as ferramentas.** `operationInputSchema(contract, operationId)` devolve `{ schema, arguments, split }`: parâmetros de caminho, de consulta e de cabeçalho (em camelCase: `Idempotency-Key` vira `idempotencyKey`) e as propriedades do corpo JSON num só objeto JSON Schema 2020-12, que vale sozinho (`$ref` reescritos para `$defs`, sem `example`, `discriminator` e `x-*`). Dois argumentos com o mesmo nome, ou corpo que não é objeto simples com `properties`, lançam `ContractError`. `split(args)` separa os argumentos em `{ params, query, headers, body }`, o formato de `invokeOperation`. `operationOutputSchema(contract, operationId)` devolve o esquema do corpo da resposta de sucesso, ou `null` (`204`).
+
 ## Fluxo SSE
 
 ```ts

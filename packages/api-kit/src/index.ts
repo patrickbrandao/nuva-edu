@@ -80,6 +80,15 @@ export {
   setApiCookie,
 } from './cookies.ts';
 export {
+  type InternalAuthorizationContext,
+  type InternalAuthorizer,
+  type InternalCall,
+  type InternalPrincipal,
+  type InvokeOperationInput,
+  type InvokeOperationResult,
+  internalDispatchBlocker,
+} from './dispatch.ts';
+export {
   isDatabaseUnavailable,
   payloadTooLarge,
   type ResolvedError,
@@ -122,6 +131,14 @@ export {
   type MetricsRegistry,
   registerProcessMetrics,
 } from './metrics.ts';
+export {
+  type OperationArgument,
+  type OperationInput,
+  operationInputSchema,
+  operationOutputSchema,
+  type SplitOperationInput,
+  type StandaloneSchema,
+} from './operation-schema.ts';
 export {
   createRateLimiter,
   type RateLimitDecision,

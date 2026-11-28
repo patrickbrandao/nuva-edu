@@ -1,5 +1,6 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { STATUS_CODES } from 'node:http';
-import type { Socket } from 'node:net';
+import { Socket } from 'node:net';
 import type { Readable } from 'node:stream';
 import fastifyCookie from '@fastify/cookie';
 import {
@@ -36,6 +37,15 @@ import {
   DEFAULT_INTERNAL_ROUTES,
   type RegisteredRoute,
 } from './contract-check.ts';
+import {
+  buildInjectionTarget,
+  type InternalAuthorizer,
+  type InternalCall,
+  type InternalPrincipal,
+  type InvokeOperationInput,
+  type InvokeOperationResult,
+  internalDispatchBlocker,
+} from './dispatch.ts';
 import { ResponseContractError, resolveError, unsupportedMediaType } from './errors.ts';
 import {
   createReadinessLogger,
@@ -150,6 +160,12 @@ export interface ApiAppOptions {
   rateLimiter?: RateLimiterOptions;
   /** Gancho da negação por permissão (veja `PermissionDeniedHandler`). */
   onPermissionDenied?: PermissionDeniedHandler;
+  /**
+   * Autorizador das chamadas internas (`app.invokeOperation`): confere o `x-permission` da
+   * operação com o principal, no lugar dos tratadores de `security`. Sem ele, o serviço não
+   * tem despacho interno e `app.invokeOperation` lança.
+   */
+  internalAuthorizer?: InternalAuthorizer;
 }
 
 /**
@@ -210,6 +226,23 @@ declare module 'fastify' {
      * `app.contractSchema('StreamEvent')(valor)` devolve os campos recusados.
      */
     contractSchema(name: string): SchemaValidator;
+    /**
+     * Executa uma operação do contrato por dentro do processo, com um principal já autenticado
+     * (ADR 0031): mesma validação de entrada, mesmo tratador e mesma validação de resposta da
+     * rota; no lugar de sessão e CSRF roda o `internalAuthorizer`. O limite de taxa das rotas
+     * não se aplica. A resposta de erro volta como problem+json em `body`, sem lançar.
+     *
+     * Não há caminho de rede até aqui: a chamada é reconhecida pelo contexto assíncrono criado
+     * nesta função, e nunca por cabeçalho, cookie, corpo ou endereço da requisição.
+     *
+     * Lança `TypeError` (erro de programação) se não houver `internalAuthorizer`, se a operação
+     * não tiver rota, ou se ela não for despachável: corpo que não é JSON (multipart) ou
+     * resposta de sucesso que não é JSON (fluxo SSE, binário).
+     */
+    invokeOperation(
+      operationId: string,
+      input: InvokeOperationInput,
+    ): Promise<InvokeOperationResult>;
     /** Fluxos SSE abertos; exige `eventStreams: true` em `createApiApp`. */
     eventStreams: ApiEventStreams;
   }
@@ -220,6 +253,11 @@ declare module 'fastify' {
     operation: ContractOperation | null;
     /** `code` do problem+json enviado, quando a requisição terminou em erro. */
     problemCode: string | null;
+    /**
+     * A chamada interna que esta requisição atende (`app.invokeOperation`), com o principal;
+     * `null` em toda requisição que veio da rede. Só leitura.
+     */
+    readonly internalCall: InternalCall | null;
   }
 }
 
@@ -228,6 +266,15 @@ const READINESS_PATH = '/readyz';
 const METRICS_PATH = '/metrics';
 /** Sondas: uma linha de log por chamada só no nível `debug`. */
 const PROBE_PATHS = new Set([HEALTH_PATH, READINESS_PATH, METRICS_PATH]);
+
+/** Uma chamada de `invokeOperation` em andamento, guardada no contexto assíncrono dela. */
+interface PendingInternalCall {
+  operation: ContractOperation;
+  principal: InternalPrincipal;
+  client: ClientAddress;
+  /** Vira `true` quando a requisição injetada assume a chamada; nenhuma outra a assume depois. */
+  claimed: boolean;
+}
 
 /** Cabeçalhos que só um proxy acrescenta: com eles, a requisição veio de fora. */
 const PROXY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded'];
@@ -352,6 +399,32 @@ export function createApiApp(options: ApiAppOptions): FastifyInstance {
       return stream;
     },
   });
+  // Chamadas internas (ADR 0031). A requisição injetada por `invokeOperation` é reconhecida
+  // pelo contexto assíncrono, que nenhuma requisição da rede herda: o do servidor HTTP nasce na
+  // escuta, fora de qualquer `run`. Além disso a chamada só é assumida uma vez, por requisição
+  // sem soquete de rede e na rota da operação pedida.
+  const pendingCalls = new AsyncLocalStorage<PendingInternalCall>();
+  const internalCalls = new WeakMap<FastifyRequest, InternalCall>();
+  const claimInternalCall = (request: FastifyRequest): PendingInternalCall | null => {
+    const pending = pendingCalls.getStore();
+    if (
+      !pending ||
+      pending.claimed ||
+      request.raw.socket instanceof Socket ||
+      request.method !== pending.operation.method.toUpperCase() ||
+      request.routeOptions.url !== pending.operation.routePath
+    ) {
+      return null;
+    }
+    pending.claimed = true;
+    internalCalls.set(request, Object.freeze({ principal: pending.principal }));
+    return pending;
+  };
+  app.decorateRequest('internalCall', {
+    getter(this: FastifyRequest) {
+      return internalCalls.get(this) ?? null;
+    },
+  });
   app.decorateRequest('operation', null);
   app.decorateRequest('problemCode', null);
   // Preenchido no primeiro gancho de toda requisição.
@@ -366,6 +439,19 @@ export function createApiApp(options: ApiAppOptions): FastifyInstance {
       return;
     }
     settled.add(request);
+    if (internalCalls.has(request)) {
+      // Chamada interna: a linha de log e a métrica HTTP são as da requisição que a originou.
+      request.log.debug(
+        {
+          operation: request.operation?.operationId,
+          status,
+          duration_ms: Math.round(elapsedMs),
+          ...(request.problemCode === null ? {} : { error_code: request.problemCode }),
+        },
+        'Operação despachada por dentro do processo',
+      );
+      return;
+    }
     const route = request.is404 ? 'unmatched' : (request.routeOptions.url ?? 'unmatched');
     if (route !== METRICS_PATH) {
       requestsTotal.inc({ route, method: request.method, status });
@@ -392,7 +478,10 @@ export function createApiApp(options: ApiAppOptions): FastifyInstance {
 
   app.addHook('onRequest', async (request, reply) => {
     replies.set(request, reply);
-    request.client = resolveClientAddress(request.socket.remoteAddress, request.headers, trusted);
+    const internalCall = claimInternalCall(request);
+    request.client = internalCall
+      ? internalCall.client
+      : resolveClientAddress(request.socket.remoteAddress, request.headers, trusted);
     reply.header('X-Request-Id', request.id);
   });
 
@@ -501,13 +590,24 @@ export function createApiApp(options: ApiAppOptions): FastifyInstance {
         if (operationOptions.noStore) {
           reply.header('Cache-Control', 'no-store');
         }
-        await authorize(request, operation, security);
-        const decision = limiter.check(request, operation);
-        if (!decision.allowed) {
-          throw rateLimited(
-            decision.retryAfterSeconds,
-            'Muitas requisições. Tente de novo mais tarde.',
-          );
+        const internalCall = internalCalls.get(request);
+        if (internalCall) {
+          // Chamada interna: quem autentica é o chamador; aqui só a permissão da operação.
+          // Sessão, CSRF e o limite de taxa das rotas não se aplicam.
+          await internalAuthorizer?.(request, {
+            operation,
+            permissions: operation.permissions,
+            principal: internalCall.principal,
+          });
+        } else {
+          await authorize(request, operation, security);
+          const decision = limiter.check(request, operation);
+          if (!decision.allowed) {
+            throw rateLimited(
+              decision.retryAfterSeconds,
+              'Muitas requisições. Tente de novo mais tarde.',
+            );
+          }
         }
         if (!checks.acceptsContentType(request.headers['content-type'], undefined)) {
           throw unsupportedMediaType(
@@ -578,6 +678,67 @@ export function createApiApp(options: ApiAppOptions): FastifyInstance {
         return result;
       },
     });
+  });
+
+  const internalAuthorizer = options.internalAuthorizer;
+  app.decorate('invokeOperation', async (operationId, input) => {
+    if (!internalAuthorizer) {
+      throw new TypeError('invokeOperation exige "internalAuthorizer" em createApiApp.');
+    }
+    const operation = contract.operation(operationId);
+    const blocker = internalDispatchBlocker(operation);
+    if (blocker !== null) {
+      throw new TypeError(
+        `invokeOperation("${operationId}"): a operação não é despachável, porque ${blocker}.`,
+      );
+    }
+    const method = operation.method.toUpperCase();
+    if (!routes.some((route) => route.method === method && route.path === operation.routePath)) {
+      throw new TypeError(`invokeOperation("${operationId}"): a operação não tem rota registrada.`);
+    }
+    const built = buildInjectionTarget(operation, input);
+    if ('errors' in built) {
+      // Sem requisição HTTP equivalente (falta parâmetro de caminho): o mesmo 400 da validação.
+      const { problem } = resolveError(
+        validationFailed(built.errors, 'A requisição não confere com o contrato da API.'),
+        operation.path,
+      );
+      return { status: problem.status, body: problem, problem: true };
+    }
+    // Antes do `run`: a fila de subida do Fastify não preserva o contexto assíncrono.
+    await app.ready();
+    const pending: PendingInternalCall = {
+      operation,
+      principal: input.principal,
+      client: input.client,
+      claimed: false,
+    };
+    const { target } = built;
+    // O `await` fica dentro do `run`: o `inject` devolve um objeto que só dispara a requisição
+    // quando alguém o espera, e ela precisa nascer neste contexto.
+    const response = await pendingCalls.run(
+      pending,
+      async () =>
+        await app.inject({
+          method: operation.method.toUpperCase() as 'GET',
+          url: target.url,
+          query: target.query,
+          headers: target.headers,
+          remoteAddress: input.client.ip,
+          ...(target.payload === undefined ? {} : { payload: target.payload }),
+        }),
+    );
+    if (!pending.claimed) {
+      // A requisição injetada não chegou à rota como chamada interna: nada do que ela devolveu
+      // pode ser tratado como resultado da operação.
+      throw new Error(`invokeOperation("${operationId}"): a chamada não chegou à rota.`);
+    }
+    const contentType = String(response.headers['content-type'] ?? '');
+    return {
+      status: response.statusCode,
+      body: response.payload === '' ? undefined : (JSON.parse(response.payload) as unknown),
+      problem: contentType.startsWith(PROBLEM_CONTENT_TYPE),
+    };
   });
 
   // Sondas do processo (spec 033). Estão no contrato, então passam pela mesma validação.
