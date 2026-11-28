@@ -9,6 +9,7 @@ import {
   type SettingsReader,
 } from '@nuva-edu/core';
 import { SALES_RECURRING_JOBS } from './scheduler-sales.ts';
+import { TICKET_RECURRING_JOBS } from './tickets/autoclose.ts';
 
 /** O agendador confere as recorrentes a cada minuto (spec 005). */
 export const SCHEDULER_INTERVAL_MS = 60_000;
@@ -43,6 +44,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   { type: 'retention.purge', schedule: { kind: 'daily', hour: 3, minute: 30 }, payload: {} },
   { type: 'image.cleanup', schedule: { kind: 'daily', hour: 3, minute: 45 }, payload: {} },
   { type: 'suspension.expire', schedule: { kind: 'interval', everyMinutes: 15 }, payload: {} },
+  ...TICKET_RECURRING_JOBS,
 ];
 
 /** Data (`AAAA-MM-DD`) e minutos desde a meia-noite de `now` no fuso dado. */

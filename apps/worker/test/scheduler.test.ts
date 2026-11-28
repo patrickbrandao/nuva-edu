@@ -170,7 +170,7 @@ describe('agendador', () => {
   });
 
   it('enfileira as recorrentes da fase, cada uma com a sua janela', async () => {
-    // 07:00 em São Paulo: as duas diárias já são devidas; a de 15 min, sempre.
+    // 07:00 em São Paulo: as três diárias já são devidas; a de 15 min, sempre.
     const scheduler = createScheduler({
       db,
       logger: captureLogger().logger,
@@ -184,6 +184,7 @@ describe('agendador', () => {
       recurringKey('payment.reconcile_subscriptions', '2026-11-24T06:00'),
       recurringKey('retention.purge', '2026-11-24'),
       recurringKey('suspension.expire', '2026-11-24T10:00'),
+      recurringKey('ticket.autoclose', '2026-11-24'),
     ]);
     const jobs = await db.selectFrom('jobs').select(['type', 'maxAttempts']).execute();
     expect(Object.fromEntries(jobs.map((job) => [job.type, job.maxAttempts]))).toEqual({
@@ -193,8 +194,9 @@ describe('agendador', () => {
       'payment.reconcile_subscriptions': 3,
       'retention.purge': 5,
       'suspension.expire': 3,
+      'ticket.autoclose': 5,
     });
-    // Antes das 03:45 locais só a limpeza de imagens fica de fora.
+    // Antes das 03:45 locais a limpeza de imagens e o fechamento de chamados (04:00) ficam de fora.
     await clearJobs(db);
     const early = createScheduler({
       db,

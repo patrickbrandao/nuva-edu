@@ -20,6 +20,7 @@ import { createNotifyHandler } from './notifications/handler.ts';
 import { drainBatches, purgeRetention, type RetentionSettings } from './retention.ts';
 import { purgeWebhookEvents } from './retention-sales.ts';
 import { createSubscriptionHandlers } from './subscriptions/handlers.ts';
+import { createTicketAutocloseHandler } from './tickets/autoclose.ts';
 
 /** Lote de `expireSuspensions` e de `deleteOrphanImages` (o padrão das duas no núcleo). */
 export const CORE_BATCH_SIZE = 500;
@@ -135,6 +136,8 @@ export function createHandlers(deps: HandlerDependencies): JobHandlers {
         'Cascata de direitos recalculada',
       );
     },
+    // Fechamento automático dos chamados resolvidos e vencidos (spec 023, RNF-03).
+    'ticket.autoclose': createTicketAutocloseHandler(db, logger),
     // Conclusão de curso, certificados e PDFs (specs 014 e 015).
     ...createCertificateHandlers({
       db,
