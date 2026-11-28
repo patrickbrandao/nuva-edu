@@ -313,6 +313,12 @@ export interface Events {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface Follows {
+  createdAt: Generated<Timestamp>;
+  followedId: string;
+  followerId: string;
+}
+
 export interface ForumCategories {
   archivedAt: Timestamp | null;
   audience: Generated<string>;
@@ -641,9 +647,31 @@ export interface ProductEbooks {
 }
 
 export interface Profiles {
+  aboutHtml: string | null;
+  aboutMd: string | null;
+  acceptsDm: Generated<boolean>;
   announcementsSeenAt: Timestamp | null;
+  available: Generated<boolean>;
   avatarImageId: string | null;
+  city: string | null;
+  completeness: Generated<number>;
+  coverImageId: string | null;
   createdAt: Generated<Timestamp>;
+  directoryVisible: Generated<boolean>;
+  handle: Generated<string>;
+  handleChangedAt: Timestamp | null;
+  headline: string | null;
+  journeyHidden: Generated<boolean>;
+  lastSeenAt: Timestamp | null;
+  levelPosition: Generated<number>;
+  links: Generated<Json>;
+  pointsTotal: Generated<number>;
+  pointsTotalAt: Timestamp | null;
+  pointsWeek: Generated<number>;
+  pointsWeekAt: Timestamp | null;
+  presenceHidden: Generated<boolean>;
+  skills: Generated<string[]>;
+  timezone: string | null;
   updatedAt: Generated<Timestamp>;
   userId: string;
 }
@@ -785,6 +813,12 @@ export interface Tickets {
   userId: string;
 }
 
+export interface UserBlocks {
+  blockedId: string;
+  blockerId: string;
+  createdAt: Generated<Timestamp>;
+}
+
 export interface UserDevices {
   deviceKey: string;
   firstSeenAt: Generated<Timestamp>;
@@ -862,6 +896,7 @@ export interface DB {
   entitlements: Entitlements;
   eventProducts: EventProducts;
   events: Events;
+  follows: Follows;
   forumCategories: ForumCategories;
   forumPosts: ForumPosts;
   forumTopicFollows: ForumTopicFollows;
@@ -900,6 +935,7 @@ export interface DB {
   ticketFollowers: TicketFollowers;
   ticketMessages: TicketMessages;
   tickets: Tickets;
+  userBlocks: UserBlocks;
   userDevices: UserDevices;
   users: Users;
   userSuspensions: UserSuspensions;
