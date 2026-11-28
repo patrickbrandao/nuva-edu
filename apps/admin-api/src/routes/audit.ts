@@ -1,9 +1,11 @@
+import { Readable } from 'node:stream';
 import type { FastifyInstance } from '@nuva-edu/api-kit';
 import {
   type AuditLogEntry,
   type AuditOrigin,
   type AuditOutcome,
   type Database,
+  exportAuditCsv,
   getAuditEntry,
   managementAuditContext,
   searchAuditLog,
@@ -12,7 +14,8 @@ import { managementRequest } from '../session.ts';
 
 // Consulta da auditoria (spec 028, "Consulta"): só `admin` (`audit.view`, conferida pelo
 // tratador de `sessionCookie`). A lista grava `audit.search` com os filtros; abrir um registro
-// não grava nada.
+// não grava nada. A exportação em CSV grava `audit.export` (pelo núcleo, ao fim do fluxo) e não
+// grava `audit.search`.
 
 export interface AuditRoutesOptions {
   db: Database;
@@ -38,6 +41,19 @@ export function auditEntryBody(entry: AuditLogEntry) {
   };
 }
 
+/** Os nove filtros comuns à lista e à exportação, como chegam na consulta. */
+interface AuditFilterQuery {
+  from?: string;
+  to?: string;
+  actorId?: string;
+  action?: string;
+  targetType?: string;
+  targetId?: string;
+  origin?: AuditOrigin;
+  mcpKeyId?: string;
+  outcome?: AuditOutcome;
+}
+
 const dateOrUndefined = (value: string | undefined): Date | undefined =>
   value === undefined ? undefined : new Date(value);
 
@@ -45,19 +61,7 @@ export function registerAuditRoutes(app: FastifyInstance, options: AuditRoutesOp
   const { db } = options;
 
   app.operation('listAuditEntries', async (request) => {
-    const query = request.query as {
-      from?: string;
-      to?: string;
-      actorId?: string;
-      action?: string;
-      targetType?: string;
-      targetId?: string;
-      origin?: AuditOrigin;
-      mcpKeyId?: string;
-      outcome?: AuditOutcome;
-      limit?: number;
-      cursor?: string;
-    };
+    const query = request.query as AuditFilterQuery & { limit?: number; cursor?: string };
     const page = await searchAuditLog(db, managementAuditContext(managementRequest(request)), {
       from: dateOrUndefined(query.from),
       to: dateOrUndefined(query.to),
@@ -73,6 +77,36 @@ export function registerAuditRoutes(app: FastifyInstance, options: AuditRoutesOp
     });
     return { items: page.items.map(auditEntryBody), nextCursor: page.nextCursor };
   });
+
+  // `GET /api/v1/audit/export.csv`: só `admin` (`audit.view`), os filtros da lista sem `limit`
+  // nem `cursor`. O núcleo confere permissão e filtros antes de devolver o gerador, então `403`
+  // e `400` saem como `problem+json`. O CSV vai em fluxo; `audit.export` é gravado pelo núcleo
+  // quando o gerador termina, inclusive por `return()` se o cliente desconectar (o
+  // `Readable.from` o encerra ao ser destruído).
+  app.operation(
+    'exportAuditCsv',
+    async (request, reply) => {
+      const query = request.query as AuditFilterQuery;
+      const { filename, content } = await exportAuditCsv(db, managementRequest(request), {
+        from: dateOrUndefined(query.from),
+        to: dateOrUndefined(query.to),
+        actorId: query.actorId,
+        action: query.action,
+        targetType: query.targetType,
+        targetId: query.targetId,
+        origin: query.origin,
+        mcpKeyId: query.mcpKeyId,
+        outcome: query.outcome,
+      });
+      return reply
+        .status(200)
+        .header('Content-Type', 'text/csv; charset=utf-8')
+        .header('Content-Disposition', `attachment; filename="${filename}"`)
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(Readable.from(content));
+    },
+    { noStore: true },
+  );
 
   app.operation('getAuditEntry', async (request) => {
     const { id } = request.params as { id: string };
