@@ -88,6 +88,8 @@ tags:
     description: Denúncias e moderação do fórum (spec 026).
   - name: tickets
     description: Chamados de suporte (`specs/023-chamados-de-suporte.md`).
+  - name: events
+    description: Calendário e eventos (`specs/018-calendario-e-eventos.md`).
 
 security:
   - sessionCookie: []
@@ -4865,6 +4867,226 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  # --- Fase 4: calendário e eventos (spec 018) ---
+  /api/v1/events:
+    get:
+      operationId: listEventAgenda
+      tags:
+        - events
+      summary: Agenda de eventos
+      x-permission: account.self_service
+      x-nuva-pending: true
+      description: |
+        Eventos que começam no período (`from` inclusive, `to` exclusivo), em ordem de início, para a
+        agenda mensal e o filtro por dia (`specs/018-calendario-e-eventos.md`, RF-06). O período vai
+        de 1 instante a 62 dias: fora disso, ou sem `from`/`to`, `400` `validation_failed`. Todo
+        cadastrado vê título, descrição, data, tipo e público; `canJoin` diz se o usuário pertence ao
+        público (ou é da equipe). O evento cancelado aparece com `status: canceled` só até o fim dele.
+        Nenhum item traz o link de transmissão: ele só sai por `GET /api/v1/events/{id}/join`.
+
+        `serverTime` é a hora do servidor usada nos `status`; a tela recalcula o status a partir dela,
+        de `startsAt` e de `endsAt`, sem recarregar (RNF-02).
+      parameters:
+        - in: query
+          name: from
+          required: true
+          description: Início do período (inclusive), pelo `startsAt` do evento.
+          schema:
+            $ref: "#/components/schemas/DateTime"
+        - in: query
+          name: to
+          required: true
+          description: Fim do período (exclusivo); até 62 dias depois de `from`.
+          schema:
+            $ref: "#/components/schemas/DateTime"
+      responses:
+        "200":
+          description: Eventos do período.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventAgenda"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/events/live:
+    get:
+      operationId: listLiveEvents
+      tags:
+        - events
+      summary: Eventos ao vivo agora
+      x-permission: account.self_service
+      x-nuva-pending: true
+      description: |
+        Eventos em andamento (`startsAt` ≤ agora < `endsAt`, não cancelados) que o usuário pode
+        acompanhar, em ordem de início: é o banner da página inicial (`specs/018-calendario-e-eventos.md`,
+        "Regras"). Evento de cujo público o usuário não faz parte não entra, então todo item tem
+        `canJoin: true`. Sem parâmetros e sem o link de transmissão, que só sai por
+        `GET /api/v1/events/{id}/join`. Lista vazia quando não há evento ao vivo.
+      responses:
+        "200":
+          description: Eventos ao vivo visíveis para o usuário.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventAgenda"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/events/recordings:
+    get:
+      operationId: listEventRecordings
+      tags:
+        - events
+      summary: Gravações de eventos
+      x-permission: account.self_service
+      x-nuva-pending: true
+      description: |
+        Eventos passados (não cancelados) que apontam para uma aula de gravação, do mais recente para o
+        mais antigo, paginados por cursor: a aba "Gravações". Só entra o evento cuja aula está
+        publicada, em curso publicado e não arquivado. `recording.url` é a rota da aula no classroom;
+        o acesso a ela é decidido ao abri-la, pelas regras da própria aula
+        (`specs/014-aprendizado-e-progresso.md`). Todo item tem `status: past`; a resposta não traz
+        `serverTime`.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Página de gravações.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRecordingPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/events/{id}:
+    get:
+      operationId: getEvent
+      tags:
+        - events
+      summary: Ler evento
+      x-permission: account.self_service
+      x-nuva-pending: true
+      description: |
+        Detalhes do evento, sem o link de transmissão. Quem não pertence ao público recebe
+        `canJoin: false` e, no público `product`, os produtos do evento em `products`: é o bloqueio
+        "exclusivo para alunos", com o caminho para obter acesso (os produtos, ou a vitrine).
+        `joinOpensAt` é quando o link passa a ser entregue (15 minutos antes do início) e `serverTime`
+        a hora do servidor usada no `status`. `recording` vem preenchido quando o evento aponta para
+        uma aula publicada; evento cancelado responde com `status: canceled` e sem gravação.
+        Inexistente: `404`.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O evento.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/events/{id}/join:
+    get:
+      operationId: joinEvent
+      tags:
+        - events
+      summary: Obter o link de transmissão
+      x-permission: account.self_service
+      x-nuva-pending: true
+      description: |
+        Única operação que devolve o link de transmissão (`specs/018-calendario-e-eventos.md`, RF-04),
+        decidida pela hora do servidor: a quem pertence ao público (ou é da equipe), de 15 minutos
+        antes do início até o fim.
+
+        - Fora do público: `403` `event_forbidden`.
+        - Antes da janela: `409` `event_not_open`, com `opensAt` no corpo do erro.
+        - Depois do fim: `409` `event_ended`.
+        - Na janela, mas sem link cadastrado: `409` `event_link_unavailable`.
+        - Evento cancelado ou inexistente: `404`.
+
+        A resposta não deve ser guardada em cache pela tela além de `endsAt`.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O link de transmissão.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventJoin"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/EventJoinConflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -5263,6 +5485,18 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/NoteConflictProblem"
+    # --- só classroom-api: eventos (Fase 4, spec 018) ---
+    EventJoinConflict:
+      description: |
+        O link não pode ser entregue agora: `event_not_open` (antes da janela, com `opensAt`),
+        `event_ended` (depois do fim) ou `event_link_unavailable` (sem link cadastrado).
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/EventJoinConflictProblem"
   schemas:
     # --- comum ---
     Uuid:
@@ -9344,3 +9578,330 @@ components:
           type: boolean
           description: "`true` quando o relato foi somado a um chamado que já existia."
       additionalProperties: false
+    # --- comum: eventos e público (Fase 4, specs 018 e 025) ---
+    EventKind:
+      type: string
+      enum:
+        - live
+        - meeting
+        - workshop
+        - other
+      description: Tipo do evento (`specs/018-calendario-e-eventos.md`, "Regras").
+    EventStatus:
+      type: string
+      enum:
+        - upcoming
+        - live
+        - past
+        - canceled
+      description: |
+        Status do evento pela hora do servidor: `upcoming` antes do início, `live` do início ao
+        fim, `past` depois do fim; `canceled` é o único guardado, e prevalece sobre o relógio.
+    Audience:
+      type: string
+      enum:
+        - all
+        - active
+        - product
+      description: |
+        Público de evento e de novidade: `all` (qualquer cadastrado), `active` (quem tem direito
+        ativo a produto que não é `open`) ou `product` (quem tem direito ativo a um dos produtos
+        listados). A equipe sempre pertence ao público.
+    AudienceProductRef:
+      type: object
+      description: |
+        Produto do público `product`, com título e slug para a tela mostrar o caminho de acesso.
+      required:
+        - productType
+        - productId
+        - title
+        - slug
+      properties:
+        productType:
+          $ref: "#/components/schemas/ProductType"
+        productId:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+        slug:
+          type: string
+      additionalProperties: false
+    # --- só classroom-api: eventos (Fase 4, spec 018) ---
+    EventSummary:
+      type: object
+      description: |
+        O evento como o aluno o vê em listagens. Nunca traz o link de transmissão.
+      required:
+        - id
+        - title
+        - descriptionHtml
+        - kind
+        - startsAt
+        - endsAt
+        - status
+        - audience
+        - canJoin
+        - courseId
+        - seriesId
+        - coverImageId
+        - hasRecording
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        descriptionHtml:
+          type: string
+          description: Descrição em HTML saneado no servidor (ADR 0027).
+        kind:
+          $ref: "#/components/schemas/EventKind"
+        startsAt:
+          $ref: "#/components/schemas/DateTime"
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        audience:
+          $ref: "#/components/schemas/Audience"
+        canJoin:
+          type: boolean
+          description: O usuário pertence ao público (ou é da equipe) e pode pedir o link na janela.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso relacionado, se houver.
+        seriesId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Agrupa os eventos criados pela mesma repetição semanal.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Capa do evento (imagem `event_cover`, variantes 480 e 1280), se houver.
+        hasRecording:
+          type: boolean
+          description: O evento aponta para uma aula de gravação.
+      additionalProperties: false
+    EventAgenda:
+      type: object
+      description: |
+        Eventos de uma consulta, com a hora do servidor usada nos `status` (RNF-02).
+      required:
+        - serverTime
+        - items
+      properties:
+        serverTime:
+          $ref: "#/components/schemas/DateTime"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventSummary"
+      additionalProperties: false
+    EventRecordingRef:
+      type: object
+      description: |
+        Aula que guarda a gravação do evento. O acesso segue as regras da própria aula.
+      required:
+        - lessonId
+        - lessonTitle
+        - courseId
+        - courseTitle
+        - url
+      properties:
+        lessonId:
+          $ref: "#/components/schemas/Uuid"
+        lessonTitle:
+          type: string
+        courseId:
+          $ref: "#/components/schemas/Uuid"
+        courseTitle:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+          description: Rota da aula no classroom (`/meus-cursos/{slug}/aulas/{lessonId}`).
+      additionalProperties: false
+    EventView:
+      type: object
+      description: |
+        Detalhe do evento para o aluno. Nunca traz o link de transmissão.
+      required:
+        - id
+        - title
+        - descriptionHtml
+        - kind
+        - startsAt
+        - endsAt
+        - status
+        - audience
+        - canJoin
+        - courseId
+        - seriesId
+        - coverImageId
+        - hasRecording
+        - serverTime
+        - joinOpensAt
+        - products
+        - recording
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        descriptionHtml:
+          type: string
+          description: Descrição em HTML saneado no servidor (ADR 0027).
+        kind:
+          $ref: "#/components/schemas/EventKind"
+        startsAt:
+          $ref: "#/components/schemas/DateTime"
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        audience:
+          $ref: "#/components/schemas/Audience"
+        canJoin:
+          type: boolean
+          description: O usuário pertence ao público (ou é da equipe) e pode pedir o link na janela.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso relacionado, se houver.
+        seriesId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Agrupa os eventos criados pela mesma repetição semanal.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Capa do evento (imagem `event_cover`, variantes 480 e 1280), se houver.
+        hasRecording:
+          type: boolean
+          description: O evento aponta para uma aula de gravação.
+        serverTime:
+          $ref: "#/components/schemas/DateTime"
+        joinOpensAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Quando o link passa a ser entregue (15 minutos antes do início).
+        products:
+          type: array
+          description: Produtos do público `product`; vazio nos demais públicos.
+          items:
+            $ref: "#/components/schemas/AudienceProductRef"
+        recording:
+          oneOf:
+            - $ref: "#/components/schemas/EventRecordingRef"
+            - type: "null"
+          description: Gravação, quando a aula apontada está publicada.
+      additionalProperties: false
+    EventJoin:
+      type: object
+      description: |
+        O link de transmissão, entregue só na janela e a quem pertence ao público.
+      required:
+        - streamUrl
+        - endsAt
+      properties:
+        streamUrl:
+          type: string
+          format: uri
+          description: URL `https` da transmissão no serviço externo.
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Fim do evento; depois dele o link deixa de ser entregue.
+      additionalProperties: false
+    EventRecording:
+      type: object
+      description: |
+        Evento passado com gravação, na aba "Gravações".
+      required:
+        - id
+        - title
+        - descriptionHtml
+        - kind
+        - startsAt
+        - endsAt
+        - status
+        - audience
+        - canJoin
+        - courseId
+        - seriesId
+        - coverImageId
+        - hasRecording
+        - recording
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        descriptionHtml:
+          type: string
+          description: Descrição em HTML saneado no servidor (ADR 0027).
+        kind:
+          $ref: "#/components/schemas/EventKind"
+        startsAt:
+          $ref: "#/components/schemas/DateTime"
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        audience:
+          $ref: "#/components/schemas/Audience"
+        canJoin:
+          type: boolean
+          description: O usuário pertence ao público (ou é da equipe) e pode pedir o link na janela.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso relacionado, se houver.
+        seriesId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Agrupa os eventos criados pela mesma repetição semanal.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Capa do evento (imagem `event_cover`, variantes 480 e 1280), se houver.
+        hasRecording:
+          type: boolean
+          description: O evento aponta para uma aula de gravação.
+        recording:
+          $ref: "#/components/schemas/EventRecordingRef"
+      additionalProperties: false
+    EventRecordingPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/EventRecording"
+    EventJoinConflictProblem:
+      description: |
+        `Problem` do `409` de `GET /api/v1/events/{id}/join`. `opensAt` só vem com o `code`
+        `event_not_open`: é quando o link passa a ser entregue.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            opensAt:
+              $ref: "#/components/schemas/DateTime"

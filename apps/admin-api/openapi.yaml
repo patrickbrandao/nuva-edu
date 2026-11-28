@@ -94,6 +94,8 @@ tags:
     description: Denúncias e moderação do fórum (spec 026).
   - name: tickets
     description: Chamados de suporte (`specs/023-chamados-de-suporte.md`).
+  - name: events
+    description: Calendário e eventos (`specs/018-calendario-e-eventos.md`).
 
 security:
   - sessionCookie: []
@@ -3419,12 +3421,14 @@ paths:
       x-permission: course.edit
       description: |
         Recebe uma imagem em `multipart/form-data` (`specs/029-imagens.md`, "Fluxo de envio"):
-        `purpose` primeiro, depois `file` (um arquivo só). No admin há duas finalidades:
-        `product_cover` (16:9, cortada, variantes 480 e 1280), de `instructor`, `manager` e `admin`,
-        e `school_logo` (proporção original, sem corte, variantes 64, 256 e 512), só do `admin`. A
-        imagem passa a ter referência quando vira capa (`coverImageId` de curso, ebook ou pacote)
-        ou o logotipo da escola (`settings` `school.logo_image_id`, gravado por
-        `PUT /api/v1/settings/branding`); sem referência, o expurgo a apaga em 24 h.
+        `purpose` primeiro, depois `file` (um arquivo só). No admin há três finalidades:
+        `product_cover` (16:9, cortada, variantes 480 e 1280), de `instructor`, `manager` e `admin`;
+        `event_cover` (16:9, cortada, variantes 480 e 1280), de `manager` e `admin` (o `instructor`
+        recebe `403` `permission_denied`); e `school_logo` (proporção original, sem corte, variantes
+        64, 256 e 512), só do `admin`. A imagem passa a ter referência quando vira capa
+        (`coverImageId` de curso, ebook, pacote ou evento) ou o logotipo da escola (`settings`
+        `school.logo_image_id`, gravado por `PUT /api/v1/settings/branding`); sem referência, o
+        expurgo a apaga em 24 h.
 
         Nas finalidades de proporção original a imagem não é cortada: o nome da variante é o
         maior lado do arquivo gerado, então `width` é o nome e `height` a altura real. Nenhuma
@@ -7466,6 +7470,299 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  # --- Fase 4: calendário e eventos (spec 018) ---
+  /api/v1/events:
+    get:
+      operationId: listEvents
+      tags:
+        - events
+      summary: Listar eventos
+      x-permission: event.manage
+      x-nuva-pending: true
+      description: |
+        Eventos ao alcance de quem gere, do início mais recente para o mais antigo, paginados por
+        cursor, com o link de transmissão e os produtos do público. Filtros por período do início
+        (`from` inclusive, `to` exclusivo) e por curso relacionado. `manager` e `admin` veem todos; o
+        `instructor`, só os ligados aos próprios cursos. O cancelado continua na lista, com
+        `status: canceled`. `serverTime` é a hora do servidor usada nos `status`.
+      parameters:
+        - in: query
+          name: from
+          description: Só os eventos que começam a partir deste instante (inclusive).
+          schema:
+            $ref: "#/components/schemas/DateTime"
+        - in: query
+          name: to
+          description: Só os eventos que começam antes deste instante (exclusivo).
+          schema:
+            $ref: "#/components/schemas/DateTime"
+        - in: query
+          name: courseId
+          description: Só os eventos ligados a este curso.
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Página de eventos.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: createEvent
+      tags:
+        - events
+      summary: Criar evento
+      x-permission: event.manage
+      x-nuva-pending: true
+      description: |
+        Cria o evento e, com `repeatWeeks` de 2 a 26, um por semana no mesmo horário local do fuso da
+        escola: eventos independentes, editáveis um a um, com o mesmo `seriesId`. A resposta é sempre a
+        lista dos eventos criados, em ordem de início (um item sem repetição). Cada evento futuro ganha
+        o lembrete de 30 minutos antes; o público é avisado uma vez (`event.created`, do primeiro). Um
+        registro de auditoria `event.create` por evento, sem o link.
+
+        O `instructor` só cria evento com `courseId` de um curso dele: sem curso, ou com curso de
+        outro dono, `403` `permission_denied`.
+
+        `422`: `event_time_invalid` (fim não posterior ao início, ou mais de 12 horas),
+        `event_title_invalid` (título em branco), `markdown_invalid` (descrição em branco),
+        `event_stream_url_invalid` (link que não é URL `https`), `event_products_invalid` (produto
+        inexistente), `event_course_invalid`, `event_recording_invalid` (curso ou aula inexistente) e
+        `cover_image_invalid` (imagem que não é `event_cover`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEvent"
+      responses:
+        "201":
+          description: Eventos criados.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/events/{id}:
+    get:
+      operationId: getEvent
+      tags:
+        - events
+      summary: Ler evento
+      x-permission: event.manage
+      x-nuva-pending: true
+      description: |
+        O evento como a equipe o vê, com o link de transmissão e os produtos do público. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+        cursos. Fora do alcance: `404`.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O evento.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateEvent
+      tags:
+        - events
+      summary: Editar evento
+      x-permission: event.manage
+      x-nuva-pending: true
+      description: |
+        Altera só este evento; os demais da mesma série seguem como estão. Campo ausente não muda;
+        `null` em `streamUrl`, `courseId`, `recordingLessonId` ou `coverImageId` limpa o campo. Mudar o
+        início refaz o lembrete. Passar `audience` para `product` troca a lista pelos `products`
+        enviados; sair de `product` apaga a lista. Não avisa o público. A auditoria (`event.update`)
+        guarda só os nomes dos campos alterados, nunca o link.
+
+        Evento cancelado não é editado, só apagado: `409` `event_canceled`. O `instructor` não tira o
+        evento dos próprios cursos (`courseId` nulo ou de outro dono): `403` `permission_denied`.
+        `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+        cursos. Fora do alcance: `404`.
+
+        `422`: os mesmos códigos de `POST /api/v1/events`; `event_time_invalid` vale para o par
+        resultante de início e fim.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEvent"
+      responses:
+        "200":
+          description: O evento, já alterado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    delete:
+      operationId: deleteEvent
+      tags:
+        - events
+      summary: Apagar evento
+      x-permission: event.manage
+      x-nuva-pending: true
+      description: |
+        Apaga o evento (cancelado ou não) e o lembrete pendente, com registro `event.delete`. Não avisa
+        o público: para avisar, cancele antes. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+        cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: Evento apagado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/events/{id}/cancel:
+    post:
+      operationId: cancelEvent
+      tags:
+        - events
+      summary: Cancelar evento
+      x-permission: event.manage
+      x-nuva-pending: true
+      description: |
+        Marca o cancelamento (`canceledAt`), tira o lembrete da fila e, se o evento ainda não terminou,
+        avisa o público (`event.canceled`). Repetir a chamada devolve o mesmo evento, sem novo aviso
+        nem novo registro de auditoria. Não há como desfazer: evento cancelado só se apaga. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
+        cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O evento, cancelado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -8684,11 +8981,12 @@ components:
     # --- só admin-api: catálogo, aprendizado e certificados (Fase 2) ---
     ImagePurpose:
       type: string
-      enum: [product_cover, school_logo]
+      enum: [product_cover, school_logo, event_cover]
       description: |
         Finalidade da imagem enviada pelo admin (`specs/029-imagens.md`). `product_cover` é a capa
         de curso, ebook e pacote, de `instructor`, `manager` e `admin`; `school_logo` é o logotipo
-        da escola, só do `admin`, enviado antes de `PUT /api/v1/settings/branding`.
+        da escola, só do `admin`, enviado antes de `PUT /api/v1/settings/branding`; `event_cover` é
+        a capa de evento, de `manager` e `admin`, usada no `coverImageId` do evento.
     ImageVariantInfo:
       type: object
       description: |
@@ -13305,5 +13603,303 @@ components:
           description: Novo responsável; `null` retira a atribuição.
         kind:
           $ref: "#/components/schemas/TicketKind"
+      additionalProperties: false
+      minProperties: 1
+    # --- comum: eventos e público (Fase 4, specs 018 e 025) ---
+    EventKind:
+      type: string
+      enum:
+        - live
+        - meeting
+        - workshop
+        - other
+      description: Tipo do evento (`specs/018-calendario-e-eventos.md`, "Regras").
+    EventStatus:
+      type: string
+      enum:
+        - upcoming
+        - live
+        - past
+        - canceled
+      description: |
+        Status do evento pela hora do servidor: `upcoming` antes do início, `live` do início ao
+        fim, `past` depois do fim; `canceled` é o único guardado, e prevalece sobre o relógio.
+    Audience:
+      type: string
+      enum:
+        - all
+        - active
+        - product
+      description: |
+        Público de evento e de novidade: `all` (qualquer cadastrado), `active` (quem tem direito
+        ativo a produto que não é `open`) ou `product` (quem tem direito ativo a um dos produtos
+        listados). A equipe sempre pertence ao público.
+    AudienceProductRef:
+      type: object
+      description: |
+        Produto do público `product`, com título e slug para a tela mostrar o caminho de acesso.
+      required:
+        - productType
+        - productId
+        - title
+        - slug
+      properties:
+        productType:
+          $ref: "#/components/schemas/ProductType"
+        productId:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+        slug:
+          type: string
+      additionalProperties: false
+    # --- só admin-api: eventos (Fase 4, spec 018) ---
+    AudienceProductInput:
+      type: object
+      description: |
+        Produto do público `product`, na escrita.
+      required:
+        - productType
+        - productId
+      properties:
+        productType:
+          $ref: "#/components/schemas/ProductType"
+        productId:
+          $ref: "#/components/schemas/Uuid"
+      additionalProperties: false
+    Event:
+      type: object
+      description: |
+        O evento como a equipe o vê, com o link de transmissão.
+      required:
+        - id
+        - title
+        - descriptionMd
+        - descriptionHtml
+        - kind
+        - startsAt
+        - endsAt
+        - status
+        - streamUrl
+        - audience
+        - products
+        - courseId
+        - recordingLessonId
+        - seriesId
+        - coverImageId
+        - canceledAt
+        - createdBy
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        descriptionMd:
+          type: string
+          description: Markdown como foi escrito.
+        descriptionHtml:
+          type: string
+          description: HTML saneado no servidor (ADR 0027).
+        kind:
+          $ref: "#/components/schemas/EventKind"
+        startsAt:
+          $ref: "#/components/schemas/DateTime"
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+        status:
+          $ref: "#/components/schemas/EventStatus"
+        streamUrl:
+          type:
+            - string
+            - "null"
+          description: Link de transmissão (URL `https`); nulo enquanto não foi informado.
+        audience:
+          $ref: "#/components/schemas/Audience"
+        products:
+          type: array
+          description: Produtos do público `product`; vazio nos demais públicos.
+          items:
+            $ref: "#/components/schemas/AudienceProductRef"
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso relacionado, se houver.
+        recordingLessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula que guarda a gravação, se houver.
+        seriesId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Agrupa os eventos criados pela mesma repetição semanal.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Capa do evento (imagem `event_cover`), se houver.
+        canceledAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Quando foi cancelado; nulo se não foi.
+        createdBy:
+          $ref: "#/components/schemas/Uuid"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+      additionalProperties: false
+    EventPage:
+      description: |
+        Página de eventos, com a hora do servidor usada nos `status` (RNF-02).
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+            - serverTime
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Event"
+            serverTime:
+              $ref: "#/components/schemas/DateTime"
+    EventList:
+      type: object
+      description: |
+        Eventos criados por `POST /api/v1/events`, em ordem de início: um, ou um por semana.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 26
+          items:
+            $ref: "#/components/schemas/Event"
+      additionalProperties: false
+    CreateEvent:
+      type: object
+      description: |
+        Dados do evento. Sem `audience`, o público é `all`.
+      required:
+        - title
+        - descriptionMd
+        - kind
+        - startsAt
+        - endsAt
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        descriptionMd:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Descrição em Markdown; o servidor grava também o HTML saneado.
+        kind:
+          $ref: "#/components/schemas/EventKind"
+        startsAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Início, com fuso; guardado em UTC.
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Fim; depois do início e no máximo 12 horas depois.
+        streamUrl:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+          description: URL `https` da transmissão; nulo (ou vazio) enquanto não existe.
+        audience:
+          $ref: "#/components/schemas/Audience"
+        products:
+          type: array
+          maxItems: 50
+          description: Produtos do público; só é lido com `audience` `product`.
+          items:
+            $ref: "#/components/schemas/AudienceProductInput"
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso relacionado; obrigatório para o `instructor`.
+        recordingLessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula que guarda a gravação.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Imagem de finalidade `event_cover`, enviada antes por `POST /api/v1/images`.
+        repeatWeeks:
+          type: integer
+          minimum: 1
+          maximum: 26
+          default: 1
+          description: Total de eventos criados, um por semana; 1 não repete.
+      additionalProperties: false
+    UpdateEvent:
+      type: object
+      description: |
+        Campos a alterar; ao menos um.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        descriptionMd:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Descrição em Markdown; o servidor grava também o HTML saneado.
+        kind:
+          $ref: "#/components/schemas/EventKind"
+        startsAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Início, com fuso; guardado em UTC.
+        endsAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Fim; depois do início e no máximo 12 horas depois.
+        streamUrl:
+          type:
+            - string
+            - "null"
+          maxLength: 2000
+          description: URL `https` da transmissão; nulo (ou vazio) enquanto não existe.
+        audience:
+          $ref: "#/components/schemas/Audience"
+        products:
+          type: array
+          maxItems: 50
+          description: Produtos do público; só é lido com `audience` `product`.
+          items:
+            $ref: "#/components/schemas/AudienceProductInput"
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso relacionado; obrigatório para o `instructor`.
+        recordingLessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula que guarda a gravação.
+        coverImageId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Imagem de finalidade `event_cover`, enviada antes por `POST /api/v1/images`.
       additionalProperties: false
       minProperties: 1
