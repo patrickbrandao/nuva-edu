@@ -24,6 +24,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { MCP_KEYS_PATH } from '../features/mcp-keys/paths';
 
 /*
  * Menu lateral do admin, na ordem do mapa de telas da spec 006. Os rótulos vêm das traduções:
@@ -149,7 +150,7 @@ export const MENU: readonly MenuGroup[] = [
   {
     id: 'system',
     items: [
-      { id: 'mcpKeys', path: '/chaves-mcp', icon: KeyRound, permission: 'mcp_key.own' },
+      { id: 'mcpKeys', path: MCP_KEYS_PATH, icon: KeyRound, permission: 'mcp_key.own' },
       { id: 'audit', path: '/auditoria', icon: ScrollText, permission: 'audit.view' },
       { id: 'operations', path: '/operacao', icon: Activity, permission: 'ops.manage' },
       { id: 'settings', path: '/configuracoes', icon: Settings, permission: 'settings.manage' },

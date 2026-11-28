@@ -3018,5 +3018,71 @@
       "coverType": "Use uma imagem JPEG, PNG ou WebP.",
       "scheduleFuture": "Escolha um horário no futuro."
     }
+  },
+  "mcpKeys": {
+    "subtitle": "Chaves para agentes de IA operarem a escola pelo servidor MCP, com as suas permissões.",
+    "region": "Suas chaves MCP",
+    "loading": "Carregando as chaves…",
+    "errorTitle": "Não foi possível carregar as chaves",
+    "empty": "Nenhuma chave emitida",
+    "emptyText": "Emita uma chave para ligar um agente de IA ao servidor MCP da escola.",
+    "create": "Emitir chave",
+    "columns": {
+      "name": "Nome",
+      "status": "Estado",
+      "createdAt": "Criada em",
+      "expiresAt": "Expira em",
+      "lastUsed": "Último uso",
+      "revoked": "Revogada",
+      "actions": "Ações"
+    },
+    "status": {
+      "active": "Ativa",
+      "expired": "Expirada",
+      "revoked": "Revogada"
+    },
+    "prefix": "Começa com {{prefix}}",
+    "noExpiry": "Sem validade",
+    "neverUsed": "Nunca usada",
+    "lastUsedFrom": "{{date}}, do IP {{ip}}",
+    "revokedBy": "{{date}}, por {{name}}",
+    "notRevoked": "—",
+    "form": {
+      "title": "Emitir chave MCP",
+      "text": "A chave age com as suas permissões. O valor aparece uma única vez, logo depois de emitir.",
+      "name": "Nome",
+      "nameHint": "Para reconhecer a chave na lista, por exemplo o agente que vai usá-la. Até {{max}} caracteres.",
+      "nameRequired": "Informe um nome de 1 a {{max}} caracteres.",
+      "expiresAt": "Validade (opcional)",
+      "expiresAtHint": "Em branco, a chave vale até ser revogada.",
+      "expiresAtPast": "A validade precisa ser uma data e hora no futuro.",
+      "submit": "Emitir chave",
+      "submitting": "Emitindo…"
+    },
+    "created": {
+      "title": "Chave emitida",
+      "text": "Chave “{{name}}”.",
+      "warning": "Copie o valor agora. Ele não será mostrado de novo: ao fechar esta janela, só resta emitir outra chave.",
+      "value": "Valor da chave",
+      "copy": "Copiar chave",
+      "copied": "Chave copiada.",
+      "copyFailed": "Não foi possível copiar. Selecione o valor e copie manualmente.",
+      "endpoint": "Endereço do servidor MCP",
+      "header": "Cabeçalho de autenticação",
+      "close": "Já copiei, fechar"
+    },
+    "revoke": "Revogar",
+    "revokeLabel": "Revogar a chave {{name}}",
+    "revokeTitle": "Revogar a chave?",
+    "revokeMessage": "Quem usa esta chave perde o acesso na hora. A chave continua na lista como histórico e não pode ser reativada.",
+    "revoked": "Chave “{{name}}” revogada.",
+    "errors": {
+      "forbidden": "Você não tem permissão para gerir chaves MCP.",
+      "limit": "Você atingiu o limite de chaves ativas. Revogue uma chave que não usa mais para emitir outra.",
+      "name": "O nome precisa ter de 1 a {{max}} caracteres.",
+      "expiresAt": "A validade precisa ser uma data e hora no futuro.",
+      "alreadyRevoked": "Esta chave já estava revogada.",
+      "gone": "Esta chave não existe mais."
+    }
   }
 }

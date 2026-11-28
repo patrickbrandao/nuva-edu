@@ -8,6 +8,7 @@ import { BUNDLES_PATH, EBOOKS_PATH } from './api/products';
 import { TERMS_PATH } from './api/terms';
 import { ANNOUNCEMENTS_PATH, NEW_ANNOUNCEMENT_PATH } from './features/announcements/paths';
 import { EVENTS_PATH, NEW_EVENT_PATH } from './features/events/paths';
+import { MCP_KEYS_PATH } from './features/mcp-keys/paths';
 import { NotificationPreferencesPage } from './features/notifications/NotificationPreferencesPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { NOTIFICATION_PREFS_PATH, NOTIFICATIONS_PATH } from './features/notifications/paths';
@@ -147,6 +148,9 @@ const SettingsPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('./pages/terms/TermsPage').then((module) => ({ default: module.TermsPage })),
 );
+const McpKeysPage = lazy(() =>
+  import('./features/mcp-keys/McpKeysPage').then((module) => ({ default: module.McpKeysPage })),
+);
 
 function PageFallback() {
   const { t } = useTranslation();
@@ -227,6 +231,7 @@ const PAGES: Partial<Record<MenuItemId, RouteObject[]>> = {
     { path: BUNDLES_PATH, element: onDemand(<ProductsPage kind="bundle" />) },
     { path: `${BUNDLES_PATH}/:id`, element: onDemand(<ProductEditorPage kind="bundle" />) },
   ],
+  mcpKeys: [{ path: MCP_KEYS_PATH, element: onDemand(<McpKeysPage />) }],
   audit: [
     { path: AUDIT_PATH, element: <AuditPage /> },
     { path: `${AUDIT_PATH}/:id`, element: <AuditEntryPage /> },
