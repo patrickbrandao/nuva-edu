@@ -39,6 +39,7 @@ import { loadClassroomContract } from './contract.ts';
 import { readServiceVersion } from './meta.ts';
 import { CLASSROOM_RATE_LIMITS } from './rate-limits.ts';
 import { registerAccountRoutes } from './routes/account.ts';
+import { registerAnnouncementRoutes } from './routes/announcements.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerCatalogRoutes } from './routes/catalog.ts';
 import { registerCertificateRoutes } from './routes/certificates.ts';
@@ -336,6 +337,7 @@ export function buildClassroomApp(options: ClassroomAppOptions): FastifyInstance
   registerReportRoutes(app, routes);
   registerTicketRoutes(app, routes);
   registerEventRoutes(app, routes);
+  registerAnnouncementRoutes(app, routes);
   registerNotesRoutes(app, routes);
   registerNotificationRoutes(app, routes);
   registerCertificateRoutes(app, routes);
