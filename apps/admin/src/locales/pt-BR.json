@@ -2578,5 +2578,141 @@
       "hours": "{{value}} h",
       "days": "{{value}} d"
     }
+  },
+  "tickets": {
+    "subtitle": "Atendimento aos alunos, da resposta mais antiga para a mais nova.",
+    "region": "Chamados",
+    "loading": "Carregando os chamados…",
+    "errorTitle": "Não foi possível carregar os chamados",
+    "empty": "Nenhum chamado por aqui",
+    "emptyText": "Quando um aluno abrir um chamado ao seu alcance, ele aparece nesta fila.",
+    "emptyFiltered": "Nenhum chamado neste filtro",
+    "emptyFilteredText": "Mude os filtros para ver outros chamados.",
+    "loadMoreError": "Não foi possível carregar mais chamados.",
+    "number": "#{{number}}",
+    "waiting": "Aluno respondeu {{time}}",
+    "reports_one": "{{count}} aluno relatou",
+    "reports_other": "{{count}} alunos relataram",
+    "assignedTo": "Responsável: {{name}}",
+    "removedUser": "Conta removida",
+    "filters": {
+      "status": "Estado",
+      "allStatuses": "Todos os estados",
+      "kind": "Tipo",
+      "allKinds": "Todos os tipos",
+      "assignee": "Responsável",
+      "anyAssignee": "Qualquer responsável",
+      "unassigned": "Sem responsável",
+      "me": "Atribuídos a mim",
+      "course": "Curso",
+      "allCourses": "Todos os cursos",
+      "clear": "Limpar filtros"
+    },
+    "status": {
+      "open": "Aguardando a equipe",
+      "pending": "Aguardando o aluno",
+      "resolved": "Resolvido",
+      "closed": "Encerrado"
+    },
+    "kind": {
+      "question": "Dúvida",
+      "access": "Acesso",
+      "payment": "Pagamento",
+      "refund": "Reembolso",
+      "broken_link": "Link quebrado",
+      "bug": "Erro na plataforma",
+      "suggestion": "Sugestão",
+      "privacy": "Dados pessoais"
+    },
+    "detail": {
+      "back": "Chamados",
+      "loading": "Carregando o chamado…",
+      "errorTitle": "Não foi possível carregar o chamado",
+      "notFound": "Chamado não encontrado",
+      "notFoundText": "Ele não existe ou está fora do seu alcance.",
+      "openedBy": "Aberto por",
+      "openedAt": "Aberto em",
+      "course": "Curso",
+      "order": "Pedido",
+      "openOrder": "Abrir o pedido",
+      "lastUserReply": "Última resposta do aluno",
+      "followers": "Alunos que relataram o mesmo link"
+    },
+    "conversation": {
+      "region": "Conversa do chamado",
+      "internal": "Nota interna",
+      "staff": "Equipe · {{name}}"
+    },
+    "reply": {
+      "region": "Responder ao chamado",
+      "label": "Mensagem",
+      "submit": "Enviar resposta",
+      "submitInternal": "Gravar nota interna",
+      "sending": "Enviando…",
+      "internal": "Nota interna",
+      "internalHint": "A nota interna fica só com a equipe: o aluno não vê e não é avisado.",
+      "closedHint": "Chamado encerrado: não aceita respostas, só notas internas.",
+      "showPreview": "Prévia",
+      "hidePreview": "Escrever",
+      "previewRegion": "Prévia da mensagem",
+      "emptyPreview": "Nada para mostrar ainda.",
+      "counter": "{{used}} de {{max}} caracteres",
+      "empty": "Escreva a mensagem antes de enviar.",
+      "missingAlt": "Imagem sem descrição",
+      "sent": "Resposta enviada.",
+      "noted": "Nota interna gravada."
+    },
+    "manage": {
+      "title": "Atendimento",
+      "status": "Estado",
+      "kind": "Tipo",
+      "assignee": "Responsável",
+      "unassigned": "Sem responsável",
+      "me": "{{name}} (você)",
+      "save": "Salvar alterações",
+      "saved": "Chamado atualizado.",
+      "adminOnly": "Resolver, encerrar ou reclassificar chamados de reembolso e de dados pessoais é só do administrador.",
+      "instructorScope": "Como instrutor, você só reclassifica entre tipos de conteúdo e só atribui o chamado a você.",
+      "closed": "Chamado encerrado: estado, tipo e responsável não mudam mais."
+    },
+    "context": {
+      "title": "Contexto do aluno",
+      "account": "Conta",
+      "email": "E-mail",
+      "role": "Papel",
+      "verified": "E-mail confirmado",
+      "yes": "Sim",
+      "no": "Não",
+      "suspension": "Suspensão",
+      "suspensionKind": {
+        "none": "Sem suspensão",
+        "posting": "Publicações restritas",
+        "full": "Suspensão total"
+      },
+      "createdAt": "Conta criada em",
+      "lastLogin": "Último acesso",
+      "never": "Nunca",
+      "openProfile": "Abrir a ficha do aluno",
+      "products": "Produtos com acesso",
+      "noProducts": "Nenhum produto com acesso ativo.",
+      "expires": "até {{date}}",
+      "productType": {
+        "course": "Curso",
+        "ebook": "Ebook",
+        "bundle": "Pacote"
+      },
+      "orders": "Pedidos recentes",
+      "noOrders": "Nenhum pedido.",
+      "orderNumber": "Pedido #{{number}}"
+    },
+    "errors": {
+      "forbidden": "Seu papel não permite esta mudança neste chamado.",
+      "closed": "O chamado está encerrado e não aceita esta mudança.",
+      "transition": "Esta mudança de estado não é permitida a partir do estado atual.",
+      "assignee": "Este responsável não pode atender o chamado.",
+      "markdown": "A mensagem tem conteúdo que não é aceito. Revise o texto.",
+      "tooLong": "A mensagem passou do limite de caracteres.",
+      "gone": "O chamado não está mais ao seu alcance."
+    }
   }
 }

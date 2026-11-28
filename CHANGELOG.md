@@ -7,6 +7,7 @@ Detalhe das decisões em `specs/decisions/`.
 
 ### Adicionado
 - classroom: chamados de suporte em `/suporte` (lista com filtro por estado, abertura com tipo e vínculo a pedido, curso, aula ou ebook, conversa com resposta e "marcar como resolvido") e botão "Reportar problema" na aula e em "Meus ebooks", que abre o chamado `broken_link` ou soma o relato ao existente; `409 ticket_closed`, `429` com espera e `403` de quem só acompanha têm mensagem própria (task 606).
+- web-admin: chamados de suporte no admin (`/chamados` e `/chamados/:id`): fila com filtros por estado, tipo, responsável e curso e tempo desde a resposta do aluno; conversa com nota interna, contexto do aluno, estado, tipo e responsável com os limites de cada papel; vendas, assinaturas, planos, operação, certificados, equipe e configurações passam a carregar sob demanda (JavaScript inicial de 270 para 250 KB gzip) (task 607).
 - núcleo: o site admin passa a aceitar o envio de `content_image` (capa de novidade, variante 1600 de proporção original) por instrutor, gerente e admin; o classroom segue recusando (task 772).
 - núcleo: imagens aceitam a capa de evento (`event_cover`, 480 e 1280 em 16:9, envio pelo admin por gerente e admin) e o expurgo passa a preservar as capas referenciadas por eventos e novidades (task 770).
 - núcleo: novidades (rascunho, agendamento, publicação e arquivamento, públicos, até três fixadas, contador de não lidas por `announcements_seen_at`, aviso opcional, SSE `announcement.published` e tarefa `announcement.publish`) (task 616).

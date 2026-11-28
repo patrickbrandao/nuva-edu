@@ -6,34 +6,22 @@ import { CERTIFICATES_PATH } from './api/certificates';
 import { COURSES_PATH } from './api/courses';
 import { BUNDLES_PATH, EBOOKS_PATH } from './api/products';
 import { TERMS_PATH } from './api/terms';
-import { OperationsPage } from './features/email-operations/OperationsPage';
 import { NotificationPreferencesPage } from './features/notifications/NotificationPreferencesPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { NOTIFICATION_PREFS_PATH, NOTIFICATIONS_PATH } from './features/notifications/paths';
 import { OPERATIONS_PATH } from './features/payments/queries';
-import { PlanEditorPage } from './features/plans/PlanEditorPage';
-import { PlansPage } from './features/plans/PlansPage';
 import { NEW_PLAN_PATH, PLANS_PATH } from './features/plans/queries';
-import { CouponsPage } from './features/sales/CouponsPage';
-import { ExportPage } from './features/sales/ExportPage';
-import { OrderDetailPage } from './features/sales/OrderDetailPage';
-import { OrdersPage } from './features/sales/OrdersPage';
 import { COUPONS_PATH, EXPORT_PATH } from './features/sales/queries';
 import { SUBSCRIPTIONS_PATH } from './features/subscriptions/queries';
-import { SubscriptionDetailPage } from './features/subscriptions/SubscriptionDetailPage';
-import { SubscriptionsPage } from './features/subscriptions/SubscriptionsPage';
+import { TICKETS_PATH } from './features/tickets/queries';
 import { AuditEntryPage } from './pages/audit/AuditEntryPage';
 import { AUDIT_PATH, AuditPage } from './pages/audit/AuditPage';
-import { CertificatesPage } from './pages/certificates/CertificatesPage';
 import { CoursesPage } from './pages/courses/CoursesPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { TermsPage } from './pages/terms/TermsPage';
 import { UnderConstructionPage } from './pages/UnderConstructionPage';
 import { StudentsPage } from './pages/users/StudentsPage';
-import { TeamPage } from './pages/users/TeamPage';
 import { STUDENTS_PATH } from './pages/users/UserBits';
 import { UserDetailPage } from './pages/users/UserDetailPage';
 import { RequirePermission } from './session/RequirePermission';
@@ -75,6 +63,70 @@ const ModerationDetailPage = lazy(() =>
     default: module.ModerationDetailPage,
   })),
 );
+const TicketsPage = lazy(() =>
+  import('./features/tickets/TicketsPage').then((module) => ({ default: module.TicketsPage })),
+);
+const TicketDetailPage = lazy(() =>
+  import('./features/tickets/TicketDetailPage').then((module) => ({
+    default: module.TicketDetailPage,
+  })),
+);
+
+/*
+ * Vendas, assinaturas, planos, operação, certificados, equipe e configurações também saem do JavaScript inicial (RNF-03): são telas de
+ * `manager`/`admin` que nem todo acesso abre, e juntas pesavam mais que o resto do painel.
+ */
+const OrdersPage = lazy(() =>
+  import('./features/sales/OrdersPage').then((module) => ({ default: module.OrdersPage })),
+);
+const OrderDetailPage = lazy(() =>
+  import('./features/sales/OrderDetailPage').then((module) => ({
+    default: module.OrderDetailPage,
+  })),
+);
+const ExportPage = lazy(() =>
+  import('./features/sales/ExportPage').then((module) => ({ default: module.ExportPage })),
+);
+const CouponsPage = lazy(() =>
+  import('./features/sales/CouponsPage').then((module) => ({ default: module.CouponsPage })),
+);
+const SubscriptionsPage = lazy(() =>
+  import('./features/subscriptions/SubscriptionsPage').then((module) => ({
+    default: module.SubscriptionsPage,
+  })),
+);
+const SubscriptionDetailPage = lazy(() =>
+  import('./features/subscriptions/SubscriptionDetailPage').then((module) => ({
+    default: module.SubscriptionDetailPage,
+  })),
+);
+const PlansPage = lazy(() =>
+  import('./features/plans/PlansPage').then((module) => ({ default: module.PlansPage })),
+);
+const PlanEditorPage = lazy(() =>
+  import('./features/plans/PlanEditorPage').then((module) => ({
+    default: module.PlanEditorPage,
+  })),
+);
+const OperationsPage = lazy(() =>
+  import('./features/email-operations/OperationsPage').then((module) => ({
+    default: module.OperationsPage,
+  })),
+);
+const CertificatesPage = lazy(() =>
+  import('./pages/certificates/CertificatesPage').then((module) => ({
+    default: module.CertificatesPage,
+  })),
+);
+const TeamPage = lazy(() =>
+  import('./pages/users/TeamPage').then((module) => ({ default: module.TeamPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
+);
+const TermsPage = lazy(() =>
+  import('./pages/terms/TermsPage').then((module) => ({ default: module.TermsPage })),
+);
 
 function PageFallback() {
   const { t } = useTranslation();
@@ -107,28 +159,32 @@ const PAGES: Partial<Record<MenuItemId, RouteObject[]>> = {
     { path: '/denuncias', element: onDemand(<ModerationPage />) },
     { path: '/denuncias/:targetType/:targetId', element: onDemand(<ModerationDetailPage />) },
   ],
-  orders: [
-    { path: '/pedidos', element: <OrdersPage /> },
-    { path: '/pedidos/:id', element: <OrderDetailPage /> },
+  tickets: [
+    { path: TICKETS_PATH, element: onDemand(<TicketsPage />) },
+    { path: `${TICKETS_PATH}/:id`, element: onDemand(<TicketDetailPage />) },
   ],
-  exportSales: [{ path: EXPORT_PATH, element: <ExportPage /> }],
+  orders: [
+    { path: '/pedidos', element: onDemand(<OrdersPage />) },
+    { path: '/pedidos/:id', element: onDemand(<OrderDetailPage />) },
+  ],
+  exportSales: [{ path: EXPORT_PATH, element: onDemand(<ExportPage />) }],
   subscriptions: [
-    { path: SUBSCRIPTIONS_PATH, element: <SubscriptionsPage /> },
-    { path: `${SUBSCRIPTIONS_PATH}/:id`, element: <SubscriptionDetailPage /> },
+    { path: SUBSCRIPTIONS_PATH, element: onDemand(<SubscriptionsPage />) },
+    { path: `${SUBSCRIPTIONS_PATH}/:id`, element: onDemand(<SubscriptionDetailPage />) },
   ],
   plans: [
-    { path: PLANS_PATH, element: <PlansPage /> },
-    { path: NEW_PLAN_PATH, element: <PlanEditorPage /> },
-    { path: `${PLANS_PATH}/:id`, element: <PlanEditorPage /> },
+    { path: PLANS_PATH, element: onDemand(<PlansPage />) },
+    { path: NEW_PLAN_PATH, element: onDemand(<PlanEditorPage />) },
+    { path: `${PLANS_PATH}/:id`, element: onDemand(<PlanEditorPage />) },
   ],
-  coupons: [{ path: COUPONS_PATH, element: <CouponsPage /> }],
-  operations: [{ path: OPERATIONS_PATH, element: <OperationsPage /> }],
+  coupons: [{ path: COUPONS_PATH, element: onDemand(<CouponsPage />) }],
+  operations: [{ path: OPERATIONS_PATH, element: onDemand(<OperationsPage />) }],
   students: [
     { path: STUDENTS_PATH, element: <StudentsPage /> },
     { path: `${STUDENTS_PATH}/:id`, element: <UserDetailPage /> },
   ],
-  team: [{ path: '/equipe', element: <TeamPage /> }],
-  certificates: [{ path: CERTIFICATES_PATH, element: <CertificatesPage /> }],
+  team: [{ path: '/equipe', element: onDemand(<TeamPage />) }],
+  certificates: [{ path: CERTIFICATES_PATH, element: onDemand(<CertificatesPage />) }],
   courses: [
     { path: COURSES_PATH, element: <CoursesPage /> },
     { path: `${COURSES_PATH}/:id`, element: onDemand(<CourseEditorPage />) },
@@ -146,8 +202,8 @@ const PAGES: Partial<Record<MenuItemId, RouteObject[]>> = {
     { path: `${AUDIT_PATH}/:id`, element: <AuditEntryPage /> },
   ],
   settings: [
-    { path: '/configuracoes', element: <SettingsPage /> },
-    { path: TERMS_PATH, element: <TermsPage /> },
+    { path: '/configuracoes', element: onDemand(<SettingsPage />) },
+    { path: TERMS_PATH, element: onDemand(<TermsPage />) },
   ],
 };
 
