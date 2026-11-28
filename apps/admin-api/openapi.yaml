@@ -7249,7 +7249,6 @@ paths:
         - tickets
       summary: Listar chamados
       x-permission: ticket.handle
-      x-nuva-pending: true
       description: |
         Chamados ao alcance de quem atende, ordenados pela resposta mais antiga do aluno
         (`lastUserMessageAt`, de onde a tela tira o tempo de espera). `manager` e `admin` alcançam
@@ -7310,7 +7309,6 @@ paths:
         - tickets
       summary: Ler chamado
       x-permission: ticket.handle
-      x-nuva-pending: true
       description: |
         O chamado com a conversa inteira (inclusive as notas internas e os relatos somados), quem
         acompanha e o contexto do aluno: produtos com direito ativo e, só para `manager` e
@@ -7349,7 +7347,6 @@ paths:
         - tickets
       summary: Mudar estado, responsável ou tipo
       x-permission: ticket.handle
-      x-nuva-pending: true
       description: |
         Altera o estado, o responsável e o tipo; cada mudança gera o próprio registro de auditoria
         (`ticket.set_status`, `ticket.assign`, `ticket.set_kind`). Valor igual ao atual não muda
@@ -7416,7 +7413,6 @@ paths:
         - tickets
       summary: Responder ou anotar no chamado
       x-permission: ticket.handle
-      x-nuva-pending: true
       description: |
         Resposta da equipe ou, com `internal: true`, nota interna. A resposta muda `open` para
         `pending` e avisa o aluno na plataforma e por e-mail. A nota interna não muda o estado,

@@ -4489,7 +4489,6 @@ paths:
         - tickets
       summary: Meus chamados
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         Chamados que o usuário abriu (`relation: owner`) ou acompanha por ter somado um relato de
         link quebrado (`relation: follower`), do mais recente para o mais antigo. Nunca traz
@@ -4532,7 +4531,6 @@ paths:
         - tickets
       summary: Abrir chamado
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         Abre um chamado com tipo, assunto e descrição (a primeira mensagem, em Markdown saneado),
         com vínculo opcional a um pedido próprio, curso, aula ou ebook. A aula define o curso.
@@ -4588,7 +4586,6 @@ paths:
         - tickets
       summary: Ler chamado
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         O chamado e a conversa visível ao usuário. Nota interna da equipe nunca aparece. Quem
         abriu vê a conversa com a equipe, sem os relatos de quem acompanha; quem acompanha
@@ -4629,7 +4626,6 @@ paths:
         - tickets
       summary: Responder no próprio chamado
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         Resposta de quem abriu o chamado. Reabre `pending` e `resolved` (este, só dentro do prazo
         do fechamento automático) para `open` e avisa o responsável ou a equipe.
@@ -4690,7 +4686,6 @@ paths:
         - tickets
       summary: Marcar o próprio chamado como resolvido
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         Quem abriu marca o chamado como `resolved`, de qualquer tipo. Já resolvido: devolve o
         chamado sem mudança. `closed`: `409` `ticket_closed`. Quem só acompanha: `403`
@@ -4735,7 +4730,6 @@ paths:
         - tickets
       summary: Reportar problema na aula
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         Botão "Reportar problema" do player: abre um chamado `broken_link` já preenchido pelo
         servidor com o curso, a aula e o link do vídeo (o cliente só manda uma observação
@@ -4809,7 +4803,6 @@ paths:
         - tickets
       summary: Reportar problema no ebook
       x-permission: ticket.open
-      x-nuva-pending: true
       description: |
         Botão "Reportar problema" da página do ebook: abre um chamado `broken_link` já preenchido
         pelo servidor com o ebook e o link do arquivo (o cliente só manda uma observação
