@@ -25,6 +25,7 @@ import {
 } from '@nuva-edu/core';
 import { loadAdminContract } from './contract.ts';
 import { readServiceVersion } from './meta.ts';
+import { registerAnnouncementRoutes } from './routes/announcements.ts';
 import { registerAuditRoutes } from './routes/audit.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerBrandingRoutes } from './routes/branding.ts';
@@ -294,6 +295,8 @@ export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
   registerTicketRoutes(app, { db });
   // Calendário e eventos (spec 018): gestão, repetição semanal e cancelamento.
   registerEventRoutes(app, { db });
+  // Novidades (spec 025): rascunho, publicação imediata ou agendada, fixação e arquivo.
+  registerAnnouncementRoutes(app, { db });
   registerBrandingRoutes(app, { db, settings });
   return app;
 }
