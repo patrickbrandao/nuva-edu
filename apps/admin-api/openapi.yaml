@@ -92,6 +92,8 @@ tags:
     description: Fórum e comentários de aula (spec 017).
   - name: moderation
     description: Denúncias e moderação do fórum (spec 026).
+  - name: tickets
+    description: Chamados de suporte (`specs/023-chamados-de-suporte.md`).
 
 security:
   - sessionCookie: []
@@ -7239,6 +7241,235 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  # --- Fase 4: chamados de suporte (spec 023) ---
+  /api/v1/tickets:
+    get:
+      operationId: listTickets
+      tags:
+        - tickets
+      summary: Listar chamados
+      x-permission: ticket.handle
+      x-nuva-pending: true
+      description: |
+        Chamados ao alcance de quem atende, ordenados pela resposta mais antiga do aluno
+        (`lastUserMessageAt`, de onde a tela tira o tempo de espera). `manager` e `admin` alcançam
+        todos os chamados; o `instructor`, só os de conteúdo (`question`, `broken_link`, `bug`,
+        `suggestion`) ligados aos próprios cursos. Filtros por estado, tipo, responsável e curso.
+      parameters:
+        - in: query
+          name: status
+          description: Só os chamados neste estado.
+          schema:
+            $ref: "#/components/schemas/TicketStatus"
+        - in: query
+          name: kind
+          description: Só os chamados deste tipo.
+          schema:
+            $ref: "#/components/schemas/TicketKind"
+        - in: query
+          name: assigneeId
+          description: Id do responsável, ou `none` para os chamados sem responsável.
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/Uuid"
+              - type: string
+                const: none
+        - in: query
+          name: courseId
+          description: Só os chamados ligados a este curso (direto ou pela aula).
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Página de chamados.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/tickets/{id}:
+    get:
+      operationId: getTicket
+      tags:
+        - tickets
+      summary: Ler chamado
+      x-permission: ticket.handle
+      x-nuva-pending: true
+      description: |
+        O chamado com a conversa inteira (inclusive as notas internas e os relatos somados), quem
+        acompanha e o contexto do aluno: produtos com direito ativo e, só para `manager` e
+        `admin`, dados da conta e pedidos recentes. Nunca traz a senha. `manager` e `admin`
+        alcançam todos os chamados; o `instructor`, só os de conteúdo (`question`, `broken_link`,
+        `bug`, `suggestion`) ligados aos próprios cursos. Fora do alcance: `404`.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O chamado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    patch:
+      operationId: updateTicket
+      tags:
+        - tickets
+      summary: Mudar estado, responsável ou tipo
+      x-permission: ticket.handle
+      x-nuva-pending: true
+      description: |
+        Altera o estado, o responsável e o tipo; cada mudança gera o próprio registro de auditoria
+        (`ticket.set_status`, `ticket.assign`, `ticket.set_kind`). Valor igual ao atual não muda
+        nada. A mudança de estado avisa o aluno; o novo responsável é avisado da atribuição.
+
+        Transições: `open` → `pending`, `resolved`, `closed`; `pending` → `open`, `resolved`,
+        `closed`; `resolved` → `open`, `closed`. Outra: `422` `ticket_transition_invalid`. Chamado
+        `closed` não muda: `409` `ticket_closed`.
+
+        Resolver, fechar ou reclassificar chamado `refund` ou `privacy` (de ou para esses tipos) é
+        só do `admin`: `403` `permission_denied`, com a recusa auditada. O `instructor` só
+        reclassifica entre tipos de conteúdo e só atribui o chamado a si mesmo ou retira a própria
+        atribuição (`403`). Responsável que não é da equipe, está suspenso ou é instrutor sem
+        alcance sobre o chamado: `422` `ticket_assignee_invalid`. `manager` e `admin` alcançam
+        todos os chamados; o `instructor`, só os de conteúdo (`question`, `broken_link`, `bug`,
+        `suggestion`) ligados aos próprios cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTicket"
+      responses:
+        "200":
+          description: O chamado, já alterado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/tickets/{id}/messages:
+    post:
+      operationId: replyToTicket
+      tags:
+        - tickets
+      summary: Responder ou anotar no chamado
+      x-permission: ticket.handle
+      x-nuva-pending: true
+      description: |
+        Resposta da equipe ou, com `internal: true`, nota interna. A resposta muda `open` para
+        `pending` e avisa o aluno na plataforma e por e-mail. A nota interna não muda o estado,
+        não avisa ninguém e nunca sai pela `classroom-api`.
+
+        Resposta em chamado `closed`: `409` `ticket_closed` (a nota interna ainda é aceita). Mais
+        de 30 mensagens por hora do mesmo autor no chamado: `429` com `Retry-After`. Texto: `422`
+        `markdown_invalid` ou `markdown_too_long`. `manager` e `admin` alcançam todos os chamados;
+        o `instructor`, só os de conteúdo (`question`, `broken_link`, `bug`, `suggestion`) ligados
+        aos próprios cursos. Fora do alcance: `404`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTicketMessage"
+      responses:
+        "201":
+          description: Mensagem gravada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -12619,3 +12850,464 @@ components:
           minLength: 1
           maxLength: 500
       additionalProperties: false
+    # --- comum: chamados de suporte (Fase 4, spec 023) ---
+    TicketKind:
+      type: string
+      enum:
+        - question
+        - access
+        - payment
+        - refund
+        - broken_link
+        - bug
+        - suggestion
+        - privacy
+      description: Tipo do chamado (`specs/023-chamados-de-suporte.md`, "Tipos").
+    TicketStatus:
+      type: string
+      enum:
+        - open
+        - pending
+        - resolved
+        - closed
+      description: |
+        Estado do chamado (`specs/023-chamados-de-suporte.md`, "Estados"): `open` aguarda a
+        equipe, `pending` aguarda o aluno, `resolved` volta a `open` se o aluno responder no prazo
+        e `closed` não aceita mais respostas.
+    TicketAuthor:
+      type: object
+      description: Quem escreveu a mensagem; `id` nulo e nome genérico se a conta foi removida.
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+        displayName:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    # --- só admin-api: chamados de suporte (Fase 4, spec 023) ---
+    TicketUserRef:
+      type: object
+      description: |
+        Quem abriu o chamado; `id` nulo e nome genérico se a conta foi removida.
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+        displayName:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    TicketStaffRef:
+      type: object
+      description: |
+        Um integrante da equipe ou um aluno que acompanha o chamado.
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        displayName:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    TicketCourseRef:
+      type: object
+      description: |
+        Curso citado pelo chamado.
+      required:
+        - id
+        - title
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+      additionalProperties: false
+    TicketMessage:
+      type: object
+      description: |
+        Mensagem do chamado, como a equipe a vê.
+      required:
+        - id
+        - author
+        - fromStaff
+        - bodyMd
+        - bodyHtml
+        - internal
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        author:
+          $ref: "#/components/schemas/TicketAuthor"
+        fromStaff:
+          type: boolean
+          description: Escrita por quem atende, e não por quem abriu o chamado ou somou um relato.
+        bodyMd:
+          type: string
+          description: Markdown como foi escrito.
+        bodyHtml:
+          type: string
+          description: HTML saneado no servidor (ADR 0027).
+        internal:
+          type: boolean
+          description: "Nota interna da equipe: invisível ao aluno e nunca devolvida pela `classroom-api`."
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+      additionalProperties: false
+    Ticket:
+      type: object
+      description: |
+        Um chamado na lista de atendimento.
+      required:
+        - id
+        - number
+        - kind
+        - subject
+        - status
+        - orderId
+        - courseId
+        - lessonId
+        - ebookId
+        - reportsCount
+        - lastUserMessageAt
+        - resolvedAt
+        - closedAt
+        - createdAt
+        - updatedAt
+        - user
+        - assignee
+        - course
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        number:
+          type: integer
+          minimum: 1
+          description: Número legível e sequencial do chamado.
+        kind:
+          $ref: "#/components/schemas/TicketKind"
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 150
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        orderId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Pedido ligado ao chamado, se houver.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso ligado ao chamado; preenchido também a partir da aula.
+        lessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula ligada ao chamado, se houver.
+        ebookId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Ebook ligado ao chamado, se houver.
+        reportsCount:
+          type: integer
+          minimum: 1
+          description: Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados.
+        lastUserMessageAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Última mensagem de quem abriu o chamado.
+        resolvedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Quando passou a `resolved`; nulo se foi reaberto.
+        closedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+        user:
+          $ref: "#/components/schemas/TicketUserRef"
+          description: Quem abriu o chamado.
+        assignee:
+          oneOf:
+            - $ref: "#/components/schemas/TicketStaffRef"
+            - type: "null"
+          description: Responsável; nulo sem atribuição.
+        course:
+          oneOf:
+            - $ref: "#/components/schemas/TicketCourseRef"
+            - type: "null"
+          description: Curso ligado ao chamado, se houver.
+      additionalProperties: false
+    TicketPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Ticket"
+    TicketUserAccount:
+      type: object
+      description: |
+        Dados da conta de quem abriu o chamado. Nunca traz a senha.
+      required:
+        - email
+        - role
+        - emailVerified
+        - suspendedKind
+        - createdAt
+        - lastLoginAt
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/UserRole"
+        emailVerified:
+          type: boolean
+        suspendedKind:
+          oneOf:
+            - $ref: "#/components/schemas/SuspensionKind"
+            - type: "null"
+          description: Suspensão vigente; nulo sem suspensão.
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        lastLoginAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+      additionalProperties: false
+    TicketUserProduct:
+      type: object
+      description: |
+        Produto a que o aluno tem direito ativo.
+      required:
+        - productType
+        - productId
+        - title
+        - expiresAt
+      properties:
+        productType:
+          $ref: "#/components/schemas/ProductType"
+        productId:
+          $ref: "#/components/schemas/Uuid"
+        title:
+          type: string
+        expiresAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Fim do direito; nulo quando não expira.
+      additionalProperties: false
+    TicketUserOrder:
+      type: object
+      description: |
+        Pedido recente do aluno.
+      required:
+        - id
+        - number
+        - status
+        - totalCents
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        number:
+          type: integer
+          minimum: 1
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        totalCents:
+          $ref: "#/components/schemas/MoneyCents"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+      additionalProperties: false
+    TicketUserContext:
+      type: object
+      description: |
+        Contexto do aluno para quem atende (`specs/023-chamados-de-suporte.md`, "Regras"), sem a
+        senha. O `instructor` recebe só os produtos: `account` nulo e `recentOrders` vazio.
+      required:
+        - account
+        - products
+        - recentOrders
+      properties:
+        account:
+          oneOf:
+            - $ref: "#/components/schemas/TicketUserAccount"
+            - type: "null"
+          description: Só para `manager` e `admin`.
+        products:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/TicketUserProduct"
+          description: Produtos com direito ativo, por título.
+        recentOrders:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/TicketUserOrder"
+          description: Os cinco pedidos mais recentes; só para `manager` e `admin`.
+      additionalProperties: false
+    TicketDetail:
+      type: object
+      description: |
+        O chamado com a conversa inteira, quem acompanha e o contexto do aluno.
+      required:
+        - id
+        - number
+        - kind
+        - subject
+        - status
+        - orderId
+        - courseId
+        - lessonId
+        - ebookId
+        - reportsCount
+        - lastUserMessageAt
+        - resolvedAt
+        - closedAt
+        - createdAt
+        - updatedAt
+        - user
+        - assignee
+        - course
+        - messages
+        - followers
+        - userContext
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        number:
+          type: integer
+          minimum: 1
+          description: Número legível e sequencial do chamado.
+        kind:
+          $ref: "#/components/schemas/TicketKind"
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 150
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        orderId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Pedido ligado ao chamado, se houver.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso ligado ao chamado; preenchido também a partir da aula.
+        lessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula ligada ao chamado, se houver.
+        ebookId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Ebook ligado ao chamado, se houver.
+        reportsCount:
+          type: integer
+          minimum: 1
+          description: Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados.
+        lastUserMessageAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Última mensagem de quem abriu o chamado.
+        resolvedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Quando passou a `resolved`; nulo se foi reaberto.
+        closedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+        user:
+          $ref: "#/components/schemas/TicketUserRef"
+          description: Quem abriu o chamado.
+        assignee:
+          oneOf:
+            - $ref: "#/components/schemas/TicketStaffRef"
+            - type: "null"
+          description: Responsável; nulo sem atribuição.
+        course:
+          oneOf:
+            - $ref: "#/components/schemas/TicketCourseRef"
+            - type: "null"
+          description: Curso ligado ao chamado, se houver.
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketMessage"
+          description: Da mais antiga para a mais nova, com as notas internas e os relatos somados.
+        followers:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketStaffRef"
+          description: Alunos que somaram relato de `broken_link`.
+        userContext:
+          $ref: "#/components/schemas/TicketUserContext"
+      additionalProperties: false
+    CreateTicketMessage:
+      type: object
+      description: |
+        Resposta da equipe ou nota interna.
+      required:
+        - bodyMd
+      properties:
+        bodyMd:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Markdown; sem anexos, aceita links.
+        internal:
+          type: boolean
+          default: false
+          description: "`true` grava nota interna, invisível ao aluno."
+      additionalProperties: false
+    UpdateTicket:
+      type: object
+      description: |
+        Campos a alterar; ao menos um.
+      properties:
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        assigneeId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Novo responsável; `null` retira a atribuição.
+        kind:
+          $ref: "#/components/schemas/TicketKind"
+      additionalProperties: false
+      minProperties: 1

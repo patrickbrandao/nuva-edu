@@ -86,6 +86,8 @@ tags:
     description: Fórum e comentários de aula (spec 017).
   - name: reports
     description: Denúncias e moderação do fórum (spec 026).
+  - name: tickets
+    description: Chamados de suporte (`specs/023-chamados-de-suporte.md`).
 
 security:
   - sessionCookie: []
@@ -4479,6 +4481,401 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  # --- Fase 4: chamados de suporte (spec 023) ---
+  /api/v1/tickets:
+    get:
+      operationId: listMyTickets
+      tags:
+        - tickets
+      summary: Meus chamados
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        Chamados que o usuário abriu (`relation: owner`) ou acompanha por ter somado um relato de
+        link quebrado (`relation: follower`), do mais recente para o mais antigo. Nunca traz
+        chamado de outra pessoa. Conta com suspensão `full` não tem sessão: `401`
+        `unauthenticated`, como toda rota privada; não há link, token nem sessão de suporte
+        (`specs/023-chamados-de-suporte.md`, "Regras").
+      parameters:
+        - in: query
+          name: status
+          description: Só os chamados neste estado.
+          schema:
+            $ref: "#/components/schemas/TicketStatus"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Página de chamados.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTicketPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    post:
+      operationId: openTicket
+      tags:
+        - tickets
+      summary: Abrir chamado
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        Abre um chamado com tipo, assunto e descrição (a primeira mensagem, em Markdown saneado),
+        com vínculo opcional a um pedido próprio, curso, aula ou ebook. A aula define o curso.
+        Avisa o responsável ou, sem ele, os gerentes e admins. Suspensão `posting` não impede.
+
+        Erros da regra: `422` `ticket_subject_invalid`, `ticket_kind_invalid`,
+        `ticket_link_invalid` (vínculo inexistente, pedido de outra pessoa ou curso diferente do
+        da aula), `markdown_invalid` e `markdown_too_long`; `429` `rate_limited` no sexto chamado
+        (ou relato somado) em 24 horas, com `Retry-After`. Conta com suspensão `full` não tem
+        sessão: `401` `unauthenticated`, como toda rota privada; não há link, token nem sessão de
+        suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenTicket"
+      responses:
+        "201":
+          description: Chamado aberto.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTicketDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/tickets/{id}:
+    get:
+      operationId: getMyTicket
+      tags:
+        - tickets
+      summary: Ler chamado
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        O chamado e a conversa visível ao usuário. Nota interna da equipe nunca aparece. Quem
+        abriu vê a conversa com a equipe, sem os relatos de quem acompanha; quem acompanha
+        (`relation: follower`) vê só o que ele mesmo escreveu. Chamado de terceiros ou
+        inexistente: `404`. Conta com suspensão `full` não tem sessão: `401` `unauthenticated`,
+        como toda rota privada; não há link, token nem sessão de suporte
+        (`specs/023-chamados-de-suporte.md`, "Regras").
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O chamado.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTicketDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/tickets/{id}/messages:
+    post:
+      operationId: replyToMyTicket
+      tags:
+        - tickets
+      summary: Responder no próprio chamado
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        Resposta de quem abriu o chamado. Reabre `pending` e `resolved` (este, só dentro do prazo
+        do fechamento automático) para `open` e avisa o responsável ou a equipe.
+
+        Chamado `closed`, ou `resolved` com o prazo vencido: `409` `ticket_closed`. Quem só
+        acompanha o chamado: `403` `permission_denied`. Chamado de terceiros: `404`. Mais de 30
+        mensagens por hora no chamado: `429` com `Retry-After`. Texto: `422` `markdown_invalid` ou
+        `markdown_too_long`. Conta com suspensão `full` não tem sessão: `401` `unauthenticated`,
+        como toda rota privada; não há link, token nem sessão de suporte
+        (`specs/023-chamados-de-suporte.md`, "Regras").
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTicketMessage"
+      responses:
+        "201":
+          description: Mensagem gravada.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/tickets/{id}/resolve:
+    post:
+      operationId: resolveMyTicket
+      tags:
+        - tickets
+      summary: Marcar o próprio chamado como resolvido
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        Quem abriu marca o chamado como `resolved`, de qualquer tipo. Já resolvido: devolve o
+        chamado sem mudança. `closed`: `409` `ticket_closed`. Quem só acompanha: `403`
+        `permission_denied`. Chamado de terceiros: `404`. Sem corpo. Conta com suspensão `full`
+        não tem sessão: `401` `unauthenticated`, como toda rota privada; não há link, token nem
+        sessão de suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: O chamado, já resolvido.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTicketDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/lessons/{id}/report-link:
+    post:
+      operationId: reportLessonBrokenLink
+      tags:
+        - tickets
+      summary: Reportar problema na aula
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        Botão "Reportar problema" do player: abre um chamado `broken_link` já preenchido pelo
+        servidor com o curso, a aula e o link do vídeo (o cliente só manda uma observação
+        opcional). Exige o mesmo acesso da aula: sem ele, `403` `access_denied` com `reason`; aula
+        inexistente ou não publicada: `404`.
+
+        Se já existe chamado `broken_link` `open` ou `pending` para o mesmo alvo, o relato é
+        somado a ele (`merged: true`, resposta `200`): o contador `reportsCount` sobe e o usuário
+        passa a acompanhá-lo sem ver as mensagens dos outros. Repetir o próprio relato não conta
+        de novo. Chamado novo responde `201` com `merged: false`.
+
+        O relato novo ou somado conta no limite de 5 por 24 horas: `429` com `Retry-After`. Conta
+        com suspensão `full` não tem sessão: `401` `unauthenticated`, como toda rota privada; não
+        há link, token nem sessão de suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportBrokenLink"
+      responses:
+        "201":
+          description: Chamado aberto com este relato.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrokenLinkReport"
+        "200":
+          description: Relato somado a um chamado que já existia.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrokenLinkReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/AccessDenied"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/ebooks/{id}/report-link:
+    post:
+      operationId: reportEbookBrokenLink
+      tags:
+        - tickets
+      summary: Reportar problema no ebook
+      x-permission: ticket.open
+      x-nuva-pending: true
+      description: |
+        Botão "Reportar problema" da página do ebook: abre um chamado `broken_link` já preenchido
+        pelo servidor com o ebook e o link do arquivo (o cliente só manda uma observação
+        opcional). Exige o mesmo acesso do download: sem ele, `403` `access_denied` com `reason`;
+        ebook inexistente ou não publicado: `404`.
+
+        Se já existe chamado `broken_link` `open` ou `pending` para o mesmo alvo, o relato é
+        somado a ele (`merged: true`, resposta `200`): o contador `reportsCount` sobe e o usuário
+        passa a acompanhá-lo sem ver as mensagens dos outros. Repetir o próprio relato não conta
+        de novo. Chamado novo responde `201` com `merged: false`.
+
+        O relato novo ou somado conta no limite de 5 por 24 horas: `429` com `Retry-After`. Conta
+        com suspensão `full` não tem sessão: `401` `unauthenticated`, como toda rota privada; não
+        há link, token nem sessão de suporte (`specs/023-chamados-de-suporte.md`, "Regras").
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportBrokenLink"
+      responses:
+        "201":
+          description: Chamado aberto com este relato.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrokenLinkReport"
+        "200":
+          description: Relato somado a um chamado que já existia.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrokenLinkReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/AccessDenied"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -8630,3 +9027,331 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/MyForumReport"
+    # --- comum: chamados de suporte (Fase 4, spec 023) ---
+    TicketKind:
+      type: string
+      enum:
+        - question
+        - access
+        - payment
+        - refund
+        - broken_link
+        - bug
+        - suggestion
+        - privacy
+      description: Tipo do chamado (`specs/023-chamados-de-suporte.md`, "Tipos").
+    TicketStatus:
+      type: string
+      enum:
+        - open
+        - pending
+        - resolved
+        - closed
+      description: |
+        Estado do chamado (`specs/023-chamados-de-suporte.md`, "Estados"): `open` aguarda a
+        equipe, `pending` aguarda o aluno, `resolved` volta a `open` se o aluno responder no prazo
+        e `closed` não aceita mais respostas.
+    TicketAuthor:
+      type: object
+      description: Quem escreveu a mensagem; `id` nulo e nome genérico se a conta foi removida.
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+        displayName:
+          type: string
+          minLength: 1
+      additionalProperties: false
+    # --- só classroom-api: chamados de suporte (Fase 4, spec 023) ---
+    TicketRelation:
+      type: string
+      enum:
+        - owner
+        - follower
+      description: |
+        Como o usuário se relaciona com o chamado: `owner` abriu; `follower` somou um relato de
+        `broken_link` e acompanha o desfecho, sem ver as mensagens dos outros nem poder responder.
+    TicketMessage:
+      type: object
+      description: |
+        Mensagem visível ao aluno. Nota interna da equipe nunca aparece aqui, e este esquema não tem
+        o campo `internal`.
+      required:
+        - id
+        - author
+        - fromStaff
+        - bodyMd
+        - bodyHtml
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        author:
+          $ref: "#/components/schemas/TicketAuthor"
+        fromStaff:
+          type: boolean
+          description: Escrita por quem atende, e não por quem abriu o chamado ou somou um relato.
+        bodyMd:
+          type: string
+          description: Markdown como foi escrito.
+        bodyHtml:
+          type: string
+          description: HTML saneado no servidor (ADR 0027).
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+      additionalProperties: false
+    MyTicket:
+      type: object
+      description: |
+        Um chamado que o usuário abriu ou acompanha, sem a conversa.
+      required:
+        - id
+        - number
+        - kind
+        - subject
+        - status
+        - orderId
+        - courseId
+        - lessonId
+        - ebookId
+        - reportsCount
+        - lastUserMessageAt
+        - resolvedAt
+        - closedAt
+        - createdAt
+        - updatedAt
+        - relation
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        number:
+          type: integer
+          minimum: 1
+          description: Número legível e sequencial do chamado.
+        kind:
+          $ref: "#/components/schemas/TicketKind"
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 150
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        orderId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Pedido ligado ao chamado, se houver.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso ligado ao chamado; preenchido também a partir da aula.
+        lessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula ligada ao chamado, se houver.
+        ebookId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Ebook ligado ao chamado, se houver.
+        reportsCount:
+          type: integer
+          minimum: 1
+          description: Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados.
+        lastUserMessageAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Última mensagem de quem abriu o chamado.
+        resolvedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Quando passou a `resolved`; nulo se foi reaberto.
+        closedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+        relation:
+          $ref: "#/components/schemas/TicketRelation"
+      additionalProperties: false
+    MyTicketPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/MyTicket"
+    MyTicketDetail:
+      type: object
+      description: |
+        O chamado com as mensagens visíveis ao usuário, da mais antiga para a mais nova.
+      required:
+        - id
+        - number
+        - kind
+        - subject
+        - status
+        - orderId
+        - courseId
+        - lessonId
+        - ebookId
+        - reportsCount
+        - lastUserMessageAt
+        - resolvedAt
+        - closedAt
+        - createdAt
+        - updatedAt
+        - relation
+        - messages
+      properties:
+        id:
+          $ref: "#/components/schemas/Uuid"
+        number:
+          type: integer
+          minimum: 1
+          description: Número legível e sequencial do chamado.
+        kind:
+          $ref: "#/components/schemas/TicketKind"
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 150
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        orderId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Pedido ligado ao chamado, se houver.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Curso ligado ao chamado; preenchido também a partir da aula.
+        lessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Aula ligada ao chamado, se houver.
+        ebookId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Ebook ligado ao chamado, se houver.
+        reportsCount:
+          type: integer
+          minimum: 1
+          description: Quantos alunos relataram o mesmo `broken_link`; 1 nos demais chamados.
+        lastUserMessageAt:
+          $ref: "#/components/schemas/DateTime"
+          description: Última mensagem de quem abriu o chamado.
+        resolvedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+          description: Quando passou a `resolved`; nulo se foi reaberto.
+        closedAt:
+          oneOf:
+            - $ref: "#/components/schemas/DateTime"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/DateTime"
+        updatedAt:
+          $ref: "#/components/schemas/DateTime"
+        relation:
+          $ref: "#/components/schemas/TicketRelation"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/TicketMessage"
+      additionalProperties: false
+    OpenTicket:
+      type: object
+      description: |
+        Abertura de chamado. Os vínculos são opcionais; `lessonId` define o curso, e `courseId`
+        enviado junto precisa ser o da aula.
+      required:
+        - kind
+        - subject
+        - bodyMd
+      properties:
+        kind:
+          $ref: "#/components/schemas/TicketKind"
+        subject:
+          type: string
+          minLength: 5
+          maxLength: 150
+        bodyMd:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Markdown; sem anexos, aceita links.
+        orderId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+          description: Pedido do próprio usuário.
+        courseId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+        lessonId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+        ebookId:
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
+      additionalProperties: false
+    CreateTicketMessage:
+      type: object
+      description: |
+        Resposta do aluno no próprio chamado.
+      required:
+        - bodyMd
+      properties:
+        bodyMd:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Markdown; sem anexos, aceita links.
+      additionalProperties: false
+    ReportBrokenLink:
+      type: object
+      description: |
+        Observação opcional de quem reporta o problema.
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Texto livre em Markdown, somado à descrição preenchida pelo servidor.
+      additionalProperties: false
+    BrokenLinkReport:
+      type: object
+      description: |
+        Resultado do relato de link quebrado.
+      required:
+        - ticket
+        - merged
+      properties:
+        ticket:
+          $ref: "#/components/schemas/MyTicket"
+        merged:
+          type: boolean
+          description: "`true` quando o relato foi somado a um chamado que já existia."
+      additionalProperties: false
