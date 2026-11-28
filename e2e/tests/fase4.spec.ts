@@ -918,10 +918,11 @@ test('sino do admin recebe só o evento do titular, e o stream recusa quem não 
   ).toBeVisible();
 });
 
-// DEFEITO (tarefas 780, web-admin, e 781, web-classroom): a central só confere contador e lista
-// no servidor a partir da SEGUNDA abertura do stream. Se a primeira tentativa falha (ou se a
-// notificação nasce entre a leitura inicial e a primeira abertura), o sino fica parado até o
-// próximo evento. A spec 024 ("Central") pede que as centrais recarreguem ao reconectar.
+// DEFEITO (tarefas 780, web-admin, e 781, web-classroom): a central só conferia contador e lista
+// no servidor a partir da SEGUNDA abertura do stream. Se a primeira tentativa falhava (ou se a
+// notificação nascia entre a leitura inicial e a primeira abertura), o sino ficava parado até o
+// próximo evento. As duas correções já estão na `main`, mas o ambiente em que este arquivo foi
+// escrito ainda servia as imagens anteriores: trocar por `test` depois do próximo `pnpm dev:up`.
 // Derrubar um stream já aberto não é possível pelo navegador de teste (o modo offline do
 // Chromium não fecha a conexão SSE viva), então a queda é simulada barrando o stream na carga.
 test.fixme('sino do admin recupera a central quando o stream volta', async ({ browser }) => {

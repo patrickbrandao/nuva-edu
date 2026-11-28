@@ -68,7 +68,8 @@ ambiente. Quando algo continua fora do ar, o erro traz a URL que não respondeu 
     Fase 1. Pelo mesmo motivo o preparo usa a sessão de um gerente novo por teste; o admin inicial
     fica para o preço do curso e a auditoria. O `fase1-termos` espera por este projeto.
   - `test.fixme` "sino do admin recupera a central quando o stream volta": defeito das tarefas 780
-    e 781. O modo offline do Chromium não derruba um stream SSE já aberto, então a queda real de
+    e 781, já corrigido na `main`; volta a `test` quando o ambiente for reconstruído com as
+    imagens novas. O modo offline do Chromium não derruba um stream SSE já aberto, então a queda real de
     uma conexão viva não é coberta.
 - CSP dos players (tarefa 065): `tests/fase2/csp-players.spec.ts` abre uma aula de cada provedor da
   spec 009 num curso aberto e falha se o documento do classroom registrar `securitypolicyviolation`
