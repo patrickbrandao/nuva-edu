@@ -34,6 +34,13 @@ export interface ShellNavItem {
   label: string;
   href: string;
   icon?: ReactNode;
+  /** Selo ao lado do nome, curto (ex.: o contador de não lidas: "3", "99+"). */
+  badge?: ReactNode;
+  /**
+   * Texto lido no lugar do selo (ex.: "3 não lidas"). Sem ele, o leitor de tela lê o
+   * próprio selo. Com a coluna recolhida, entra também na dica do item.
+   */
+  badgeLabel?: string | undefined;
 }
 
 export interface ShellNavGroup {
@@ -233,11 +240,28 @@ export function ClassroomShell({
                           href={item.href}
                           className="minui-room__item"
                           aria-current={active === item.id ? 'page' : undefined}
-                          title={collapsed ? item.label : undefined}
+                          title={
+                            collapsed
+                              ? item.badge != null && item.badgeLabel
+                                ? `${item.label}, ${item.badgeLabel}`
+                                : item.label
+                              : undefined
+                          }
+                          data-badge={item.badge != null ? '' : undefined}
                           onClick={closeDrawer}
                         >
                           {item.icon}
                           <span className="minui-room__item-text">{item.label}</span>
+                          {item.badge != null ? (
+                            <span className="minui-room__item-badge">
+                              <span aria-hidden={item.badgeLabel ? true : undefined}>
+                                {item.badge}
+                              </span>
+                              {item.badgeLabel ? (
+                                <span className="minui-sr-only">, {item.badgeLabel}</span>
+                              ) : null}
+                            </span>
+                          ) : null}
                         </Link>
                       </li>
                     ))}

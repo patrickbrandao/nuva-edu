@@ -174,6 +174,40 @@
   white-space: nowrap;
 }
 
+/* selo do item (contador de não lidas): empurrado para o fim da linha */
+.minui-room__item-badge {
+  flex: none;
+  min-width: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--minui-accent-fill, var(--adm-primary));
+  color: var(--minui-accent-on, var(--adm-primary-ink));
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* coluna recolhida: o selo vira um ponto no canto do ícone, com o texto só para leitores */
+.minui-room__side[data-collapsed] .minui-room__item[data-badge] {
+  position: relative;
+}
+
+.minui-room__side[data-collapsed] .minui-room__item-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  min-width: 0;
+  height: 8px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+}
+
 /* coluna recolhida: só os ícones; os textos continuam para os leitores de tela */
 .minui-room__side[data-collapsed] :is(.minui-room__group-label, .minui-room__item-text) {
   position: absolute;

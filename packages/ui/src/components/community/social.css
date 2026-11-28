@@ -1,0 +1,1316 @@
+/*
+ * Componentes da comunidade da Fase 6: perfil e diretório, gamificação, mensagens diretas
+ * e cases (specs 019, 020, 021 e 022).
+ *
+ * Usam os tokens --adm-* da casca (com os --minui-* de reserva), nos três temas. Sem
+ * `style` no HTML (CSP style-src 'self'); nenhuma largura fixa além de capas, avatares e
+ * ícones, para funcionar de 360 px a 1920 px sem rolagem horizontal.
+ */
+
+.minui-presence,
+.minui-member,
+.minui-members,
+.minui-profile-head,
+.minui-completeness,
+.minui-medal,
+.minui-medal-row,
+.minui-level,
+.minui-rank-row,
+.minui-ranking,
+.minui-dm-list,
+.minui-dm-thread,
+.minui-dm-bubble,
+.minui-dm-composer,
+.minui-case,
+.minui-case-gallery,
+.minui-case-edit,
+.minui-tag-picker,
+.minui-consent {
+  --soc-ink: var(--adm-ink, var(--minui-text));
+  --soc-ink-2: var(--adm-ink-2, var(--minui-text-body));
+  --soc-ink-3: var(--adm-ink-3, var(--minui-text-muted));
+  --soc-card: var(--adm-card, var(--minui-surface-base));
+  --soc-sunken: var(--adm-sunken, var(--minui-panel-well));
+  --soc-pop: var(--adm-pop, var(--minui-surface-top));
+  --soc-hover: var(--adm-hover, var(--minui-field));
+  --soc-line: var(--adm-line, var(--minui-field-line));
+  --soc-line-soft: var(--adm-line-soft, var(--minui-field-line));
+  --soc-focus: var(--adm-focus, var(--minui-focus));
+  --soc-accent: var(--minui-accent-text, var(--soc-ink));
+  --soc-accent-tint: var(--minui-accent-tint, var(--soc-hover));
+  --soc-green: var(--adm-green, var(--minui-green));
+  --soc-red: var(--adm-red, var(--minui-red));
+  --soc-r-card: var(--adm-r-card, 9px);
+  --soc-r-ctl: var(--adm-r-ctl, 8px);
+  font-family: var(--minui-font);
+  color: var(--soc-ink);
+}
+
+:is(
+    .minui-member,
+    .minui-profile-head,
+    .minui-completeness,
+    .minui-rank-row,
+    .minui-dm-list,
+    .minui-dm-thread,
+    .minui-dm-bubble,
+    .minui-dm-composer,
+    .minui-case,
+    .minui-case-gallery,
+    .minui-case-edit,
+    .minui-tag-picker
+  )
+  :is(a, button, input, textarea):focus-visible,
+.minui-dm-thread:focus-visible {
+  outline: 2px solid var(--soc-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- presença ---------- */
+.minui-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.minui-presence__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--soc-ink-3);
+  opacity: 0.5;
+}
+
+.minui-presence[data-state="online"] {
+  color: var(--soc-ink-2);
+}
+
+.minui-presence[data-state="online"] .minui-presence__dot {
+  background: var(--soc-green);
+  opacity: 1;
+}
+
+/* ---------- cartão de membro ---------- */
+.minui-members {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minui-members[data-view="grid"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.minui-members > li {
+  display: flex;
+  min-width: 0;
+}
+
+.minui-member {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-card);
+}
+
+.minui-member[data-view="list"] {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 12px 14px;
+}
+
+.minui-member__avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+.minui-member__body {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.minui-member__name-row,
+.minui-profile-head__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.minui-member__name {
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.minui-member__handle,
+.minui-profile-head__handle {
+  margin: 0;
+  color: var(--soc-ink-3);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.minui-member__headline {
+  margin: 2px 0 0;
+  color: var(--soc-ink-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.minui-member__meta,
+.minui-profile-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 4px;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+}
+
+.minui-member__city {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.minui-member__points {
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-member__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.minui-member[data-view="list"] .minui-member__actions {
+  margin-top: 0;
+}
+
+.minui-role-badge {
+  font-size: 12px;
+}
+
+/* ---------- cabeçalho do perfil ---------- */
+.minui-profile-head {
+  overflow: hidden;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-card);
+}
+
+/* capa 4:1 (1600×400, spec 029) */
+.minui-profile-head__cover {
+  aspect-ratio: 4 / 1;
+  background: var(--soc-sunken);
+}
+
+.minui-profile-head__cover[data-empty="true"] {
+  background: linear-gradient(135deg, var(--soc-accent-tint), var(--soc-sunken));
+}
+
+.minui-profile-head__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.minui-profile-head__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 18px;
+  padding: 0 20px 18px;
+}
+
+.minui-profile-head__avatar {
+  display: inline-flex;
+  flex: none;
+  margin-top: -36px;
+  border: 4px solid var(--soc-card);
+  border-radius: 50%;
+  background: var(--soc-card);
+}
+
+.minui-profile-head__identity {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.minui-profile-head__name {
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.minui-profile-head__headline {
+  margin: 4px 0 0;
+  color: var(--soc-ink-2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.minui-profile-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+@media (max-width: 520px) {
+  .minui-profile-head__main {
+    padding: 0 14px 14px;
+  }
+}
+
+/* ---------- completude ---------- */
+.minui-completeness {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-card);
+}
+
+.minui-completeness__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.minui-completeness__step {
+  margin: 0;
+  color: var(--soc-ink-2);
+  font-size: 13px;
+}
+
+.minui-completeness__step-label {
+  color: var(--soc-ink-3);
+}
+
+.minui-completeness__step-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soc-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ---------- medalha ---------- */
+.minui-medal {
+  --soc-tone: var(--soc-ink-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+/* as cores nomeadas dos tokens (a lista BADGE_COLORS); sem cor conhecida, o tom neutro */
+.minui-medal[data-color="accent"] {
+  --soc-tone: var(--minui-accent-text, var(--soc-ink));
+}
+
+.minui-medal[data-color="blue"] {
+  --soc-tone: var(--minui-blue);
+}
+
+.minui-medal[data-color="green"] {
+  --soc-tone: var(--minui-green);
+}
+
+.minui-medal[data-color="mint"] {
+  --soc-tone: var(--minui-mint);
+}
+
+.minui-medal[data-color="red"] {
+  --soc-tone: var(--minui-red);
+}
+
+.minui-medal__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--soc-tone) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--soc-tone) 45%, transparent);
+  color: var(--soc-tone);
+}
+
+.minui-medal[data-size="sm"] .minui-medal__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.minui-medal[data-size="lg"] {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.minui-medal[data-size="lg"] .minui-medal__icon {
+  width: 44px;
+  height: 44px;
+}
+
+.minui-medal__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.minui-medal__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.minui-medal__description {
+  color: var(--soc-ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* desativada: sem cor, para não se confundir com as que ainda podem ser ganhas */
+.minui-medal[data-disabled="true"] .minui-medal__icon {
+  background: var(--soc-sunken);
+  box-shadow: inset 0 0 0 1px var(--soc-line);
+  color: var(--soc-ink-3);
+}
+
+.minui-medal[data-disabled="true"] .minui-medal__name {
+  color: var(--soc-ink-3);
+}
+
+.minui-medal-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  vertical-align: middle;
+}
+
+.minui-medal-row > li {
+  display: inline-flex;
+}
+
+/* ---------- nível ---------- */
+.minui-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px 1px 2px;
+  border-radius: 999px;
+  background: var(--soc-accent-tint);
+  color: var(--soc-ink);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.minui-level__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--minui-accent-fill, var(--soc-ink));
+  color: var(--minui-accent-on, var(--soc-card));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-level:has(.minui-level__name[hidden]) {
+  padding: 1px 2px;
+}
+
+/* ---------- ranking ---------- */
+.minui-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.minui-ranking__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-card);
+  list-style: none;
+}
+
+.minui-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+}
+
+.minui-ranking__list > .minui-rank-row + .minui-rank-row {
+  border-top: 1px solid var(--soc-line-soft);
+}
+
+/* a própria posição: fundo de destaque e barra na borda, não só cor */
+.minui-rank-row[data-own="true"] {
+  background: var(--soc-accent-tint);
+  box-shadow: inset 3px 0 0 var(--minui-accent-fill, var(--soc-ink));
+}
+
+.minui-rank-row__position {
+  flex: none;
+  min-width: 28px;
+  color: var(--soc-ink-3);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-rank-row[data-top] .minui-rank-row__position {
+  color: var(--soc-ink);
+}
+
+.minui-rank-row__avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+.minui-rank-row__who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.minui-rank-row__name {
+  min-width: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.minui-rank-row__name:hover {
+  text-decoration: underline;
+}
+
+.minui-rank-row__you {
+  padding: 0 6px;
+  border: 1px solid var(--soc-line);
+  border-radius: 999px;
+  color: var(--soc-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.minui-rank-row__points {
+  flex: none;
+  color: var(--soc-ink-2);
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-ranking__own {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.minui-ranking__own-title {
+  margin: 0;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.minui-ranking__own > .minui-rank-row {
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+}
+
+/* ---------- lista de conversas ---------- */
+.minui-dm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minui-dm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--soc-r-ctl);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.minui-dm-row:hover {
+  background: var(--soc-hover);
+}
+
+.minui-dm-row[aria-current] {
+  background: var(--soc-accent-tint);
+}
+
+.minui-dm-row__avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+.minui-dm-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.minui-dm-row__top,
+.minui-dm-row__bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.minui-dm-row__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minui-dm-row[data-unread="true"] .minui-dm-row__name {
+  font-weight: 700;
+}
+
+.minui-dm-row__muted {
+  display: inline-flex;
+  color: var(--soc-ink-3);
+}
+
+.minui-dm-row__time {
+  flex: none;
+  margin-left: auto;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-dm-row__preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--soc-ink-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minui-dm-row[data-unread="true"] .minui-dm-row__preview {
+  color: var(--soc-ink);
+}
+
+.minui-dm-row__preview[data-state] {
+  font-style: italic;
+}
+
+.minui-dm-row__unread {
+  flex: none;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--minui-accent-fill, var(--soc-ink));
+  color: var(--minui-accent-on, var(--soc-card));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- histórico e balão ---------- */
+.minui-dm-thread {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.minui-dm-thread__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  list-style: none;
+}
+
+.minui-dm-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: min(100%, 560px);
+  margin: 0;
+  list-style: none;
+}
+
+.minui-dm-bubble[data-mine="true"] {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+
+.minui-dm-bubble__box {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--soc-sunken);
+  box-shadow: inset 0 0 0 1px var(--soc-line-soft);
+}
+
+.minui-dm-bubble[data-mine="true"] .minui-dm-bubble__box {
+  border-radius: 14px 14px 4px 14px;
+  background: var(--soc-accent-tint);
+}
+
+/* texto simples: as quebras de linha da pessoa valem, e palavra longa não estoura o balão */
+.minui-dm-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.minui-dm-text a {
+  color: var(--soc-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.minui-dm-bubble__notice {
+  margin: 0;
+  color: var(--soc-ink-3);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.minui-dm-text + .minui-dm-bubble__notice {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--soc-line);
+}
+
+.minui-dm-bubble__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--soc-ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-dm-bubble__receipt {
+  display: inline-flex;
+}
+
+.minui-dm-bubble__receipt[data-read="true"] {
+  color: var(--soc-accent);
+}
+
+.minui-dm-bubble__actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* ---------- campo de envio ---------- */
+.minui-dm-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.minui-dm-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.minui-dm-composer__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 200px;
+  padding: 9px 12px;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-ctl);
+  background: var(--soc-card);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.minui-dm-composer__input[aria-invalid="true"] {
+  border-color: var(--soc-red);
+}
+
+.minui-dm-composer__input:disabled {
+  background: var(--soc-sunken);
+  color: var(--soc-ink-3);
+}
+
+.minui-dm-composer__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+}
+
+.minui-dm-composer__counter {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-dm-composer__counter[data-over="true"] {
+  color: var(--soc-red);
+  font-weight: 600;
+}
+
+.minui-dm-composer__error,
+.minui-dm-composer__notice {
+  margin: 0;
+  font-size: 13px;
+}
+
+.minui-dm-composer__error {
+  color: var(--soc-red);
+}
+
+.minui-dm-composer__notice {
+  color: var(--soc-ink-3);
+}
+
+/* ---------- cartão de case ---------- */
+.minui-case {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-card);
+}
+
+.minui-case__cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--soc-sunken);
+}
+
+.minui-case__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.minui-case__featured {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soc-pop);
+  box-shadow: 0 0 0 1px var(--soc-line);
+  color: var(--soc-ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.minui-case__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+}
+
+.minui-case__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+}
+
+.minui-case__badges:empty {
+  display: none;
+}
+
+.minui-case__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 620;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.minui-case__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.minui-case__link:hover {
+  text-decoration: underline;
+}
+
+.minui-case__summary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--soc-ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.minui-case__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minui-case__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: auto;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+}
+
+.minui-case__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.minui-case__author-link {
+  color: inherit;
+}
+
+.minui-case__counters {
+  display: inline-flex;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.minui-case__counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.minui-case__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- galeria do case ---------- */
+.minui-case-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* as imagens do case mantêm a proporção original (spec 029): a área limita a altura */
+.minui-case-gallery__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-sunken);
+}
+
+.minui-case-gallery__stage img {
+  display: block;
+  max-width: 100%;
+  max-height: min(70vh, 640px);
+  object-fit: contain;
+}
+
+.minui-case-gallery__thumbs,
+.minui-case-edit__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minui-case-edit__list {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+
+.minui-case-gallery__thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--soc-r-ctl);
+  background: var(--soc-sunken);
+  aspect-ratio: 4 / 3;
+  cursor: pointer;
+}
+
+.minui-case-gallery__thumb[aria-current="true"] {
+  border-color: var(--minui-accent-fill, var(--soc-ink));
+}
+
+.minui-case-gallery__thumb img,
+.minui-case-edit__item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- editor da galeria ---------- */
+.minui-case-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.minui-case-edit__item {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-ctl);
+  background: var(--soc-sunken);
+  aspect-ratio: 4 / 3;
+}
+
+.minui-case-edit__item[data-dragging="true"] {
+  z-index: 2;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.minui-case-edit__cover {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--soc-pop);
+  box-shadow: 0 0 0 1px var(--soc-line);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.minui-case-edit__tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.minui-case-edit__handle,
+.minui-case-edit__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--soc-r-ctl);
+  background: var(--soc-pop);
+  box-shadow: 0 0 0 1px var(--soc-line);
+  color: var(--soc-ink);
+  cursor: pointer;
+}
+
+.minui-case-edit__handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.minui-case-edit__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.minui-case-edit__count {
+  color: var(--soc-ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- seletor de etiquetas ---------- */
+.minui-tag-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.minui-tag-picker__label {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.minui-tag-picker__chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.minui-tag-picker__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--soc-line);
+  border-radius: 999px;
+  background: var(--soc-sunken);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.minui-tag-picker__chip[data-pending="true"] {
+  border-style: dashed;
+}
+
+.minui-tag-picker__pending {
+  color: var(--soc-ink-3);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.minui-tag-picker__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--soc-ink-3);
+  cursor: pointer;
+}
+
+.minui-tag-picker__remove:hover {
+  background: var(--soc-hover);
+  color: var(--soc-ink);
+}
+
+.minui-tag-picker__field {
+  position: relative;
+}
+
+.minui-tag-picker__input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-ctl);
+  background: var(--soc-card);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+
+.minui-tag-picker__input[aria-invalid="true"] {
+  border-color: var(--soc-red);
+}
+
+.minui-tag-picker__input:disabled {
+  background: var(--soc-sunken);
+}
+
+.minui-tag-picker__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-ctl);
+  background: var(--soc-pop);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.minui-tag-picker__list:empty {
+  display: none;
+}
+
+.minui-tag-picker__option {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.minui-tag-picker__option[aria-selected="true"] {
+  background: var(--soc-accent-tint);
+}
+
+.minui-tag-picker__option[data-new="true"] {
+  font-style: italic;
+}
+
+.minui-tag-picker__empty,
+.minui-tag-picker__count,
+.minui-tag-picker__hint,
+.minui-tag-picker__error {
+  margin: 0;
+  color: var(--soc-ink-3);
+  font-size: 12px;
+}
+
+.minui-tag-picker__error {
+  color: var(--soc-red);
+}
+
+/* ---------- consentimento ---------- */
+.minui-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--soc-line);
+  border-radius: var(--soc-r-card);
+  background: var(--soc-sunken);
+}
+
+.minui-consent[data-error="true"] {
+  border-color: var(--soc-red);
+}
+
+.minui-consent__title {
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.minui-consent__text {
+  color: var(--soc-ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.minui-consent__text > :first-child {
+  margin-top: 0;
+}
+
+.minui-consent__text > :last-child {
+  margin-bottom: 0;
+}
+
+.minui-consent__error {
+  margin: 0;
+  color: var(--soc-red);
+  font-size: 13px;
+}

@@ -232,6 +232,53 @@ describe('casca do site do aluno', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('item com selo mostra o contador e o lê por extenso; recolhido, vai para a dica', () => {
+    fakeViewport(1280);
+    const groups = [
+      {
+        id: 'comunidade',
+        label: 'Comunidade',
+        items: [
+          {
+            id: 'mensagens',
+            label: 'Mensagens',
+            href: '/mensagens',
+            badge: '3',
+            badgeLabel: '3 não lidas',
+          },
+          { id: 'novidades', label: 'Novidades', href: '/novidades', badge: 'novo' },
+          { id: 'cases', label: 'Cases', href: '/cases' },
+        ],
+      },
+    ];
+    const { rerender } = renderShell({ groups, active: 'cases' });
+    const messages = screen.getByRole('link', { name: 'Mensagens, 3 não lidas' });
+    const badge = messages.querySelector('.minui-room__item-badge');
+    expect(badge?.firstElementChild?.textContent).toBe('3');
+    expect(badge?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(messages.getAttribute('title')).toBeNull();
+    // sem `badgeLabel`, o próprio selo é lido
+    const news = screen.getByRole('link', { name: /^Novidades\s*novo$/ });
+    expect(news.querySelector('[aria-hidden]')).toBeNull();
+    // item sem selo continua igual
+    expect(
+      screen.getByRole('link', { name: 'Cases' }).querySelector('.minui-room__item-badge'),
+    ).toBeNull();
+
+    rerender(
+      <ClassroomShell
+        brand={{ name: 'Escola Aurora', href: '/' }}
+        groups={groups}
+        labels={LABELS}
+        collapsed
+      />,
+    );
+    expect(screen.getByRole('link', { name: /Mensagens/ }).getAttribute('title')).toBe(
+      'Mensagens, 3 não lidas',
+    );
+    expect(screen.getByRole('link', { name: /Novidades/ }).getAttribute('title')).toBe('Novidades');
+  });
+
   it('entrega o <main> por `mainRef` e anuncia o texto de `announcement`', () => {
     fakeViewport(1280);
     const mainRef = createRef<HTMLElement>();

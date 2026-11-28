@@ -252,6 +252,35 @@ export {
   EventTime,
   MonthCalendar,
 } from './components/community/Calendar';
+// comunidade da Fase 6: perfil, diretório, gamificação, mensagens diretas e cases (TypeScript; specs 019 a 022)
+export type {
+  CaseAuthor,
+  CaseCardData,
+  CaseCardLabels,
+  CaseGalleryEditorLabels,
+  CaseGalleryEditorProps,
+  CaseGalleryLabels,
+  CaseGalleryProps,
+  CaseImage,
+  CaseShowcaseCardProps,
+  CaseStage,
+  CaseStatus,
+  ConsentFieldProps,
+  TagPickerLabels,
+  TagPickerProps,
+} from './components/community/Cases';
+export {
+  CASE_CATEGORIES_MAX,
+  CASE_IMAGES_MAX,
+  CASE_STAGES,
+  CASE_TOOLS_MAX,
+  CaseGallery,
+  CaseGalleryEditor,
+  CaseShowcaseCard,
+  ConsentField,
+  normalizeTag,
+  TagPicker,
+} from './components/community/Cases';
 export type { MarkdownEditorLabels, MarkdownEditorProps } from './components/community/Editor';
 export { MarkdownEditor } from './components/community/Editor';
 export type {
@@ -278,6 +307,63 @@ export {
   TopicList,
 } from './components/community/Forum';
 export type {
+  BadgeColor,
+  BadgeData,
+  BadgeIconName,
+  BadgeIconProps,
+  BadgeMedalProps,
+  BadgeRowProps,
+  LevelBadgeProps,
+  RankingEntry,
+  RankingLabels,
+  RankingListProps,
+  RankingRowProps,
+} from './components/community/Gamification';
+export {
+  BADGE_COLORS,
+  BADGE_ICON_FALLBACK,
+  BADGE_ICON_NAMES,
+  BadgeIcon,
+  BadgeMedal,
+  BadgeRow,
+  FEATURED_BADGES_MAX,
+  isBadgeColor,
+  isBadgeIconName,
+  LevelBadge,
+  RankingList,
+  RankingRow,
+} from './components/community/Gamification';
+export type {
+  MemberCardData,
+  MemberCardLabels,
+  MemberCardProps,
+  MemberListProps,
+  MemberRole,
+  MemberRoleLabels,
+  Presence,
+  PresenceIndicatorProps,
+  PresenceLabels,
+  PresenceUnit,
+  ProfileCompletenessLabels,
+  ProfileCompletenessProps,
+  ProfileHeaderData,
+  ProfileHeaderLabels,
+  ProfileHeaderProps,
+  ProfileNextStep,
+  RoleBadgeProps,
+} from './components/community/Members';
+export {
+  MemberCard,
+  MemberList,
+  PRESENCE_MAX_DAYS,
+  PRESENCE_ONLINE_MS,
+  PresenceIndicator,
+  ProfileCompleteness,
+  ProfileHeader,
+  presenceOf,
+  RoleBadge,
+} from './components/community/Members';
+export type {
   MentionCandidate,
   MentionKeyAction,
   MentionListLabels,
@@ -291,6 +377,31 @@ export {
   mentionOptionId,
   mentionQueryBeforeCaret,
 } from './components/community/Mentions';
+export type {
+  ConversationEntry,
+  ConversationListLabels,
+  ConversationListProps,
+  ConversationPeer,
+  DirectMessage,
+  DirectMessageState,
+  MessageBubbleLabels,
+  MessageBubbleProps,
+  MessageComposerLabels,
+  MessageComposerProps,
+  MessagePart,
+  MessageTextProps,
+  MessageThreadProps,
+} from './components/community/Messages';
+export {
+  ConversationList,
+  countMessageCharacters,
+  MESSAGE_MAX_LENGTH,
+  MessageBubble,
+  MessageComposer,
+  MessageText,
+  MessageThread,
+  splitMessageText,
+} from './components/community/Messages';
 export type {
   ModerationHistoryItem,
   ModerationHistoryLabels,
