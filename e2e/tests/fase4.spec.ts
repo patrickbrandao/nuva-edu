@@ -60,7 +60,7 @@ interface Announcement {
  * (preço do curso, auditoria).
  */
 async function teamPage(browser: Browser, admin: Page, tag: string): Promise<Page> {
-  return staffPage(browser, await createStaff(admin, 'manager', `Equipe da Fase 4 ${tag}`));
+  return staffPage(browser, await createStaff(admin, 'manager', `Gerente preparo ${tag}`));
 }
 
 function createEvent(admin: Page, body: Record<string, unknown>) {
