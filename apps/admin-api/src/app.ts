@@ -45,6 +45,7 @@ import { registerSalesRoutes } from './routes/sales.ts';
 import { registerStreamRoutes } from './routes/stream.ts';
 import { registerSubscriptionRoutes } from './routes/subscriptions.ts';
 import { registerTermsRoutes } from './routes/terms.ts';
+import { registerTicketRoutes } from './routes/tickets.ts';
 import { registerUserRoutes } from './routes/users.ts';
 import {
   adminRateLimits,
@@ -288,6 +289,8 @@ export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
   // Operação da fila e da identidade da escola (specs 005, 024 e 033).
   registerOpsJobRoutes(app, { db, config, version });
   registerEmailOperationsRoutes(app, { db });
+  // Chamados de suporte (spec 023): lista, detalhe, estado, responsável, tipo e respostas.
+  registerTicketRoutes(app, { db });
   registerBrandingRoutes(app, { db, settings });
   return app;
 }
