@@ -9,22 +9,27 @@ import {
   Alert,
   LoadingState,
   TextLink,
+  useToast,
 } from '@nuva-edu/ui';
-import { ScrollText, X } from 'lucide-react';
+import { Download, ScrollText, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useAction } from '../../api/action';
 import {
   AUDIT_ACTION_PATTERN,
   AUDIT_ORIGINS,
   AUDIT_OUTCOMES,
   type AuditEntry,
+  type AuditExportQuery,
   type AuditOrigin,
   type AuditOutcome,
-  type AuditQuery,
+  fetchAuditCsv,
   useAuditList,
 } from '../../api/audit';
-import { QueryErrorState } from '../../api/problems';
+import { useApi } from '../../api/client';
+import { saveBlob } from '../../api/download';
+import { QueryErrorState, useProblemText } from '../../api/problems';
 import { formatDateTime } from '../../format';
 import { HOME_PATH } from '../../shell/menu';
 
@@ -32,6 +37,17 @@ export const AUDIT_PATH = '/auditoria';
 const ALL = 'all';
 const MAX_DAYS = 366;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Auditoria filtrada pelos registros feitos com uma chave MCP (spec 028, `mcpKeyId`). */
+export function auditPathForMcpKey(mcpKeyId: string): string {
+  return `${AUDIT_PATH}?mcpKeyId=${encodeURIComponent(mcpKeyId)}`;
+}
+
+/** Fim do identificador da chave, para a coluna estreita; o `id` inteiro vai no rótulo. */
+function shortKeyId(id: string): string {
+  return id.slice(-8);
+}
 
 /** Início do dia (hora local) de `AAAA-MM-DD`, em ISO; `plusDays` para o fim exclusivo. */
 function dayStart(date: string, plusDays = 0): string {
@@ -60,11 +76,15 @@ interface Draft {
 
 /**
  * Auditoria (spec 028, "Consulta"; só `audit.view`): período, ator, ação (exata ou `prefixo.*`),
- * alvo, origem e resultado, com "carregar mais" por cursor. Os filtros ficam no endereço; cada
+ * alvo, origem, chave MCP e resultado, com "carregar mais" por cursor e a exportação em CSV
+ * do filtro aplicado. Os filtros ficam no endereço; cada
  * consulta grava `audit.search`, por isso a lista só é buscada ao aplicar os filtros.
  */
 export function AuditPage() {
   const { t } = useTranslation();
+  const api = useApi();
+  const toast = useToast();
+  const problemText = useProblemText();
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -77,6 +97,7 @@ export function AuditPage() {
     targetType: params.get('targetType') ?? '',
     targetId: params.get('targetId') ?? '',
     actorId: params.get('actorId') ?? '',
+    mcpKeyId: UUID.test(params.get('mcpKeyId') ?? '') ? (params.get('mcpKeyId') as string) : '',
     origin: pick(params.get('origin'), AUDIT_ORIGINS),
     outcome: pick(params.get('outcome'), AUDIT_OUTCOMES),
   };
@@ -89,7 +110,7 @@ export function AuditPage() {
     setInvalid({});
   }, [paramsKey]);
 
-  const query: Omit<AuditQuery, 'cursor' | 'limit'> = {
+  const query: AuditExportQuery = {
     ...(applied.from ? { from: dayStart(applied.from) } : {}),
     ...(applied.to ? { to: dayStart(applied.to, 1) } : {}),
     ...(applied.actorId ? { actorId: applied.actorId } : {}),
@@ -97,11 +118,23 @@ export function AuditPage() {
     ...(applied.targetType ? { targetType: applied.targetType } : {}),
     ...(applied.targetId ? { targetId: applied.targetId } : {}),
     ...(applied.origin ? { origin: applied.origin } : {}),
+    ...(applied.mcpKeyId ? { mcpKeyId: applied.mcpKeyId } : {}),
     ...(applied.outcome ? { outcome: applied.outcome } : {}),
   };
   const list = useAuditList(query);
   const rows: AuditEntry[] = list.data?.pages.flatMap((page) => page.items) ?? [];
   const filtered = paramsKey !== '';
+
+  // A exportação usa o filtro aplicado (o do endereço), não o rascunho do formulário.
+  const exportCsv = useAction(async () => {
+    const file = await fetchAuditCsv(api, query);
+    // UTF-8 com BOM, `;` e CRLF vêm da API; aqui só se entrega o arquivo ao navegador.
+    saveBlob(new Blob([file.text], { type: 'text/csv;charset=utf-8' }), file.fileName);
+  });
+  const onExport = async () => {
+    const result = await exportCsv.run();
+    if (result.ok) toast.success(t('audit.export.done'));
+  };
 
   const setParam = (key: string, value: string | undefined, state?: unknown) => {
     const next = new URLSearchParams(params);
@@ -197,7 +230,24 @@ export function AuditPage() {
     {
       id: 'origin',
       label: t('audit.columns.origin'),
-      render: (entry: AuditEntry) => t(`audit.origins.${entry.origin}`),
+      render: (entry: AuditEntry) => {
+        const keyId = entry.mcpKeyId;
+        return keyId ? (
+          <span className="inline-flex flex-col">
+            {t(`audit.origins.${entry.origin}`)}
+            <button
+              type="button"
+              className="nuva-linkbutton text-xs"
+              aria-label={t('audit.filters.byMcpKey', { id: keyId })}
+              onClick={() => setParam('mcpKeyId', keyId, location.state)}
+            >
+              {t('audit.mcpKeyShort', { id: shortKeyId(keyId) })}
+            </button>
+          </span>
+        ) : (
+          t(`audit.origins.${entry.origin}`)
+        );
+      },
     },
     {
       id: 'outcome',
@@ -212,7 +262,25 @@ export function AuditPage() {
 
   return (
     <>
-      <AdminPageHeader title={t('menu.items.audit')} subtitle={t('audit.subtitle')} />
+      <AdminPageHeader
+        title={t('menu.items.audit')}
+        subtitle={t('audit.subtitle')}
+        actions={
+          <AdminButton
+            icon={<Download size={16} aria-hidden="true" />}
+            disabled={exportCsv.busy}
+            aria-busy={exportCsv.busy || undefined}
+            onClick={() => void onExport()}
+          >
+            {exportCsv.busy ? t('audit.export.busy') : t('audit.export.download')}
+          </AdminButton>
+        }
+      />
+      {exportCsv.error ? (
+        <Alert tone="error" className="mb-4">
+          {t('audit.export.error', { reason: problemText(exportCsv.error).text })}
+        </Alert>
+      ) : null}
 
       <form
         className="mb-4 flex flex-col gap-3"
@@ -284,6 +352,16 @@ export function AuditPage() {
               onClick={() => setParam('actorId', undefined)}
             >
               {t('audit.filters.actor', { name: actorName ?? applied.actorId })}
+            </AdminButton>
+          ) : null}
+          {applied.mcpKeyId ? (
+            <AdminButton
+              size="sm"
+              iconEnd={<X size={14} aria-hidden="true" />}
+              aria-label={t('audit.filters.removeMcpKey', { id: applied.mcpKeyId })}
+              onClick={() => setParam('mcpKeyId', undefined, location.state)}
+            >
+              {t('audit.filters.mcpKey', { id: applied.mcpKeyId })}
             </AdminButton>
           ) : null}
           <AdminButton variant="primary" type="submit">

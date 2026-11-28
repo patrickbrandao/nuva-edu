@@ -1,7 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_ID, defaultRoutes, problem, type Routes, type StaffRole } from '../../test/api';
+import {
+  ADMIN_ID,
+  calls,
+  defaultRoutes,
+  problem,
+  type Routes,
+  type StaffRole,
+} from '../../test/api';
+import { expectNoAxeViolations } from '../../test/axe';
+import { MCP_KEY_ID, MCP_KEY_ID_2, mcpKey, mcpKeyList } from '../../test/mcpKeys';
 import { findAlert, renderApp } from '../../test/render';
 import { STUDENT_ID, userDetail } from '../../test/users';
 
@@ -47,6 +56,7 @@ function open(extra: Routes = {}, role: StaffRole = 'admin', user = userDetail()
     ...defaultRoutes(role),
     [`GET /api/v1/users/${STUDENT_ID}`]: user,
     [`GET /api/v1/users/${STUDENT_ID}/sessions`]: SESSIONS,
+    [`GET /api/v1/users/${STUDENT_ID}/mcp-keys`]: mcpKeyList([]),
     ...wrap(extra),
   });
   return { ...view, seen };
@@ -506,6 +516,130 @@ describe('ficha do usuário (/alunos/:id)', () => {
       await waitFor(() =>
         expect(within(box).getByLabelText('Senha nova').getAttribute('aria-invalid')).toBe('true'),
       );
+    });
+  });
+
+  describe('chaves MCP do usuário (mcp_key.manage_all)', () => {
+    const KEYS_API = `GET /api/v1/users/${STUDENT_ID}/mcp-keys`;
+    const REVOKE_API = `DELETE /api/v1/mcp-keys/${MCP_KEY_ID}`;
+    const region = () => screen.findByRole('region', { name: 'Chaves MCP de Bia Aluna' });
+    const KEYS = [
+      mcpKey({
+        userId: STUDENT_ID,
+        lastUsedAt: '2026-11-27T09:00:00.000Z',
+        lastUsedIp: '203.0.113.7',
+      }),
+      mcpKey({
+        id: MCP_KEY_ID_2,
+        userId: STUDENT_ID,
+        name: 'Relatórios',
+        keyPrefix: 'zZ9yY8xX',
+        status: 'revoked',
+        revokedAt: '2026-11-26T12:00:00.000Z',
+        revokedBy: { id: ADMIN_ID, name: 'Ana Admin' },
+      }),
+    ];
+
+    it('admin vê as chaves do usuário, em qualquer estado, com o link da auditoria', async () => {
+      open({ [KEYS_API]: mcpKeyList(KEYS) }, 'admin', userDetail({ role: 'manager' }));
+      const box = within(await region());
+      expect(screen.getByRole('heading', { name: 'Chaves MCP' })).toBeTruthy();
+      expect(box.getByText('Agente de suporte')).toBeTruthy();
+      expect(box.getByText('Começa com nuva_mcp_a1B2c3D4')).toBeTruthy();
+      expect(box.getByText('Relatórios')).toBeTruthy();
+      expect(box.getByText('Ativa')).toBeTruthy();
+      expect(box.getByText(/por Ana Admin$/)).toBeTruthy();
+      expect(box.getByText(/do IP 203\.0\.113\.7$/)).toBeTruthy();
+      // Só a chave que ainda não foi revogada tem o botão; não há emissão em nome de outro.
+      expect(box.getAllByRole('button', { name: /^Revogar a chave/ })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Emitir chave' })).toBeNull();
+      expect(
+        box
+          .getByRole('link', { name: 'Ver na auditoria os registros da chave Relatórios' })
+          .getAttribute('href'),
+      ).toBe(`/auditoria?mcpKeyId=${MCP_KEY_ID_2}`);
+      await expectNoAxeViolations();
+    });
+
+    it('admin revoga a chave de outro usuário com confirmação e a lista se refaz', async () => {
+      const user = userEvent.setup();
+      let revoked = false;
+      const view = open({
+        [KEYS_API]: () =>
+          mcpKeyList([
+            revoked
+              ? mcpKey({
+                  userId: STUDENT_ID,
+                  status: 'revoked',
+                  revokedAt: '2026-11-28T12:00:00.000Z',
+                  revokedBy: { id: ADMIN_ID, name: 'Ana Admin' },
+                })
+              : mcpKey({ userId: STUDENT_ID }),
+          ]),
+        [REVOKE_API]: () => {
+          revoked = true;
+          return new Response(null, { status: 204 });
+        },
+      });
+      const box = await region();
+      await user.click(
+        within(box).getByRole('button', { name: 'Revogar a chave Agente de suporte' }),
+      );
+      const confirm = await confirmBox('Revogar a chave?');
+      expect(within(confirm).getByText('Agente de suporte')).toBeTruthy();
+      expect(calls(view.fetchMock)).not.toContain(REVOKE_API);
+
+      await user.click(within(confirm).getByRole('button', { name: 'Revogar' }));
+      expect(await screen.findByText('Chave “Agente de suporte” revogada.')).toBeTruthy();
+      expect(calls(view.fetchMock)).toContain(REVOKE_API);
+      await waitFor(() =>
+        expect(within(box).queryByRole('button', { name: /^Revogar a chave/ })).toBeNull(),
+      );
+      expect(within(box).getAllByText('Revogada').length).toBeGreaterThan(0);
+    });
+
+    it('recusa da API na revogação vira aviso e a lista se refaz', async () => {
+      const user = userEvent.setup();
+      let lists = 0;
+      open({
+        [KEYS_API]: () => {
+          lists += 1;
+          return mcpKeyList([mcpKey({ userId: STUDENT_ID })]);
+        },
+        [REVOKE_API]: () => problem(409, 'mcp_key_already_revoked'),
+      });
+      const box = await region();
+      await user.click(
+        within(box).getByRole('button', { name: 'Revogar a chave Agente de suporte' }),
+      );
+      await user.click(
+        within(await confirmBox('Revogar a chave?')).getByRole('button', { name: 'Revogar' }),
+      );
+      expect(await screen.findByText('Esta chave já estava revogada.')).toBeTruthy();
+      await waitFor(() => expect(lists).toBe(2));
+    });
+
+    it('usuário sem chaves mostra o vazio', async () => {
+      open();
+      expect(await within(await region()).findByText('Nenhuma chave emitida')).toBeTruthy();
+    });
+
+    it('403 da API na lista vira "sem permissão" só na seção', async () => {
+      open({ [KEYS_API]: () => problem(403, 'permission_denied') });
+      await heading();
+      expect(await screen.findByText('Sem permissão')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Chaves MCP' })).toBeTruthy();
+    });
+
+    it('gerente não vê a seção nem consulta as chaves', async () => {
+      const view = open({ [KEYS_API]: mcpKeyList(KEYS) }, 'manager');
+      await heading();
+      // as seções sob demanda da ficha já chegaram
+      await screen.findByRole('heading', { name: 'Sessões abertas' });
+      await waitFor(() => expect(screen.queryByText('Carregando a tela…')).toBeNull());
+      expect(screen.queryByRole('heading', { name: 'Chaves MCP' })).toBeNull();
+      expect(screen.queryByText('Agente de suporte')).toBeNull();
+      expect(calls(view.fetchMock)).not.toContain(KEYS_API);
     });
   });
 });

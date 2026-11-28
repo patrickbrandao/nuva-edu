@@ -33,6 +33,7 @@ export const MCP_KEY_VALUE_PREFIX = 'nuva_mcp_';
 export const mcpKeysKeys = {
   all: ['mcp-keys'] as const,
   list: () => ['mcp-keys', 'list'] as const,
+  ofUser: (userId: string) => ['mcp-keys', 'user', userId] as const,
 };
 
 /** As chaves do próprio usuário, da mais nova para a mais antiga, sem paginação. */
@@ -48,6 +49,25 @@ export function useMcpKeys() {
   });
 }
 
+/**
+ * As chaves de um usuário, em qualquer estado, da mais nova para a mais antiga
+ * (`GET /api/v1/users/{id}/mcp-keys`; `mcp_key.manage_all`, só admin).
+ */
+export function useUserMcpKeys(userId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: mcpKeysKeys.ofUser(userId),
+    queryFn: async ({ signal }): Promise<McpKey[]> => {
+      const { data } = await api.GET('/api/v1/users/{id}/mcp-keys', {
+        params: { path: { id: userId } },
+        signal,
+      });
+      if (!data) throw new Error('GET /api/v1/users/{id}/mcp-keys respondeu sem corpo');
+      return data.items;
+    },
+  });
+}
+
 /** Emite uma chave. A resposta é a única que traz o valor. */
 export async function createMcpKey(api: AdminClient, body: CreateMcpKey): Promise<McpKeyCreated> {
   const { data } = await api.POST('/api/v1/mcp-keys', { body });
@@ -55,7 +75,10 @@ export async function createMcpKey(api: AdminClient, body: CreateMcpKey): Promis
   return data;
 }
 
-/** Revoga uma chave ativa ou expirada; ela continua na lista como histórico. */
+/**
+ * Revoga uma chave ativa ou expirada; ela continua na lista como histórico. Serve à própria
+ * chave e, para o admin (`mcp_key.manage_all`), à de qualquer usuário.
+ */
 export async function revokeMcpKey(api: AdminClient, id: string): Promise<void> {
   await api.DELETE('/api/v1/mcp-keys/{id}', { params: { path: { id } } });
 }

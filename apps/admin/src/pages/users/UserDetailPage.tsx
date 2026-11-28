@@ -44,6 +44,13 @@ const UserModeration = lazy(() =>
   })),
 );
 
+/* Chaves MCP do usuário (spec 027), só para o admin: também sob demanda. */
+const UserMcpKeys = lazy(() =>
+  import('../../features/mcp-keys/UserMcpKeys').then((module) => ({
+    default: module.UserMcpKeys,
+  })),
+);
+
 type DialogName = 'edit' | 'suspend' | 'reactivate' | 'sessions' | 'reveal' | 'password' | 'role';
 
 /**
@@ -240,6 +247,12 @@ function UserOverview({ user }: { user: UserDetail }) {
           (user.role === 'student' ? can('users.suspend') : can('staff.manage')) ? (
             <Suspense fallback={<LoadingState label={t('common.loadingPage')} />}>
               <UserModeration id={user.id} warn={canSuspend} />
+            </Suspense>
+          ) : null}
+
+          {can('mcp_key.manage_all') ? (
+            <Suspense fallback={<LoadingState label={t('common.loadingPage')} />}>
+              <UserMcpKeys user={user} />
             </Suspense>
           ) : null}
 

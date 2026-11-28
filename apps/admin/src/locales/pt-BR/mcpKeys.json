@@ -55,6 +55,14 @@
   "revokeTitle": "Revogar a chave?",
   "revokeMessage": "Quem usa esta chave perde o acesso na hora. A chave continua na lista como histórico e não pode ser reativada.",
   "revoked": "Chave “{{name}}” revogada.",
+  "audit": "Ver na auditoria",
+  "auditLabel": "Ver na auditoria os registros da chave {{name}}",
+  "user": {
+    "title": "Chaves MCP",
+    "region": "Chaves MCP de {{name}}",
+    "empty": "Nenhuma chave emitida",
+    "emptyText": "Este usuário nunca emitiu uma chave MCP. Só a própria pessoa emite as suas chaves."
+  },
   "errors": {
     "forbidden": "Você não tem permissão para gerir chaves MCP.",
     "limit": "Você atingiu o limite de chaves ativas. Revogue uma chave que não usa mais para emitir outra.",

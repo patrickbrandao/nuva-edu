@@ -442,6 +442,13 @@
     "defaultPeriod": "Sem período escolhido, a lista mostra os últimos 30 dias. Cada consulta também fica registrada na auditoria.",
     "system": "Sistema",
     "openEntry": "Abrir o registro {{action}} de {{date}}",
+    "mcpKeyShort": "Chave …{{id}}",
+    "export": {
+      "download": "Exportar CSV",
+      "busy": "Exportando…",
+      "done": "Arquivo CSV da auditoria baixado. A exportação fica registrada na auditoria.",
+      "error": "Não foi possível exportar a auditoria. {{reason}}"
+    },
     "columns": {
       "createdAt": "Quando",
       "actor": "Ator",
@@ -478,6 +485,9 @@
       "byActor": "Filtrar pelos registros de {{name}}",
       "actor": "Ator: {{name}}",
       "removeActor": "Remover o filtro do ator {{name}}",
+      "byMcpKey": "Filtrar pelos registros da chave MCP {{id}}",
+      "mcpKey": "Chave MCP: {{id}}",
+      "removeMcpKey": "Remover o filtro da chave MCP {{id}}",
       "apply": "Aplicar filtros",
       "clear": "Limpar filtros",
       "periodOrder": "A data final precisa ser igual ou depois da inicial.",

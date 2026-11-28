@@ -3,10 +3,7 @@ import {
   AdminEmpty,
   AdminField,
   AdminPageHeader,
-  AdminStatus,
-  AdminTable,
   Alert,
-  ConfirmDialog,
   Dialog,
   LoadingState,
   useToast,
@@ -17,37 +14,19 @@ import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '../../api/action';
 import { useApi } from '../../api/client';
-import { QueryErrorState, useProblemText } from '../../api/problems';
-import { formatDateTime } from '../../format';
+import { QueryErrorState } from '../../api/problems';
 import { useRuntimeConfig } from '../../runtime/useRuntimeConfig';
+import { McpKeysTable, useMcpKeyError } from './McpKeysTable';
 import {
   createMcpKey,
   MCP_KEY_NAME_MAX,
-  MCP_KEY_VALUE_PREFIX,
-  type McpKey,
   type McpKeyCreated,
   type McpKeyField,
-  type McpKeyStatus,
   mcpKeyErrorField,
-  mcpKeyErrorText,
   mcpKeysKeys,
-  revokeMcpKey,
   useMcpKeys,
 } from './queries';
 import '../../i18n/bundles/mcpKeys';
-
-const STATUS_TONE: Record<McpKeyStatus, string> = {
-  active: 'green',
-  expired: 'amber',
-  revoked: 'gray',
-};
-
-/** Frase de um erro das chaves: a do código, quando há, ou a genérica. */
-function useMcpKeyError() {
-  const { t } = useTranslation();
-  const problemText = useProblemText();
-  return (error: unknown): string => mcpKeyErrorText(t, error) ?? problemText(error).text;
-}
 
 /**
  * Chaves MCP (spec 006, `/chaves-mcp`; spec 027, "Chaves"): as chaves do próprio usuário, a
@@ -57,105 +36,13 @@ function useMcpKeyError() {
  */
 export function McpKeysPage() {
   const { t } = useTranslation();
-  const api = useApi();
-  const toast = useToast();
   const queryClient = useQueryClient();
-  const message = useMcpKeyError();
   const list = useMcpKeys();
   const keys = list.data ?? [];
   const [creating, setCreating] = useState(false);
   const [issued, setIssued] = useState<McpKeyCreated | null>(null);
-  const [revoking, setRevoking] = useState<McpKey | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: mcpKeysKeys.all });
-  const revoke = useAction((key: McpKey) => revokeMcpKey(api, key.id));
-
-  const onRevoke = async () => {
-    if (!revoking) return;
-    const key = revoking;
-    const result = await revoke.run(key);
-    setRevoking(null);
-    if (result.ok) toast.success(t('mcpKeys.revoked', { name: key.name }));
-    else toast.error(message(result.error), { title: key.name });
-    // Também na recusa: `409` e `404` dizem que a lista em tela está velha.
-    await refresh();
-  };
-
-  const columns = [
-    {
-      id: 'name',
-      label: t('mcpKeys.columns.name'),
-      render: (key: McpKey) => (
-        <span className="flex flex-col gap-0.5">
-          <span>{key.name}</span>
-          <span className="text-xs font-normal text-ink-3">
-            {t('mcpKeys.prefix', { prefix: `${MCP_KEY_VALUE_PREFIX}${key.keyPrefix}` })}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: 'status',
-      label: t('mcpKeys.columns.status'),
-      render: (key: McpKey) => (
-        <AdminStatus dot tone={STATUS_TONE[key.status]}>
-          {t(`mcpKeys.status.${key.status}`)}
-        </AdminStatus>
-      ),
-    },
-    {
-      id: 'createdAt',
-      label: t('mcpKeys.columns.createdAt'),
-      render: (key: McpKey) => formatDateTime(key.createdAt),
-    },
-    {
-      id: 'expiresAt',
-      label: t('mcpKeys.columns.expiresAt'),
-      render: (key: McpKey) =>
-        key.expiresAt ? formatDateTime(key.expiresAt) : t('mcpKeys.noExpiry'),
-    },
-    {
-      id: 'lastUsed',
-      label: t('mcpKeys.columns.lastUsed'),
-      render: (key: McpKey) =>
-        !key.lastUsedAt
-          ? t('mcpKeys.neverUsed')
-          : key.lastUsedIp
-            ? t('mcpKeys.lastUsedFrom', {
-                date: formatDateTime(key.lastUsedAt),
-                ip: key.lastUsedIp,
-              })
-            : formatDateTime(key.lastUsedAt),
-    },
-    {
-      id: 'revoked',
-      label: t('mcpKeys.columns.revoked'),
-      render: (key: McpKey) =>
-        !key.revokedAt
-          ? t('mcpKeys.notRevoked')
-          : key.revokedBy
-            ? t('mcpKeys.revokedBy', {
-                date: formatDateTime(key.revokedAt),
-                name: key.revokedBy.name,
-              })
-            : formatDateTime(key.revokedAt),
-    },
-    {
-      id: 'actions',
-      label: t('mcpKeys.columns.actions'),
-      render: (key: McpKey) =>
-        key.status === 'revoked' ? null : (
-          <AdminButton
-            size="sm"
-            disabled={revoke.busy}
-            aria-label={t('mcpKeys.revokeLabel', { name: key.name })}
-            onClick={() => setRevoking(key)}
-          >
-            {t('mcpKeys.revoke')}
-          </AdminButton>
-        ),
-    },
-  ];
 
   return (
     <>
@@ -179,21 +66,20 @@ export function McpKeysPage() {
           retrying={list.isFetching}
         />
       ) : (
-        <section aria-label={t('mcpKeys.region')}>
-          <AdminTable
-            columns={columns}
-            rows={keys}
-            empty={
-              <AdminEmpty
-                icon={<KeyRound aria-hidden="true" />}
-                title={t('mcpKeys.empty')}
-                text={t('mcpKeys.emptyText')}
-              >
-                <AdminButton onClick={() => setCreating(true)}>{t('mcpKeys.create')}</AdminButton>
-              </AdminEmpty>
-            }
-          />
-        </section>
+        <McpKeysTable
+          keys={keys}
+          regionLabel={t('mcpKeys.region')}
+          onChanged={refresh}
+          empty={
+            <AdminEmpty
+              icon={<KeyRound aria-hidden="true" />}
+              title={t('mcpKeys.empty')}
+              text={t('mcpKeys.emptyText')}
+            >
+              <AdminButton onClick={() => setCreating(true)}>{t('mcpKeys.create')}</AdminButton>
+            </AdminEmpty>
+          }
+        />
       )}
       {creating ? (
         <CreateMcpKeyDialog
@@ -206,18 +92,6 @@ export function McpKeysPage() {
         />
       ) : null}
       {issued ? <IssuedMcpKeyDialog issued={issued} onClose={() => setIssued(null)} /> : null}
-      <ConfirmDialog
-        open={revoking !== null}
-        onCancel={() => setRevoking(null)}
-        onConfirm={() => void onRevoke()}
-        title={t('mcpKeys.revokeTitle')}
-        itemName={revoking?.name ?? ''}
-        message={t('mcpKeys.revokeMessage')}
-        confirmLabel={t('mcpKeys.revoke')}
-        cancelLabel={t('common.cancel')}
-        closeLabel={t('common.close')}
-        busy={revoke.busy}
-      />
     </>
   );
 }

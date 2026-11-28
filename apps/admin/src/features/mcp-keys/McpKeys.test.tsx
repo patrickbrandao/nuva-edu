@@ -342,6 +342,22 @@ describe('chaves MCP', () => {
     expect(calls(view.fetchMock)).toContain(REVOKE_API);
   });
 
+  it('admin vai de cada chave aos registros dela na auditoria; gerente não vê o link', async () => {
+    const first = open({ [LIST_API]: mcpKeyList([mcpKey()]) });
+    await table();
+    expect(
+      screen
+        .getByRole('link', { name: 'Ver na auditoria os registros da chave Agente de suporte' })
+        .getAttribute('href'),
+    ).toBe(`/auditoria?mcpKeyId=${MCP_KEY_ID}`);
+    first.unmount();
+
+    open({ [LIST_API]: mcpKeyList([mcpKey()]) }, 'manager');
+    await table();
+    expect(screen.queryByRole('link', { name: /Ver na auditoria/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Revogar a chave Agente de suporte' })).toBeTruthy();
+  });
+
   it('cancelar a confirmação não revoga', async () => {
     const user = userEvent.setup();
     const view = open({ [LIST_API]: mcpKeyList([mcpKey()]), [REVOKE_API]: noContent });

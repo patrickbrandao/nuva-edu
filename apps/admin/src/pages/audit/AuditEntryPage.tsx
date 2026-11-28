@@ -9,6 +9,7 @@ import {
   AdminStatus,
   Alert,
   LoadingState,
+  TextLink,
 } from '@nuva-edu/ui';
 import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +18,7 @@ import { type AuditEntryDetail, useAuditEntry } from '../../api/audit';
 import { QueryErrorState } from '../../api/problems';
 import { formatDateTime } from '../../format';
 import { usePageCrumb } from '../../shell/crumbs';
-import { AUDIT_PATH, OUTCOME_TONE } from './AuditPage';
+import { AUDIT_PATH, auditPathForMcpKey, OUTCOME_TONE } from './AuditPage';
 
 type Json = Record<string, unknown>;
 
@@ -83,7 +84,21 @@ function EntryView({ entry }: { entry: AuditEntryDetail }) {
         </AdminStatus>
       ),
     },
-    ...(entry.mcpKeyId ? [{ label: t('audit.entry.mcpKey'), value: entry.mcpKeyId }] : []),
+    ...(entry.mcpKeyId
+      ? [
+          {
+            label: t('audit.entry.mcpKey'),
+            value: (
+              <TextLink
+                href={auditPathForMcpKey(entry.mcpKeyId)}
+                aria-label={t('audit.filters.byMcpKey', { id: entry.mcpKeyId })}
+              >
+                {entry.mcpKeyId}
+              </TextLink>
+            ),
+          },
+        ]
+      : []),
     { label: t('audit.entry.ip'), value: entry.ip ?? none },
     { label: t('audit.entry.userAgent'), value: entry.userAgent ?? none },
     { label: t('audit.entry.requestId'), value: entry.requestId ?? none },
