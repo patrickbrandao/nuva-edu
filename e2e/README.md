@@ -49,6 +49,27 @@ ambiente. Quando algo continua fora do ar, o erro traz a URL que não respondeu 
   - O vídeo das aulas é `fixtures/aula.webm` (3 s, VP9), servido pelo próprio teste com
     `context.route` num host fictício (`support/fase2.ts`): nada sai para provedor de vídeo.
   - O texto do PDF é lido por `support/pdf.ts`, um leitor mínimo para o que o Chromium gera.
+- Fluxos do critério de saída da Fase 4 em `tests/fase4.spec.ts` (projeto `fase4`; apoio em
+  `support/fase4.ts`): tópico da aula e comentário no player, leitura só com direito e perda de
+  acesso; Markdown perigoso inerte e imagem `https` sob a CSP dos dois sites (imagem servida pelo
+  teste num host fictício); denúncia, ocultação por cinco denunciantes e moderação do gerente com
+  auditoria; chamado com sino, e-mail, nota interna e `ticket.autoclose`; relato de link somado e
+  suspensão `full`/`posting`; evento restrito (bloqueio, janela de 15 minutos, lembrete, gravação,
+  cancelamento); novidade (público, agendamento real de 8 s, fixação, contador por SSE); sino do
+  admin (titular, `401`); preferências e descadastro.
+  - Tempo: o lembrete sai na hora porque o evento nasce a menos de 30 minutos do início, e a janela
+    do link abre com um `PATCH` do horário; só o `ticket.autoclose` precisa de relógio de teste
+    (`ageResolvedTicket` envelhece `resolved_at` e enfileira a tarefa; o worker real fecha).
+  - Eventos e novidades com aviso usam público `product`: público `all` notificaria todas as contas
+    deixadas pelas execuções anteriores.
+  - O projeto roda depois de `chromium`, `fase1` e `fase2`: em paralelo com eles, os pedidos sem
+    sessão (aluno suspenso, descadastro) e o preparo pelo admin inicial estouravam os limites de
+    taxa por IP (60/min sem sessão) e da sessão única do admin (300/min), e derrubavam os testes da
+    Fase 1. Pelo mesmo motivo o preparo usa a sessão de um gerente novo por teste; o admin inicial
+    fica para o preço do curso e a auditoria. O `fase1-termos` espera por este projeto.
+  - `test.fixme` "sino do admin recupera a central quando o stream volta": defeito das tarefas 780
+    e 781. O modo offline do Chromium não derruba um stream SSE já aberto, então a queda real de
+    uma conexão viva não é coberta.
 - CSP dos players (tarefa 065): `tests/fase2/csp-players.spec.ts` abre uma aula de cada provedor da
   spec 009 num curso aberto e falha se o documento do classroom registrar `securitypolicyviolation`
   ou erro "Content Security Policy" no console (a vigia é `support/csp.ts`; `tests/csp-vigia.spec.ts`

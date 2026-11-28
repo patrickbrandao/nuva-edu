@@ -29,7 +29,7 @@ export default defineConfig({
     {
       name: 'chromium',
       dependencies: ['setup'],
-      testIgnore: /fase[12]\//,
+      testIgnore: /fase[12]\/|fase4\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'] },
     },
     // Fluxos do critério de saída da Fase 1. Esperam a vez das operações de autenticação
@@ -45,9 +45,20 @@ export default defineConfig({
     },
     {
       name: 'fase1-termos',
-      dependencies: ['fase1', 'fase2'],
+      dependencies: ['fase1', 'fase2', 'fase4'],
       testMatch: /fase1\/termos\.spec\.ts$/,
       timeout: 300_000,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    // Fluxos do critério de saída da Fase 4 (fórum, moderação, chamados, eventos, novidades,
+    // notificações). Rodam depois dos demais: junto deles, os pedidos sem sessão (aluno suspenso,
+    // descadastro) e o preparo pelo admin inicial estouram os limites de taxa por IP e por sessão
+    // que os outros projetos dividem. Os termos da Fase 1 esperam por eles, pelas sessões de aluno.
+    {
+      name: 'fase4',
+      dependencies: ['setup', 'chromium', 'fase1', 'fase2'],
+      testMatch: /fase4\.spec\.ts$/,
+      timeout: 240_000,
       use: { ...devices['Desktop Chrome'] },
     },
     // Fluxos do critério de saída da Fase 2 (catálogo, aprendizado, certificados). Esperam o
