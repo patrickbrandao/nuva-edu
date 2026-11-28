@@ -133,6 +133,7 @@ export * from './modules/jobs/subscriptions.ts';
 export * from './modules/jobs/tickets.ts';
 export * from './modules/learning/index.ts';
 export * from './modules/markdown/index.ts';
+export * from './modules/mcp/index.ts';
 export {
   type AdminForumTopicPatch,
   applyForumModerationAction,

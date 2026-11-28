@@ -29,7 +29,7 @@ Os módulos da Fase 1 (`accounts`, `audit`, `images`, `jobs`, `notifications`, `
 | `notifications` | Notificações e e-mail; tipo sem modelo no worker fica em `PendingTemplateEmailType` até o modelo chegar (hoje nenhum) | 024 |
 | `announcements` | Novidades: gestão pela equipe (`admin.ts`, escopo em `permissions/announcements.ts`), publicação imediata e agendada (`publish.ts`), mural e contador do aluno (`classroom.ts`); o SSE do contador fica em `stream/announcements.ts` | 025 |
 | `moderation` | Denúncias e moderação | 026 |
-| `mcp` | Chaves MCP | 027 |
+| `mcp` | Chaves MCP: emissão, listagem e revogação para a admin-api (`keys.ts`), autenticação de cada chamada a `/mcp` (`authenticate.ts`), revogação no rebaixamento do emissor (`revocation.ts`, chamada por `accounts/management/roles.ts`) e expurgo do worker (`purge.ts`). O valor da chave só existe no retorno da emissão | 027 |
 | `audit` | Auditoria | 028 |
 | `images` | Imagens | 029 |
 | `privacy` | Termos, exportação e exclusão (LGPD) | 030 |

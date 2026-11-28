@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Database } from '../../../db/database.ts';
 import { validationFailed } from '../../../errors/domain-error.ts';
 import { recordAudit } from '../../audit/record.ts';
+import { revokeMcpKeysOfUser, roleCanHoldMcpKeys } from '../../mcp/revocation.ts';
 import { enqueueEmail } from '../../notifications/outbox.ts';
 import { assertUserManagement } from '../../permissions/management.ts';
 import { isRole } from '../../permissions/roles.ts';
@@ -24,8 +25,9 @@ import { readUserDetail, type UserDetail } from './views.ts';
  * do usuário no site admin, enfileira `account.role_changed` e grava `user.set_role` com o antes
  * e o depois. O mesmo papel de antes não muda nada e só devolve a ficha.
  *
- * Fora da Fase 1: cursos do ex-instrutor sem dono e chaves MCP revogadas entram com as tabelas
- * de cursos e de chaves (Fases 2 e 5).
+ * Rebaixar para `instructor` ou `student` revoga, na mesma transação, as chaves MCP ainda não
+ * revogadas do usuário, com `revoked_by` igual ao ator e um `mcp_key.revoke` por chave
+ * (`details.reason = role_changed`); `admin` para `manager` mantém as chaves (spec 027).
  */
 export async function setUserRole(
   db: Database,
@@ -55,12 +57,27 @@ export async function setUserRole(
       .execute();
     const sessionsRevoked = await revokeUserSessions(trx, current.id, { site: 'admin' });
     await enqueueEmail(trx, { userId: current.id, type: 'account.role_changed', data: { role } });
+    const auditContext = managementAuditContext(request);
+    const mcpKeysRevoked = roleCanHoldMcpKeys(role)
+      ? 0
+      : await revokeMcpKeysOfUser(trx, {
+          userId: current.id,
+          revokedBy: request.actor.id,
+          context: auditContext,
+          reason: 'role_changed',
+        });
     await recordAudit(trx, {
-      context: managementAuditContext(request),
+      context: auditContext,
       action: 'user.set_role',
       targetType: 'user',
       targetId: current.id,
-      details: { before: { role: current.role }, after: { role }, sessionsRevoked },
+      details: {
+        before: { role: current.role },
+        after: { role },
+        sessionsRevoked,
+        // Nome sem `key`: a redação da auditoria mascara todo campo que o contenha.
+        mcpRevoked: mcpKeysRevoked,
+      },
     });
     return readUserDetail(trx, current.id);
   });
