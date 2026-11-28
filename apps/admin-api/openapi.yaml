@@ -7767,7 +7767,6 @@ paths:
       tags:
         - announcements
       summary: Listar novidades
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Novidades ao alcance de quem gere, em qualquer estado, da mais nova para a mais antiga (pela
@@ -7809,7 +7808,6 @@ paths:
       tags:
         - announcements
       summary: Criar novidade
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Cria a novidade sempre como rascunho (`draft`); publicar ou agendar é
@@ -7867,7 +7865,6 @@ paths:
       tags:
         - announcements
       summary: Ler novidade
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         A novidade como a equipe a vê, em qualquer estado. `manager` e `admin` gerem todas as
@@ -7903,7 +7900,6 @@ paths:
       tags:
         - announcements
       summary: Editar novidade
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Edita a novidade em qualquer estado, menos `archived` (`409` `announcement_archived`). Campo
@@ -7972,7 +7968,6 @@ paths:
       tags:
         - announcements
       summary: Apagar novidade
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Apaga a novidade em qualquer estado, junto com a publicação agendada, com registro
@@ -8009,7 +8004,6 @@ paths:
       tags:
         - announcements
       summary: Publicar ou agendar novidade
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Publica agora ou agenda, a partir de `draft` ou de `scheduled`. O corpo é opcional: sem
@@ -8072,7 +8066,6 @@ paths:
       tags:
         - announcements
       summary: Cancelar o agendamento
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Devolve a novidade agendada a rascunho (`draft`, sem `publishAt`) e tira a publicação da fila,
@@ -8116,7 +8109,6 @@ paths:
       tags:
         - announcements
       summary: Arquivar novidade
-      x-nuva-pending: true
       x-permission: announcement.publish
       description: |
         Tira a novidade publicada da lista do aluno sem apagá-la, solta a fixação e grava

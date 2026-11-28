@@ -5090,7 +5090,6 @@ paths:
       tags:
         - announcements
       summary: Mural de novidades
-      x-nuva-pending: true
       x-permission: account.self_service
       description: |
         Novidades publicadas do público do usuário (`specs/025-novidades.md`, RF-03), com as fixadas
@@ -5139,7 +5138,6 @@ paths:
       tags:
         - announcements
       summary: Contador de novidades não lidas
-      x-nuva-pending: true
       x-permission: account.self_service
       description: |
         Número que o menu mostra (`specs/025-novidades.md`, "Não lidas"): novidades publicadas,
@@ -5173,7 +5171,6 @@ paths:
       tags:
         - announcements
       summary: Marcar o mural como visto
-      x-nuva-pending: true
       x-permission: account.self_service
       description: |
         Abrir o mural marca todas as novidades visíveis como lidas: grava a hora do servidor como
@@ -5209,7 +5206,6 @@ paths:
       tags:
         - announcements
       summary: Ler novidade
-      x-nuva-pending: true
       x-permission: account.self_service
       description: |
         Uma novidade publicada do público do usuário. Rascunho, agendada, arquivada, fora do público
