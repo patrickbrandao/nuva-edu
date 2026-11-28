@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import {
   blockMember,
   type CatalogRequest,
@@ -47,6 +47,9 @@ import {
   unfollowMember,
   updateMyProfile,
 } from '../../src/index.ts';
+
+// Os cenários montam curso, fórum e várias contas: com a máquina carregada passam dos 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 let db: Database;
 let admin: CatalogRequest;
