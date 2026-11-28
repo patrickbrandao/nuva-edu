@@ -298,6 +298,64 @@ describe('envio', () => {
     expect((await countMine()).images).toBe(0);
   });
 
+  it('content_image de instrutor, gerente e admin grava a 1600 de proporção original e é entregue', async () => {
+    for (const role of ['instructor', 'manager', 'admin']) {
+      const user = await createUser(role);
+      const result = await uploadImage(
+        db,
+        { uploader: user, site: 'admin', purpose: 'content_image', data: await png(1200, 800) },
+        { limits: LIMITS },
+      );
+      expect(result).toMatchObject({ purpose: 'content_image', width: 1200, height: 800 });
+      expect(result.variants).toEqual([
+        { width: 1600, height: 1067, url: `/api/v1/images/${result.id}/1600.webp` },
+      ]);
+      const delivered = await getImageVariant(db, result.id, '1600');
+      const meta = await sharp(delivered.data).metadata();
+      expect([meta.width, meta.height]).toEqual([1600, 1067]);
+      await expectDomainError(getImageVariant(db, result.id, '480'), 404, 'not_found');
+    }
+  });
+
+  it('content_image retrato 600×2400 grava só a 1600, com o maior lado no nome', async () => {
+    const manager = await createUser('manager');
+    const result = await uploadImage(
+      db,
+      { uploader: manager, site: 'admin', purpose: 'content_image', data: await png(600, 2400) },
+      { limits: LIMITS },
+    );
+    expect(result).toMatchObject({ purpose: 'content_image', width: 600, height: 2400 });
+    const rows = await sql<{ width: number; height: number; data: Buffer }>`
+      SELECT width, height, data FROM image_variants
+      WHERE image_id = ${result.id} ORDER BY width`.execute(db);
+    expect(rows.rows.map((row) => [row.width, row.height])).toEqual([[1600, 1600]]);
+    const meta = await sharp(rows.rows[0]?.data).metadata();
+    expect([meta.width, meta.height]).toEqual([400, 1600]);
+  });
+
+  it('content_image por aluno no admin, ou pelo classroom, é 403 permission_denied sem gravar', async () => {
+    const attempts = [
+      ['student', 'admin'],
+      ['student', 'classroom'],
+      ['instructor', 'classroom'],
+      ['manager', 'classroom'],
+      ['admin', 'classroom'],
+    ] as const;
+    for (const [role, site] of attempts) {
+      const user = await createUser(role);
+      await expectDomainError(
+        uploadImage(
+          db,
+          { uploader: user, site, purpose: 'content_image', data: await png() },
+          { limits: LIMITS },
+        ),
+        403,
+        'permission_denied',
+      );
+    }
+    expect((await countMine()).images).toBe(0);
+  });
+
   it('recusa tamanho acima do limite com 413 e tipo errado com 415, sem gravar', async () => {
     const user = await createUser();
     await expectDomainError(

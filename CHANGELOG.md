@@ -6,6 +6,7 @@ Detalhe das decisões em `specs/decisions/`.
 ## [Não lançado]
 
 ### Adicionado
+- núcleo: o site admin passa a aceitar o envio de `content_image` (capa de novidade, variante 1600 de proporção original) por instrutor, gerente e admin; o classroom segue recusando (task 772).
 - núcleo: imagens aceitam a capa de evento (`event_cover`, 480 e 1280 em 16:9, envio pelo admin por gerente e admin) e o expurgo passa a preservar as capas referenciadas por eventos e novidades (task 770).
 - núcleo: novidades (rascunho, agendamento, publicação e arquivamento, públicos, até três fixadas, contador de não lidas por `announcements_seen_at`, aviso opcional, SSE `announcement.published` e tarefa `announcement.publish`) (task 616).
 - núcleo: calendário e eventos (gestão com escopo do instrutor, públicos `all`/`active`/`product`, status pelo relógio, link só na janela de 15 minutos, repetição semanal, gravações, avisos e lembrete `event.reminder`) (task 609).

@@ -357,6 +357,8 @@ describe('regras de envio e entrega', () => {
         role === 'manager' || role === 'admin',
       );
       expect(canUploadImagePurpose('classroom', role, 'event_cover')).toBe(false);
+      expect(canUploadImagePurpose('admin', role, 'content_image')).toBe(role !== 'student');
+      expect(canUploadImagePurpose('classroom', role, 'content_image')).toBe(false);
       expect(canUploadImagePurpose('admin', role, 'school_logo')).toBe(role === 'admin');
       expect(canUploadImagePurpose('classroom', role, 'school_logo')).toBe(false);
     }
@@ -379,19 +381,24 @@ describe('regras de envio e entrega', () => {
     ]);
   });
 
-  it('case_image e content_image são processáveis, mas nenhum site aceita o envio', async () => {
+  it('case_image é processável, mas nenhum site aceita o envio; content_image só no admin', async () => {
     expect(IMAGE_VARIANT_SPECS.case_image).toEqual({ widths: [480, 1600] });
     expect(IMAGE_VARIANT_SPECS.content_image).toEqual({ widths: [1600] });
     expect((await processImage(await solid(800, 600, 'png'), 'case_image')).variants).toHaveLength(
       2,
     );
-    for (const purpose of ['case_image', 'content_image'] as const) {
-      for (const site of ['classroom', 'admin'] as const) {
-        for (const role of ['student', 'instructor', 'manager', 'admin']) {
-          expect(canUploadImagePurpose(site, role, purpose)).toBe(false);
-        }
+    for (const site of ['classroom', 'admin'] as const) {
+      for (const role of ['student', 'instructor', 'manager', 'admin']) {
+        expect(canUploadImagePurpose(site, role, 'case_image')).toBe(false);
       }
     }
+    expect(
+      domainErrorCode(() => assertCanUploadImagePurpose('classroom', 'admin', 'content_image')),
+    ).toBe('permission_denied');
+    expect(
+      domainErrorCode(() => assertCanUploadImagePurpose('admin', 'student', 'content_image')),
+    ).toBe('permission_denied');
+    expect(() => assertCanUploadImagePurpose('admin', 'instructor', 'content_image')).not.toThrow();
   });
 
   it('finalidades, larguras de variante e limites', () => {

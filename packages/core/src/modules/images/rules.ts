@@ -34,8 +34,8 @@ export interface ImageVariantSpec {
 
 /**
  * Finalidades implementadas e as variantes de cada uma (spec 029, "Finalidades e variantes").
- * `case_image` e `content_image` ficam processáveis, mas nenhum site aceita o envio delas por
- * enquanto (ver `UPLOAD_RULES`).
+ * `case_image` fica processável, mas nenhum site aceita o envio dela por enquanto (ver
+ * `UPLOAD_RULES`).
  */
 export const IMAGE_VARIANT_SPECS: Readonly<Partial<Record<ImagePurpose, ImageVariantSpec>>> = {
   avatar: { widths: [64, 256], aspect: 1 },
@@ -45,7 +45,7 @@ export const IMAGE_VARIANT_SPECS: Readonly<Partial<Record<ImagePurpose, ImageVar
   event_cover: { widths: [480, 1280], aspect: 16 / 9 },
   // Fase 6 (spec 022): galeria dos cases, sem corte.
   case_image: { widths: [480, 1600] },
-  // Sem uso no plano atual (spec 029); definida para um recurso futuro.
+  // Fase 4 (spec 025): capa de novidade, sem corte, enviada pela equipe no site admin.
   content_image: { widths: [1600] },
   // Fase 4: identidade da escola, enviada só pelo `admin` (spec 029, "Fluxo de envio").
   school_logo: { widths: [64, 256, 512] },
@@ -60,14 +60,16 @@ type UploadRule = 'any' | readonly string[];
 /**
  * Finalidades aceitas por site e os papéis que podem enviá-las. O classroom aceita `avatar` de
  * qualquer usuário; o admin aceita `product_cover` de `instructor`, `manager` e `admin` (Fase 2),
- * `event_cover` de `manager` e `admin` e `school_logo` só de `admin` (Fase 4). `case_image` e
- * `content_image` não entram em nenhum site.
+ * `event_cover` de `manager` e `admin`, `content_image` de `instructor`, `manager` e `admin` (a
+ * capa de novidade, de quem cria novidades: spec 025, RF-01) e `school_logo` só de `admin`
+ * (Fase 4). O classroom não aceita `content_image`; `case_image` não entra em nenhum site.
  */
 const UPLOAD_RULES: Readonly<Record<ImageUploadSite, Partial<Record<ImagePurpose, UploadRule>>>> = {
   classroom: { avatar: 'any' },
   admin: {
     product_cover: ['instructor', 'manager', 'admin'],
     event_cover: ['manager', 'admin'],
+    content_image: ['instructor', 'manager', 'admin'],
     school_logo: ['admin'],
   },
 };
