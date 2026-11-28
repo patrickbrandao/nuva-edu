@@ -1,6 +1,7 @@
 import type { Database } from '../../db/database.ts';
 import { notFound } from '../../errors/domain-error.ts';
 import { isImageId } from '../images/image-url.ts';
+import { refreshProfileCompleteness } from '../profiles/completeness.ts';
 import { imagePurposeMismatch } from './errors.ts';
 import { avatarUrlFor } from './session-view.ts';
 
@@ -35,10 +36,14 @@ export async function setAvatar(
     }
     imageId = image.id;
   }
-  await db
-    .insertInto('profiles')
-    .values({ userId: input.userId, avatarImageId: imageId })
-    .onConflict((oc) => oc.column('userId').doUpdateSet({ avatarImageId: imageId }))
-    .execute();
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .insertInto('profiles')
+      .values({ userId: input.userId, avatarImageId: imageId })
+      .onConflict((oc) => oc.column('userId').doUpdateSet({ avatarImageId: imageId }))
+      .execute();
+    // A foto é um item da completude do perfil (spec 019).
+    await refreshProfileCompleteness(trx, input.userId);
+  });
   return { avatarUrl: avatarUrlFor(imageId) };
 }

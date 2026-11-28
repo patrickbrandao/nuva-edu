@@ -21,7 +21,7 @@ Os módulos da Fase 1 (`accounts`, `audit`, `images`, `jobs`, `notifications`, `
 | `notes` | Anotações por aula e avulsas, privadas do dono | 016 |
 | `forum` | Fórum | 017 |
 | `events` | Calendário e eventos: gestão pela equipe (`admin.ts`, escopo em `permissions/events.ts`), agenda, link e gravações do aluno (`classroom.ts`) e lembrete do worker (`reminders.ts`). O público (`all`, `active`, `product`) é o de `entitlements/audience.ts`, comum às novidades | 018 |
-| `profiles` | Perfil, seguir, diretório | 019 |
+| `profiles` | Perfil, seguir, bloqueio, diretório e presença (910): handle (reservados, geração no cadastro, troca a cada 30 dias, `handle.ts`), completude com o cache e o `profile.completed` (`completeness.ts`), edição e capa (`edit.ts`), leituras do dono, de terceiros e da ficha do admin (`view.ts`), seguir e bloquear (`social.ts`), diretório, destaques e `touchLastSeen` (`directory.ts`) e a atividade no fórum filtrada pelo observador (`activity.ts`). Nenhuma leitura devolve e-mail, documento ou dado de compra. Exporta pelo próprio `index.ts` | 019 |
 | `gamification` | Pontos, níveis, medalhas. Base da Fase 6 (906): lista de ações e tabela de fábrica (`actions.ts`), tipos de regra, ícones e cores de medalha (`badges.ts`); a tabela alterada pelo admin fica em `settings/community.ts` e as tarefas da fila em `jobs/gamification.ts` | 020 |
 | `messages` | Mensagens diretas | 021 |
 | `cases` | Cases | 022 |

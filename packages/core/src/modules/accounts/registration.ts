@@ -4,6 +4,7 @@ import { type FieldError, validationFailed } from '../../errors/domain-error.ts'
 import { enqueueEmail } from '../notifications/outbox.ts';
 import type { Role } from '../permissions/roles.ts';
 import { acceptTerms, assertTermsAccepted } from '../privacy/terms-acceptance.ts';
+import { insertProfileWithHandle } from '../profiles/handle.ts';
 import type { RequestContext } from './context.ts';
 import { assertValidPassword, isValidEmail, normalizeEmail } from './credentials.ts';
 
@@ -23,7 +24,8 @@ export interface CreateAccountInput {
 }
 
 /**
- * Insere a conta e a linha de `profiles` (criada junto com a conta, spec 007 "Avatar"). Não
+ * Insere a conta e a linha de `profiles` (criada junto com a conta, spec 007 "Avatar"), com o
+ * handle derivado do nome e a completude inicial (spec 019, `insertProfileWithHandle`). Não
  * confere se o e-mail já existe: quem chama trava e confere antes (`lockEmail`). Exige transação.
  */
 export async function createAccount(trx: Database, input: CreateAccountInput): Promise<string> {
@@ -41,7 +43,7 @@ export async function createAccount(trx: Database, input: CreateAccountInput): P
     })
     .returning('id')
     .executeTakeFirstOrThrow();
-  await trx.insertInto('profiles').values({ userId: row.id }).execute();
+  await insertProfileWithHandle(trx, { userId: row.id, name: input.name });
   return row.id;
 }
 

@@ -327,7 +327,7 @@ export function imageEtagMatches(ifNoneMatch: string | undefined, etag: string):
 export const SCHOOL_LOGO_SETTING_KEY = 'school.logo_image_id';
 
 /**
- * Condição "a imagem tem referência" (spec 029, "Expurgo"): `profiles.avatar_image_id`, a capa de
+ * Condição "a imagem tem referência" (spec 029, "Expurgo"): `profiles.avatar_image_id` e `profiles.cover_image_id`, a capa de
  * `courses`, `ebooks`, `bundles`, `events` e `announcements` e, sem chave estrangeira, `settings`
  * `school.logo_image_id` (valor JSONB com o UUID em texto). As finalidades novas acrescentam aqui as colunas das tabelas
  * donas.
@@ -335,6 +335,7 @@ export const SCHOOL_LOGO_SETTING_KEY = 'school.logo_image_id';
 function isReferenced(imageIdColumn: Expression<string>): Expression<SqlBool> {
   return sql<SqlBool>`(
     EXISTS (SELECT 1 FROM profiles WHERE profiles.avatar_image_id = ${imageIdColumn})
+    OR EXISTS (SELECT 1 FROM profiles WHERE profiles.cover_image_id = ${imageIdColumn})
     OR EXISTS (SELECT 1 FROM courses WHERE courses.cover_image_id = ${imageIdColumn})
     OR EXISTS (SELECT 1 FROM ebooks WHERE ebooks.cover_image_id = ${imageIdColumn})
     OR EXISTS (SELECT 1 FROM bundles WHERE bundles.cover_image_id = ${imageIdColumn})

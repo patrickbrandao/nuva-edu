@@ -162,6 +162,7 @@ export * from './modules/permissions/events.ts';
 export * from './modules/permissions/index.ts';
 export * from './modules/permissions/tickets.ts';
 export * from './modules/privacy/index.ts';
+export * from './modules/profiles/index.ts';
 export * from './modules/sales/index.ts';
 export * from './modules/sales/refunds.ts';
 export * from './modules/settings/community.ts';

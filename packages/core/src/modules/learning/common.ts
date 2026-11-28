@@ -52,12 +52,17 @@ export function emptyProgress(total: number): ProgressCounts {
 }
 
 /**
- * Único ponto de leitura de `profiles.timezone` (spec 019). A coluna chega com a migration do
- * perfil (tarefa 901); até a tarefa 910 ligar a consulta aqui, ninguém tem fuso próprio e o
- * resultado é `null`, sem ir ao banco.
+ * Único ponto de leitura de `profiles.timezone` (spec 019, "Decisões da Fase 6"): o fuso que o
+ * usuário escolheu em `PATCH /me/profile`, ou `null` (vale o da escola). Aceita transação.
  */
-async function readProfileTimezone(_db: Database, _userId: string): Promise<string | null> {
-  return null;
+async function readProfileTimezone(db: Database, userId: string): Promise<string | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) return null;
+  const row = await db
+    .selectFrom('profiles')
+    .select('timezone')
+    .where('userId', '=', userId)
+    .executeTakeFirst();
+  return row?.timezone ?? null;
 }
 
 /**

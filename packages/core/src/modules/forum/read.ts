@@ -132,6 +132,15 @@ function allTopics(db: Database, user: ForumUser, moderation: boolean) {
   return query;
 }
 
+/**
+ * Os tópicos que o usuário pode ler (categoria visível, oculto só para o autor e a equipe, aula
+ * publicada): a decisão de leitura do fórum, para quem compõe outra consulta sobre ela (a
+ * atividade do perfil, spec 019).
+ */
+export function readableForumTopics(db: Database, user: ForumUser) {
+  return allTopics(db, user, false);
+}
+
 export async function requireForumTopic(
   db: Database,
   user: ForumUser,
