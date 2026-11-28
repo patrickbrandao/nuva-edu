@@ -513,6 +513,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar a auditoria em CSV
+         * @description Só `admin` (`specs/028-auditoria.md`, "Consulta"); a tentativa recusada também é auditada.
+         *     Os mesmos filtros de `listAuditEntries`, sem `limit` nem `cursor`: sem `from` e `to`, os
+         *     últimos 30 dias; janela acima de 366 dias ou filtro inválido: `400` `validation_failed`.
+         *     Permissão e filtros são conferidos antes de a resposta começar.
+         *
+         *     Uma linha por registro, do mais novo para o mais antigo, em fluxo contínuo (sem carregar
+         *     tudo em memória), limitada a 100.000 linhas: acima disso o arquivo sai truncado, sem
+         *     erro. UTF-8 com BOM, separador `;`, CRLF e cabeçalho com as colunas, nesta ordem: `id`,
+         *     `created_at`, `actor_id`, `actor_name`, `actor_role`, `origin`, `mcp_key_id`, `action`,
+         *     `target_type`, `target_id`, `target_name`, `outcome`, `ip`, `user_agent`, `request_id`,
+         *     `details`. Datas em ISO 8601 UTC; `details` vai como JSON numa coluna; campos vazios
+         *     quando o dado não existe. Cada arquivo grava um `audit.export`, com os filtros, o número
+         *     de linhas e se o limite truncou o resultado; não grava `audit.search`. O conteúdo não vai
+         *     para logs.
+         */
+        get: operations["exportAuditCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit/{id}": {
         parameters: {
             query?: never;
@@ -6408,6 +6441,24 @@ export interface components {
             };
         };
         /**
+         * @description A auditoria em CSV, uma linha por registro (`specs/028-auditoria.md`, "Consulta"), em
+         *     fluxo contínuo: a resposta começa antes de ler todos os registros e não é guardada em
+         *     memória. UTF-8 com BOM, separador `;`, CRLF; no máximo 100.000 linhas; o nome sugerido do
+         *     arquivo é `auditoria-AAAA-MM-DD.csv`. O conteúdo não vai para logs.
+         */
+        AuditCsv: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["NoStore"];
+                "Content-Disposition": components["headers"]["ContentDisposition"];
+                "X-Content-Type-Options": components["headers"]["ContentTypeOptions"];
+                [name: string]: unknown;
+            };
+            content: {
+                "text/csv": string;
+            };
+        };
+        /**
          * @description As vendas em CSV, uma linha por item de pedido (`specs/011-vendas-e-checkout.md`,
          *     "Consulta e exportação"), em fluxo contínuo: a resposta começa antes de ler todos os
          *     pedidos e não é guardada em memória. UTF-8 com BOM, separador `;`, CRLF, decimais com
@@ -7353,6 +7404,37 @@ export interface operations {
                     "application/json": components["schemas"]["AuditEntryPage"];
                 };
             };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    exportAuditCsv: {
+        parameters: {
+            query?: {
+                /** @description Início do período (inclusive). */
+                from?: components["schemas"]["DateTime"];
+                /** @description Fim do período (exclusive). */
+                to?: components["schemas"]["DateTime"];
+                actorId?: components["schemas"]["Uuid"];
+                /** @description Ação exata (`user.suspend`) ou prefixo terminado em `.*` (`user.*`). */
+                action?: string;
+                targetType?: string;
+                targetId?: string;
+                origin?: components["schemas"]["AuditOrigin"];
+                mcpKeyId?: components["schemas"]["Uuid"];
+                outcome?: components["schemas"]["AuditOutcome"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AuditCsv"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
