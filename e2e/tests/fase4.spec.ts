@@ -10,7 +10,7 @@ import { ADMIN_URL, CLASSROOM_URL, USES_LOCAL_COMPOSE } from '../support/env.ts'
 import {
   adminCall,
   adminPage,
-  createStaff,
+  createStaff as createStaffAccount,
   learningPath,
   runTag,
   staffPage,
@@ -24,6 +24,8 @@ import {
   freeCategory,
   grantAccess,
   minutesFromNow,
+  type Notice,
+  notices,
   type Post,
   replyTo,
   SUBJECTS_FASE4,
@@ -52,6 +54,72 @@ interface Announcement {
   title: string;
   status: string;
   pinned: boolean;
+}
+
+/**
+ * O responsável recebe dois `ticket.opened` do mesmo chamado, entregues pelo worker em momentos
+ * diferentes: o da abertura (toda a equipe) e o da atribuição (`data.assigned`). Espera os dois,
+ * separados ou fundidos numa notificação só, antes de o teste zerar a central.
+ */
+async function waitForAssignmentNotice(panel: Page, ticketId: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const opened = (await notices(panel, ADMIN_URL)).filter(
+          (item) => item.type === 'ticket.opened' && item.targetId === ticketId,
+        );
+        const total = opened.reduce((sum, item) => sum + item.count, 0);
+        return total >= 2 && opened.some((item) => item.data.assigned === true || item.count >= 2);
+      },
+      { timeout: 30_000, message: 'avisos de abertura e de atribuição do chamado' },
+    )
+    .toBe(true);
+}
+
+/**
+ * Equipe criada pelo teste em curso. Todo gerente ativo é avisado (sino e e-mail) de cada chamado
+ * e de cada denúncia: gerente esquecido no banco multiplica a fila do worker das execuções
+ * seguintes até os e-mails de confirmação passarem do prazo. Por isso cada teste rebaixa os seus.
+ */
+const createdStaff: string[] = [];
+
+async function createStaff(admin: Page, role: 'instructor' | 'manager', name: string) {
+  const staff = await createStaffAccount(admin, role, name);
+  createdStaff.push(staff.id);
+  return staff;
+}
+
+test.afterEach(async ({ browser }) => {
+  if (createdStaff.length === 0) return;
+  const admin = await adminPage(browser);
+  for (const id of createdStaff.splice(0)) {
+    await adminCall(admin, 'PATCH', `/api/v1/users/${id}/role`, { role: 'student' });
+  }
+  await admin.context().close();
+});
+
+function bellLabel(unread: number): string {
+  if (unread === 0) return 'Notificações: nenhuma não lida';
+  return unread === 1 ? 'Notificações: 1 não lida' : `Notificações: ${unread} não lidas`;
+}
+
+/**
+ * Espera o sino do painel mostrar, sem recarregar, o mesmo total de não lidas da central no
+ * servidor; devolve as não lidas. Todo gerente é avisado dos chamados abertos pelos outros testes
+ * em paralelo, então o total não é fixo: o que o teste afirma é o que há (ou não) entre elas.
+ */
+async function bellInStep(panel: Page, timeout = 30_000): Promise<Notice[]> {
+  let unread: Notice[] = [];
+  await expect
+    .poll(
+      async () => {
+        unread = (await notices(panel, ADMIN_URL)).filter((item) => item.readAt === null);
+        return (await adminBell(panel).getAttribute('aria-label')) === bellLabel(unread.length);
+      },
+      { timeout, message: 'sino do painel igual à central do servidor' },
+    )
+    .toBe(true);
+  return unread;
 }
 
 /**
@@ -136,7 +204,15 @@ test('curso publicado ganha categoria e tópico da aula; comentário no player; 
   await owner.page.getByRole('button', { name: 'Responder', exact: true }).click();
   const composer = owner.page.getByRole('form', { name: 'Responder' });
   await composer.getByLabel('Mensagem').fill(comment);
+  // A prévia do editor já mostra o texto: só a resposta do servidor prova que o comentário foi
+  // gravado antes de a página mudar.
+  const posted = owner.page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith(`/forum/topics/${topicId}/posts`),
+  );
   await composer.getByRole('button', { name: 'Responder', exact: true }).click();
+  expect((await posted).status()).toBe(201);
   await expect(owner.page.getByText(comment)).toBeVisible();
   await owner.page.goto(`${CLASSROOM_URL}/forum/t/${topicId}`);
   await expect(owner.page.getByRole('heading', { name: 'Primeira aula' })).toBeVisible();
@@ -891,23 +967,26 @@ test('sino do admin recebe só o evento do titular, e o stream recusa quem não 
   await adminCall(staff, 'PATCH', `/api/v1/tickets/${ticket.id}`, { assigneeId: assignee.id });
 
   // Os dois gerentes com o painel aberto; cada um zera a própria central.
+  // O titular espera também o aviso da atribuição: se ele chegasse depois do `read-all`,
+  // nasceria como não lida e somaria ao sino.
+  await waitForAssignmentNotice(titular, ticket.id);
   for (const panel of [titular, neighbor]) {
     await waitForNotice(panel, ADMIN_URL, 'ticket.opened', ticket.id);
     await adminCall(panel, 'POST', '/api/v1/notifications/read-all', undefined, 200);
     await panel.goto(`${ADMIN_URL}/`);
-    await expect(adminBell(panel)).toHaveAccessibleName('Notificações: nenhuma não lida');
+    expect((await bellInStep(panel)).filter((item) => item.targetId === ticket.id)).toEqual([]);
   }
 
   // A resposta do aluno vai só ao responsável: o sino dele sobe sem recarregar; o do vizinho não.
   await classroom(page, 'POST', `/tickets/${ticket.id}/messages`, 201, {
     bodyMd: 'Alguma novidade?',
   });
-  await expect(adminBell(titular)).toHaveAccessibleName('Notificações: 1 não lida', {
-    timeout: 30_000,
-  });
   await waitForNotice(titular, ADMIN_URL, 'ticket.user_reply', ticket.id);
+  expect((await bellInStep(titular)).filter((item) => item.targetId === ticket.id)).toEqual([
+    expect.objectContaining({ type: 'ticket.user_reply' }),
+  ]);
   expect(await countNotices(neighbor, ADMIN_URL, 'ticket.user_reply', ticket.id)).toBe(0);
-  await expect(adminBell(neighbor)).toHaveAccessibleName('Notificações: nenhuma não lida');
+  expect((await bellInStep(neighbor)).filter((item) => item.targetId === ticket.id)).toEqual([]);
 
   await adminBell(titular).click();
   await expect(
@@ -918,14 +997,11 @@ test('sino do admin recebe só o evento do titular, e o stream recusa quem não 
   ).toBeVisible();
 });
 
-// DEFEITO (tarefas 780, web-admin, e 781, web-classroom): a central só conferia contador e lista
-// no servidor a partir da SEGUNDA abertura do stream. Se a primeira tentativa falhava (ou se a
-// notificação nascia entre a leitura inicial e a primeira abertura), o sino ficava parado até o
-// próximo evento. As duas correções já estão na `main`, mas o ambiente em que este arquivo foi
-// escrito ainda servia as imagens anteriores: trocar por `test` depois do próximo `pnpm dev:up`.
-// Derrubar um stream já aberto não é possível pelo navegador de teste (o modo offline do
-// Chromium não fecha a conexão SSE viva), então a queda é simulada barrando o stream na carga.
-test.fixme('sino do admin recupera a central quando o stream volta', async ({ browser }) => {
+// As tarefas 780 (web-admin) e 781 (web-classroom) fizeram a central conferir contador e lista no
+// servidor já na primeira abertura do stream. Derrubar um stream já aberto não é possível pelo
+// navegador de teste (o modo offline do Chromium não fecha a conexão SSE viva), então a queda é
+// simulada barrando o stream na carga.
+test('sino do admin recupera a central quando o stream volta', async ({ browser }) => {
   const tag = runTag();
   const admin = await adminPage(browser);
   const staff = await teamPage(browser, admin, tag);
@@ -938,19 +1014,24 @@ test.fixme('sino do admin recupera a central quando o stream volta', async ({ br
     bodyMd: 'Primeira mensagem.',
   });
   await adminCall(staff, 'PATCH', `/api/v1/tickets/${ticket.id}`, { assigneeId: assignee.id });
-  await waitForNotice(titular, ADMIN_URL, 'ticket.opened', ticket.id);
+  await waitForAssignmentNotice(titular, ticket.id);
   await adminCall(titular, 'POST', '/api/v1/notifications/read-all', undefined, 200);
   await titular.route('**/api/v1/stream', (route) => route.abort('connectionfailed'));
   await titular.goto(`${ADMIN_URL}/`);
-  await expect(adminBell(titular)).toHaveAccessibleName('Notificações: nenhuma não lida');
+  // Total que o sino mostra na carga da página, com o stream barrado.
+  await expect(adminBell(titular)).toHaveAccessibleName(/não lidas?$/);
+  const label = (await adminBell(titular).getAttribute('aria-label')) ?? '';
+  const before = Number(/(\d+) não lida/.exec(label)?.[1] ?? 0);
   await classroom(page, 'POST', `/tickets/${ticket.id}/messages`, 201, {
     bodyMd: 'Alguma novidade?',
   });
   await waitForNotice(titular, ADMIN_URL, 'ticket.user_reply', ticket.id);
   await titular.unroute('**/api/v1/stream');
-  await expect(adminBell(titular)).toHaveAccessibleName('Notificações: 1 não lida', {
-    timeout: 90_000,
-  });
+  const unread = await bellInStep(titular, 90_000);
+  expect(unread.length).toBeGreaterThan(before);
+  expect(unread.filter((item) => item.targetId === ticket.id)).toEqual([
+    expect.objectContaining({ type: 'ticket.user_reply' }),
+  ]);
 });
 
 test('preferências por grupo e descadastro por link, sem login', async ({ browser }) => {
