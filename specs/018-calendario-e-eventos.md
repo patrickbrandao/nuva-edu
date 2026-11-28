@@ -40,7 +40,7 @@ A escola faz lives e encontros. O calendário mostra ao aluno o que está aconte
 
 ### Regras
 
-- Campos: título, descrição (Markdown saneado), tipo (`live`, `meeting`, `workshop`, `other`), `starts_at`, `ends_at` (maior que o início, duração máxima de 12 horas), link de transmissão (URL `https`), público, curso relacionado (opcional), aula de gravação (opcional).
+- Campos: título, descrição (Markdown saneado), tipo (`live`, `meeting`, `workshop`, `other`), `starts_at`, `ends_at` (maior que o início, duração máxima de 12 horas), link de transmissão (URL `https`), público, curso relacionado (opcional), aula de gravação (opcional), imagem de capa (opcional, finalidade `event_cover` da [029](029-imagens.md)).
 - Horários guardados em UTC e exibidos no fuso do navegador; o admin informa o horário no fuso do próprio navegador.
 - Recorrência: ao criar, a equipe pode repetir o evento semanalmente por N semanas (1 a 26); o sistema cria N eventos independentes, editáveis um a um.
 - Gravação: `recording_lesson_id` aponta para uma aula; a aba "Gravações" lista eventos passados com gravação, e o acesso à aula segue as regras da própria aula ([014](014-aprendizado-e-progresso.md)).
@@ -52,19 +52,24 @@ A escola faz lives e encontros. O calendário mostra ao aluno o que está aconte
 | Situação | Resposta |
 | --- | --- |
 | Pedir o link fora do público | 403 `event_forbidden` |
-| Pedir o link antes da janela de 15 minutos | 409 `event_not_open`, com o horário de abertura |
-| `ends_at` ≤ `starts_at` ou duração acima de 12 h | 422 |
+| Pedir o link antes da janela de 15 minutos | 409 `event_not_open`, com o horário de abertura (`opensAt`) |
+| Pedir o link depois do fim | 409 `event_ended` |
+| Pedir o link na janela, sem link cadastrado | 409 `event_link_unavailable` |
+| Pedir o link de evento cancelado ou inexistente | 404 |
+| Editar evento cancelado (cancelado só se apaga) | 409 `event_canceled` |
+| `ends_at` ≤ `starts_at` ou duração acima de 12 h | 422 `event_time_invalid` |
+| Capa que não é imagem `event_cover` | 422 `cover_image_invalid` |
 
 ## Interfaces e contratos
 
-- `apps/classroom-api/openapi.yaml`: `GET /events?from&to`, `GET /events/{id}`, `GET /events/{id}/join` (devolve o link), `GET /events/recordings`.
-- `apps/admin-api/openapi.yaml`: `GET|POST /events`, `GET|PATCH|DELETE /events/{id}`, `POST /events/{id}/cancel`.
+- `apps/classroom-api/openapi.yaml`: `GET /events?from&to`, `GET /events/{id}`, `GET /events/{id}/join` (devolve o link), `GET /events/recordings`, `GET /events/live` (eventos ao vivo que o usuário pode acompanhar, para o banner da página inicial; sem o link). A agenda, o detalhe e `/events/live` trazem `serverTime` (RNF-02).
+- `apps/admin-api/openapi.yaml`: `GET|POST /events`, `GET|PATCH|DELETE /events/{id}`, `POST /events/{id}/cancel`. O `POST /events` devolve a lista dos eventos criados (um, ou N na repetição semanal). A capa é enviada antes por `POST /images` com `purpose` `event_cover`.
 
 ## Dados
 
 | Tabela | Campos principais | Dono (escrita) |
 | --- | --- | --- |
-| `events` | `title`, `description_md`, `description_html`, `kind`, `starts_at`, `ends_at`, `stream_url`, `audience`, `course_id`, `recording_lesson_id`, `series_id`, `canceled_at`, `created_by` | `admin-api` |
+| `events` | `title`, `description_md`, `description_html`, `kind`, `starts_at`, `ends_at`, `stream_url`, `audience`, `course_id`, `recording_lesson_id`, `series_id`, `cover_image_id`, `canceled_at`, `created_by` | `admin-api` |
 | `event_products` | `event_id`, `product_type`, `product_id` | `admin-api` |
 
 Retenção: permanente. `stream_url` nunca aparece em listagens, logs ou respostas a quem está fora do público.
