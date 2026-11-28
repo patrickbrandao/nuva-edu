@@ -78,6 +78,19 @@ export interface AuditLog {
   userAgent: string | null;
 }
 
+export interface Badges {
+  active: Generated<boolean>;
+  color: string;
+  createdAt: Generated<Timestamp>;
+  description: Generated<string>;
+  icon: string;
+  id: Generated<string>;
+  name: string;
+  ruleParams: Generated<Json>;
+  ruleType: string;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface BundleItems {
   bundleId: string;
   createdAt: Generated<Timestamp>;
@@ -465,6 +478,15 @@ export interface Lessons {
   videoUrl: string | null;
 }
 
+export interface Levels {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  minPoints: number;
+  name: string;
+  position: number;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface LoginAttempts {
   createdAt: Generated<Timestamp>;
   email: string;
@@ -637,6 +659,19 @@ export interface Plans {
   slug: string;
   title: string;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface PointsLedger {
+  action: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  id: Generated<string>;
+  idempotencyKey: string;
+  note: string | null;
+  points: number;
+  refId: string | null;
+  refType: string | null;
+  userId: string;
 }
 
 export interface ProductEbooks {
@@ -813,6 +848,15 @@ export interface Tickets {
   userId: string;
 }
 
+export interface UserBadges {
+  awardedAt: Generated<Timestamp>;
+  awardedBy: string | null;
+  badgeId: string;
+  featured: Generated<boolean>;
+  note: string | null;
+  userId: string;
+}
+
 export interface UserBlocks {
   blockedId: string;
   blockerId: string;
@@ -879,6 +923,7 @@ export interface DB {
   announcementProducts: AnnouncementProducts;
   announcements: Announcements;
   auditLog: AuditLog;
+  badges: Badges;
   bundleItems: BundleItems;
   bundles: Bundles;
   cartItems: CartItems;
@@ -908,6 +953,7 @@ export interface DB {
   lessonLinks: LessonLinks;
   lessonProgress: LessonProgress;
   lessons: Lessons;
+  levels: Levels;
   loginAttempts: LoginAttempts;
   mcpKeys: McpKeys;
   moderationActions: ModerationActions;
@@ -922,6 +968,7 @@ export interface DB {
   payments: Payments;
   planItems: PlanItems;
   plans: Plans;
+  pointsLedger: PointsLedger;
   productEbooks: ProductEbooks;
   profiles: Profiles;
   reactions: Reactions;
@@ -935,6 +982,7 @@ export interface DB {
   ticketFollowers: TicketFollowers;
   ticketMessages: TicketMessages;
   tickets: Tickets;
+  userBadges: UserBadges;
   userBlocks: UserBlocks;
   userDevices: UserDevices;
   users: Users;
