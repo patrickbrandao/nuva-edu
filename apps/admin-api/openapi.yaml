@@ -1284,7 +1284,6 @@ paths:
       tags: [audit]
       summary: Exportar a auditoria em CSV
       x-permission: audit.view
-      x-nuva-pending: true
       description: |
         Só `admin` (`specs/028-auditoria.md`, "Consulta"); a tentativa recusada também é auditada.
         Os mesmos filtros de `listAuditEntries`, sem `limit` nem `cursor`: sem `from` e `to`, os
