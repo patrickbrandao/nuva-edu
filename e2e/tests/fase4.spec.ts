@@ -797,9 +797,10 @@ test('evento restrito mostra o bloqueio, entrega o link só na janela e ao públ
   await waitForNotice(member.page, CLASSROOM_URL, 'event.canceled', event.id);
   const canceled = await member.page.request.get(`${CLASSROOM_URL}/api/v1/events/${event.id}/join`);
   expect(canceled.status()).toBe(404);
-  // O painel lista os eventos da equipe.
+  // O painel lista os eventos da equipe, do mais recente ao mais antigo. O evento de duas horas
+  // atrás pode ficar além da primeira página no banco compartilhado; o de agora abre a lista.
   await staff.goto(`${ADMIN_URL}/eventos`);
-  await expect(staff.getByText(pastTitle).first()).toBeVisible();
+  await expect(staff.getByText(title).first()).toBeVisible();
 });
 
 test('novidade respeita público, agenda, fixação, contador e SSE', async ({ browser }) => {
