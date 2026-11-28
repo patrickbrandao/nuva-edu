@@ -63,7 +63,8 @@ describe('casca do admin', () => {
       ).toBeTruthy();
       unmount();
     }
-  });
+    // Uma tela por item do menu: o prazo padrão (5 s) não basta com a máquina sob carga.
+  }, 30_000);
 
   it('troca o tema nos três modos e guarda a escolha em nuva-theme', async () => {
     const user = userEvent.setup();

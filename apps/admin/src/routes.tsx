@@ -6,6 +6,7 @@ import { CERTIFICATES_PATH } from './api/certificates';
 import { COURSES_PATH } from './api/courses';
 import { BUNDLES_PATH, EBOOKS_PATH } from './api/products';
 import { TERMS_PATH } from './api/terms';
+import { ANNOUNCEMENTS_PATH, NEW_ANNOUNCEMENT_PATH } from './features/announcements/paths';
 import { EVENTS_PATH, NEW_EVENT_PATH } from './features/events/paths';
 import { NotificationPreferencesPage } from './features/notifications/NotificationPreferencesPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
@@ -70,6 +71,16 @@ const EventsPage = lazy(() =>
 const EventEditorPage = lazy(() =>
   import('./features/events/EventEditorPage').then((module) => ({
     default: module.EventEditorPage,
+  })),
+);
+const AnnouncementsPage = lazy(() =>
+  import('./features/announcements/AnnouncementsPage').then((module) => ({
+    default: module.AnnouncementsPage,
+  })),
+);
+const AnnouncementEditorPage = lazy(() =>
+  import('./features/announcements/AnnouncementEditorPage').then((module) => ({
+    default: module.AnnouncementEditorPage,
   })),
 );
 const TicketsPage = lazy(() =>
@@ -172,6 +183,11 @@ const PAGES: Partial<Record<MenuItemId, RouteObject[]>> = {
     { path: EVENTS_PATH, element: onDemand(<EventsPage />) },
     { path: NEW_EVENT_PATH, element: onDemand(<EventEditorPage />) },
     { path: `${EVENTS_PATH}/:id`, element: onDemand(<EventEditorPage />) },
+  ],
+  news: [
+    { path: ANNOUNCEMENTS_PATH, element: onDemand(<AnnouncementsPage />) },
+    { path: NEW_ANNOUNCEMENT_PATH, element: onDemand(<AnnouncementEditorPage />) },
+    { path: `${ANNOUNCEMENTS_PATH}/:id`, element: onDemand(<AnnouncementEditorPage />) },
   ],
   tickets: [
     { path: TICKETS_PATH, element: onDemand(<TicketsPage />) },
