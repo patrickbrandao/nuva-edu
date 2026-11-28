@@ -359,6 +359,7 @@ Detalhe das decisões em `specs/decisions/`.
 - core: catálogo segue a spec 009 ("Criação e edição"): produto criado sem `accessMode` nasce `private` (antes `open`); `slug` opcional na criação, gerado do título com sufixo `-2` a `-99` (`catalogSlugFromTitle`); `priceCents`, `accessMode` e `accessDays` sem a permissão respondem `403` antes de `price_not_allowed`/`price_required`; `reorderLessons` move aula entre módulos do mesmo curso; `durationSeconds: null` grava `0`; leitura `getAdminModule` (task 640).
 - arquiteto: `x-nuva-pending` retirado das operações da Fase 2 nos contratos da admin-api (70, inclusive `GET /products/{type}/{id}/entitlements`) e da classroom-api (25), todas com rota; `check-contract --no-pending` verde nas duas APIs, cliente gerado sem mudança. O PDF do certificado segue com `Cache-Control: no-store` (spec 015: "não é guardada em cache"; `private` seria redundante) (task 460).
 - núcleo: `notify`, `ticket.autoclose`, `event.reminder` e `announcement.publish` deixam de ser tipos pendentes de manipulador; `JobHandlers` passa a exigir o manipulador de todo o catálogo da fila (task 622).
+- admin: o sino confere contador e lista no servidor a cada abertura do stream, inclusive a primeira (antes só na reconexão, e a notificação nascida com o stream fora do ar ficava sem aparecer); evento que chega durante a conferência prevalece (task 780).
 
 ### Decisões
 - Textos de processo alinhados ao `scripts/task.mjs` (`--as`, `task:list`, push negado, conflito de rebase).

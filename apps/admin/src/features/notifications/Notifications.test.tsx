@@ -91,7 +91,29 @@ describe('sino e central da equipe', () => {
     expect(await screen.findByRole('button', { name: 'Notificações: 4 não lidas' })).toBeTruthy();
   });
 
-  it('recarrega contador e lista ao reconectar', async () => {
+  it('confere o contador na primeira abertura do fluxo, mesmo depois de erro de conexão', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    let unread = 0;
+    const routes = notificationsRoutes({
+      'GET /api/v1/notifications/unread-count': () => ({ unreadCount: unread }),
+    });
+    renderApp('/', routes);
+    await screen.findByRole('button', { name: 'Notificações: nenhuma não lida' });
+    await waitFor(() => expect(FakeEventSource.last).toBeDefined());
+    const source = FakeEventSource.last as FakeEventSource;
+
+    // A conexão falha e, enquanto o navegador tenta de novo, nasce uma notificação: sem
+    // `Last-Event-ID` na primeira abertura, o evento não é reenviado.
+    source.emit('error');
+    unread = 1;
+    expect(screen.getByRole('button', { name: 'Notificações: nenhuma não lida' })).toBeTruthy();
+
+    source.readyState = FakeEventSource.OPEN;
+    source.emit('open');
+    expect(await screen.findByRole('button', { name: 'Notificações: 1 não lida' })).toBeTruthy();
+  });
+
+  it('recarrega contador e lista a cada abertura do fluxo', async () => {
     vi.stubGlobal('EventSource', FakeEventSource);
     let unreadCalls = 0;
     let listCalls = 0;
@@ -110,10 +132,11 @@ describe('sino e central da equipe', () => {
     await waitFor(() => expect(FakeEventSource.last).toBeDefined());
     const source = FakeEventSource.last as FakeEventSource;
 
-    // Primeira abertura do fluxo: as consultas iniciais já bastam.
-    const firstUnread = unreadCalls;
+    // Primeira abertura: o contador já é conferido no servidor.
+    const initialUnread = unreadCalls;
     source.emit('open');
-    expect(unreadCalls).toBe(firstUnread);
+    await waitFor(() => expect(unreadCalls).toBeGreaterThan(initialUnread));
+    const firstUnread = unreadCalls;
 
     // O painel aberto busca a lista; a reconexão confere os dois no servidor.
     await userEvent.setup().click(bell());
