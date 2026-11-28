@@ -133,6 +133,98 @@ export interface Carts {
   userId: string;
 }
 
+export interface CaseCategories {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  name: string;
+  slug: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface CaseCategoryLinks {
+  caseId: string;
+  categoryId: string;
+}
+
+export interface CaseComments {
+  authorId: string;
+  bodyHtml: string;
+  bodyMd: string;
+  caseId: string;
+  createdAt: Generated<Timestamp>;
+  deletedAt: Timestamp | null;
+  editedAt: Timestamp | null;
+  hiddenAt: Timestamp | null;
+  hiddenBy: string | null;
+  id: Generated<string>;
+  parentCommentId: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface CaseImages {
+  caseId: string;
+  imageId: string;
+  position: number;
+}
+
+export interface CaseLikes {
+  caseId: string;
+  createdAt: Generated<Timestamp>;
+  userId: string;
+}
+
+export interface Cases {
+  authorId: string;
+  bodyHtml: Generated<string>;
+  bodyMd: Generated<string>;
+  commentsCount: Generated<number>;
+  consentAt: Timestamp | null;
+  consentVersion: number | null;
+  createdAt: Generated<Timestamp>;
+  externalUrl: string | null;
+  featuredAt: Timestamp | null;
+  hiddenAt: Timestamp | null;
+  hiddenBy: string | null;
+  id: Generated<string>;
+  likesCount: Generated<number>;
+  publishedAt: Timestamp | null;
+  result: string | null;
+  slug: string | null;
+  stage: string | null;
+  status: Generated<string>;
+  summary: Generated<string>;
+  title: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  viewsCount: Generated<number>;
+}
+
+export interface CaseSaves {
+  caseId: string;
+  createdAt: Generated<Timestamp>;
+  userId: string;
+}
+
+export interface CaseToolLinks {
+  caseId: string;
+  toolId: string;
+}
+
+export interface CaseTools {
+  approved: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  name: string;
+  slug: string;
+  suggestedBy: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface CaseViews {
+  caseId: string;
+  day: Timestamp;
+  viewerKey: string;
+}
+
 export interface CertificatePreviews {
   courseId: string | null;
   createdAt: Generated<Timestamp>;
@@ -958,6 +1050,16 @@ export interface DB {
   bundles: Bundles;
   cartItems: CartItems;
   carts: Carts;
+  caseCategories: CaseCategories;
+  caseCategoryLinks: CaseCategoryLinks;
+  caseComments: CaseComments;
+  caseImages: CaseImages;
+  caseLikes: CaseLikes;
+  cases: Cases;
+  caseSaves: CaseSaves;
+  caseToolLinks: CaseToolLinks;
+  caseTools: CaseTools;
+  caseViews: CaseViews;
   certificatePreviews: CertificatePreviews;
   certificates: Certificates;
   certificateTemplates: CertificateTemplates;
