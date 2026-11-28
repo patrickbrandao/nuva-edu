@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useApi } from '../../api/client';
 import { formatDateTime } from '../../format';
 import { forumBody, forumKey, useForumAction } from '../forum/queries';
+import '../../i18n/bundles/forumAdmin';
 
 export function HistoryItems({ items }: { items: AdminSchemas['ForumModerationRecord'][] }) {
   const { t } = useTranslation();

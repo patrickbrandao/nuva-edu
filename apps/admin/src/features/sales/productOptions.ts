@@ -3,6 +3,7 @@ import { useCoursesList } from '../../api/courses';
 import { useProductsList } from '../../api/products';
 import { useCan } from '../../session/session';
 import type { ProductType } from './queries';
+import '../../i18n/bundles/sales';
 
 /*
  * Produtos para os filtros de vendas e para a restrição de cupom (spec 011). O contrato filtra

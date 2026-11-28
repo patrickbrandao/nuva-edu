@@ -11,6 +11,7 @@ import {
   REASON_MAX,
   REASON_MIN,
 } from './queries';
+import '../../i18n/bundles/subscriptions';
 
 interface Props {
   subscription: AdminSubscriptionDetail;

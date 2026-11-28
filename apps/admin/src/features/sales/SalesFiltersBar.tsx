@@ -6,6 +6,7 @@ import { ALL, hasSalesFilters, type SalesFilters } from './filters';
 import { couponAppliesToLabel, orderStatusLabel } from './format';
 import { useProductOptions } from './productOptions';
 import { ORDER_STATUSES, type OrderStatus, useCouponsList } from './queries';
+import '../../i18n/bundles/sales';
 
 interface Props {
   filters: SalesFilters;

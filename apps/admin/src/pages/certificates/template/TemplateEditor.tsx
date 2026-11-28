@@ -38,6 +38,7 @@ import { ConfirmAction } from '../../courses/CourseBits';
 import { CodeEditor, moveCaret } from './CodeEditor';
 import { isVersionConflict, useTemplateError } from './errors';
 import { KeywordList } from './KeywordList';
+import '../../../i18n/bundles/certificateTemplate';
 
 /**
  * Editor do template do certificado (spec 015, "Template" e "Pré-visualização"; ADR 0026), o

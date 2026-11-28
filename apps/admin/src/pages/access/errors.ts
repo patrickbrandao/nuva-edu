@@ -1,6 +1,7 @@
 import { isApiError } from '@nuva-edu/api-client/admin';
 import { useTranslation } from 'react-i18next';
 import { useProblemText } from '../../api/problems';
+import '../../i18n/bundles/access';
 
 /** Códigos da concessão e da revogação manual (spec 010 e contrato) com texto próprio. */
 const KNOWN = [

@@ -17,6 +17,7 @@ import {
   useStaffOptions,
   useTicketsList,
 } from './queries';
+import '../../i18n/bundles/tickets';
 
 const ALL = 'all';
 const NONE = 'none';

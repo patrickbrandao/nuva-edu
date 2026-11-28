@@ -53,6 +53,7 @@ import {
   type UpdateAnnouncement,
   useAnnouncement,
 } from './queries';
+import '../../i18n/bundles/announcements';
 
 const PRODUCT_TYPES = ['course', 'ebook', 'bundle'] as const;
 

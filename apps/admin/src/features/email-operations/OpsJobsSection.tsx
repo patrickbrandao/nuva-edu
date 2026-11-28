@@ -26,6 +26,7 @@ import {
   retryOpsJob,
   useOpsJobs,
 } from './queries';
+import '../../i18n/bundles/operations';
 
 /**
  * Fila da tela "Operação" (spec 005; spec 033, "Tela Operação"): pendentes, em execução e com

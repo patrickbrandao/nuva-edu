@@ -28,6 +28,7 @@ import {
   subscriptionPath,
   useSubscriptionsList,
 } from './queries';
+import '../../i18n/bundles/subscriptions';
 
 /**
  * Assinaturas (spec 006, mapa de telas; spec 012; `/assinaturas`, `sales.view`): `manager` e

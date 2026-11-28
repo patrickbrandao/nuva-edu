@@ -23,6 +23,7 @@ import { useAction } from '../../api/action';
 import { useApi } from '../../api/client';
 import { QueryErrorState } from '../../api/problems';
 import { refusedAccessFields, useAccessError } from './errors';
+import '../../i18n/bundles/access';
 
 interface Props {
   user: { id: string; name: string };

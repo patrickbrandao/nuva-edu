@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useApi } from '../../api/client';
 import { isPermissionDenied } from '../../api/problems';
+import '../../i18n/bundles/mcpKeys';
 
 /*
  * Chaves MCP do próprio usuário (spec 027, "Chaves"; `mcp_key.own`, de `manager` e `admin`). Quem

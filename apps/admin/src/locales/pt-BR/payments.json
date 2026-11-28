@@ -1,0 +1,67 @@
+{
+  "provider": {
+    "mercadopago": "Mercado Pago",
+    "fake": "Simulado"
+  },
+  "settings": {
+    "title": "Pagamento",
+    "text": "O provedor em uso e o estado da integração. Nenhum token, chave ou segredo aparece aqui.",
+    "loading": "Carregando o estado do pagamento…",
+    "errorTitle": "Não foi possível carregar o estado do pagamento",
+    "productionWarning": "Esta instalação está em produção e usa um token de teste: nenhuma cobrança é real.",
+    "testMode": "Pagamentos em modo de teste: as cobranças são simuladas.",
+    "provider": "Provedor",
+    "mode": "Modo",
+    "test": "Teste",
+    "live": "Produção",
+    "lastReconciliation": "Última reconciliação",
+    "never": "Ainda não houve",
+    "secrets": "As credenciais ficam nas variáveis de ambiente do servidor e nunca são exibidas."
+  },
+  "webhooks": {
+    "title": "Webhooks de pagamento",
+    "tabs": "Situação dos avisos",
+    "failedTab": "Com falha",
+    "rejectedTab": "Recusados",
+    "failedText": "Avisos que não puderam ser processados. Reprocessar enfileira o aviso de novo.",
+    "rejectedText": "Trilha de segurança das assinaturas recusadas, somente leitura. Estes avisos não são reprocessados.",
+    "loading": "Carregando os avisos…",
+    "errorTitle": "Não foi possível carregar os avisos",
+    "retry": "Reprocessar",
+    "retried": "Aviso enfileirado de novo.",
+    "retryFailed": "Não foi possível reprocessar o aviso",
+    "loadMoreError": "Não foi possível carregar mais avisos.",
+    "empty": "Nenhum aviso com falha",
+    "emptyText": "Quando um webhook falhar, ele aparece aqui.",
+    "emptyRejected": "Nenhum aviso recusado",
+    "emptyRejectedText": "Nenhuma assinatura foi recusada no período retido.",
+    "noEventId": "Sem identificador",
+    "noResource": "Sem recurso identificado",
+    "resource": "{{type}} {{id}}",
+    "resourceType": {
+      "payment": "Cobrança",
+      "subscription": "Assinatura"
+    },
+    "status": {
+      "received": "Recebido",
+      "rejected": "Recusado",
+      "processed": "Processado",
+      "ignored": "Ignorado",
+      "failed": "Falhou"
+    },
+    "columns": {
+      "event": "Evento",
+      "status": "Situação",
+      "attempts": "Tentativas",
+      "error": "Erro",
+      "receivedAt": "Recebido em",
+      "actions": "Ações",
+      "none": "—"
+    }
+  },
+  "errors": {
+    "webhook_event_not_retryable": "Este aviso não pode ser reprocessado.",
+    "not_found": "O aviso não foi encontrado.",
+    "validation_failed": "Confira os dados e tente de novo."
+  }
+}

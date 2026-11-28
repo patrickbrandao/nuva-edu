@@ -20,6 +20,7 @@ import { RoleDialog } from './dialogs/RoleDialog';
 import { SimpleConfirm } from './dialogs/SimpleConfirm';
 import { SuspendDialog } from './dialogs/SuspendDialog';
 import { UserNameCell, UserStatusCell } from './UserBits';
+import '../../i18n/bundles/team';
 
 type Pending =
   | { kind: 'create' }

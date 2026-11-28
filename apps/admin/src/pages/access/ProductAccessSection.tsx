@@ -29,6 +29,7 @@ import { formatDate } from '../../format';
 import { useCan } from '../../session/session';
 import { STUDENTS_PATH } from '../users/UserBits';
 import { setParam } from './params';
+import '../../i18n/bundles/access';
 
 /** Parâmetro do endereço com o estado filtrado; ausente é "ativos". */
 export const ACCESS_STATE_PARAM = 'acesso';

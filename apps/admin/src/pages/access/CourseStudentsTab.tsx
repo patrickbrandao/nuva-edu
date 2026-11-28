@@ -36,6 +36,7 @@ import { useCan } from '../../session/session';
 import { STUDENTS_PATH } from '../users/UserBits';
 import { ProductAccessSection } from './ProductAccessSection';
 import { setParam } from './params';
+import '../../i18n/bundles/access';
 
 const ALL = 'all';
 /** Parâmetros do endereço com a busca, o filtro de progresso e a ordem (spec 006, RF-07). */

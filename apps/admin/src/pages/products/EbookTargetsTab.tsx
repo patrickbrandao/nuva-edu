@@ -16,6 +16,7 @@ import {
 import { ConflictAlert } from '../courses/CourseBits';
 import { isVersionConflict } from '../courses/version';
 import { useProductError } from './errors';
+import '../../i18n/bundles/products';
 
 function targetHref(target: EbookTarget): string {
   if (target.targetType === 'bundle') return productPath('bundle', target.targetId);

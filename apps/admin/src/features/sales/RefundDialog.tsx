@@ -14,6 +14,7 @@ import {
   refundableCents,
   requestOrderRefund,
 } from './queries';
+import '../../i18n/bundles/sales';
 
 interface Props {
   order: OrderDetail;

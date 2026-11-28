@@ -23,6 +23,7 @@ import {
   saveBranding,
   useBranding,
 } from './queries';
+import '../../i18n/bundles/settings';
 
 /*
  * Identidade da escola nos e-mails (spec 024, "E-mail"; spec 029, "Finalidades e variantes";

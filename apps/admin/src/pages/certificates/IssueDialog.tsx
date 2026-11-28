@@ -12,6 +12,8 @@ import {
 import { useApi } from '../../api/client';
 import { QueryErrorState } from '../../api/problems';
 import { isTemplateMissing, refusedFields, useCertificateError } from './errors';
+import '../../i18n/bundles/access';
+import '../../i18n/bundles/certificates';
 
 interface Props {
   onClose: () => void;

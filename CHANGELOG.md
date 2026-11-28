@@ -361,6 +361,7 @@ Detalhe das decisões em `specs/decisions/`.
 - arquiteto: `x-nuva-pending` retirado das operações da Fase 2 nos contratos da admin-api (70, inclusive `GET /products/{type}/{id}/entitlements`) e da classroom-api (25), todas com rota; `check-contract --no-pending` verde nas duas APIs, cliente gerado sem mudança. O PDF do certificado segue com `Cache-Control: no-store` (spec 015: "não é guardada em cache"; `private` seria redundante) (task 460).
 - núcleo: `notify`, `ticket.autoclose`, `event.reminder` e `announcement.publish` deixam de ser tipos pendentes de manipulador; `JobHandlers` passa a exigir o manipulador de todo o catálogo da fila (task 622).
 - admin: o sino confere contador e lista no servidor a cada abertura do stream, inclusive a primeira (antes só na reconexão, e a notificação nascida com o stream fora do ar ficava sem aparecer); evento que chega durante a conferência prevalece (task 780).
+- admin: traduções divididas por recurso (spec 006, RF-05): `locales/pt-BR.json` fica só com o que o JavaScript inicial usa, e os textos das telas sob demanda vão para `locales/pt-BR/<recurso>.json`, registrados por `src/i18n/bundles/` e carregados junto da tela, sem mudar textos nem chaves; o JavaScript inicial cai de 244,6 para 227,3 KB gzip, e nos testes uma chave não registrada derruba o teste (task 830).
 
 ### Decisões
 - Textos de processo alinhados ao `scripts/task.mjs` (`--as`, `task:list`, push negado, conflito de rebase).

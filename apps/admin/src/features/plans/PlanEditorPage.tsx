@@ -53,6 +53,7 @@ import {
   updatePlan,
   usePlan,
 } from './queries';
+import '../../i18n/bundles/plans';
 
 /** Os campos do plano que a criação e a edição compartilham (sem `groupKey`, `interval` e `items`). */
 type PlanFields = {

@@ -12,6 +12,7 @@ import { QueryErrorState } from '../../api/problems';
 import { formatDateTime } from '../../format';
 import { providerLabel } from './format';
 import { usePaymentSettings } from './queries';
+import '../../i18n/bundles/payments';
 
 /**
  * Seção "Pagamento" de `/configuracoes` (spec 013, "Modo de teste"; `GET /settings/payments`,

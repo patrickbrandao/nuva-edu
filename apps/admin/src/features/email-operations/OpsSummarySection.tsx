@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { QueryErrorState } from '../../api/problems';
 import { useAge } from './format';
 import { useOpsSummary } from './queries';
+import '../../i18n/bundles/operations';
 
 /**
  * Resumo do topo da tela "Operação" (spec 033): falhas de fila, e-mails e webhooks, e a fila

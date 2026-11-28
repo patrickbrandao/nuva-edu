@@ -24,6 +24,7 @@ import {
   retryOpsEmail,
   useOpsEmails,
 } from './queries';
+import '../../i18n/bundles/operations';
 
 /**
  * E-mails pendentes e com falha (spec 024, "E-mail"; spec 033, "Tela Operação"): o destinatário

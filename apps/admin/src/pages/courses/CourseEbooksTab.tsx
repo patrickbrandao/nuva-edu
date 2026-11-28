@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { type CourseDetail, refreshCourse } from '../../api/courses';
 import { EbookLinker } from '../products/EbookLinker';
+import '../../i18n/bundles/products';
 
 /**
  * Ebooks vinculados ao curso (spec 009, RF-06): quem tem direito ao curso recebe o ebook. O

@@ -5,6 +5,7 @@ import { useAction } from '../../api/action';
 import { CERTIFICATE_REASON_MAX, type Certificate } from '../../api/certificates';
 import { useApi } from '../../api/client';
 import { useCertificateError } from './errors';
+import '../../i18n/bundles/certificates';
 
 interface Props {
   certificate: Certificate;

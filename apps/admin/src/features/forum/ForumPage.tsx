@@ -15,6 +15,7 @@ import { useParams } from 'react-router';
 import { useApi } from '../../api/client';
 import { useCan, useSession } from '../../session/session';
 import { adminTopicPath, forumBody, forumKey, useForumAction } from './queries';
+import '../../i18n/bundles/forumAdmin';
 
 type Category = AdminSchemas['ForumCategory'];
 

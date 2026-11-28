@@ -49,6 +49,7 @@ import {
   useOrder,
 } from './queries';
 import { RefundDialog } from './RefundDialog';
+import '../../i18n/bundles/sales';
 
 const REFUND_TONES: Record<Refund['status'], string> = {
   requested: 'amber',

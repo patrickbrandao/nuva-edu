@@ -36,6 +36,7 @@ import { BundleItemsTab } from './BundleItemsTab';
 import { EbookTargetsTab } from './EbookTargetsTab';
 import { useProductError } from './errors';
 import { ProductDataTab } from './ProductDataTab';
+import '../../i18n/bundles/products';
 
 const TAB_PARAM = 'aba';
 type TabId = 'dados' | 'vinculos' | 'itens' | 'acessos';

@@ -34,6 +34,7 @@ import {
   revokeMcpKey,
   useMcpKeys,
 } from './queries';
+import '../../i18n/bundles/mcpKeys';
 
 const STATUS_TONE: Record<McpKeyStatus, string> = {
   active: 'green',

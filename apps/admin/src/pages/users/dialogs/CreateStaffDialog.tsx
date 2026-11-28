@@ -16,6 +16,7 @@ import { useAction } from '../../../api/action';
 import { useApi } from '../../../api/client';
 import { STAFF_ROLES, type UserDetail, type UserRole, usersKeys } from '../../../api/users';
 import { invalidFields, useUserActionError } from '../errors';
+import '../../../i18n/bundles/team';
 
 interface Props {
   onClose: () => void;

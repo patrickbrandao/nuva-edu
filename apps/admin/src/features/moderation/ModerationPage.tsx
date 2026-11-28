@@ -18,6 +18,7 @@ import { formatDateTime } from '../../format';
 import { useCan, useSession } from '../../session/session';
 import { adminTopicPath, forumBody, forumKey, reportPath, useForumAction } from '../forum/queries';
 import { HistoryItems } from './UserModeration';
+import '../../i18n/bundles/forumAdmin';
 
 const reasons = [
   'spam',

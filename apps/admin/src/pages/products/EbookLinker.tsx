@@ -16,6 +16,7 @@ import {
 } from '../../api/products';
 import { useCan } from '../../session/session';
 import { useProductError } from './errors';
+import '../../i18n/bundles/products';
 
 interface Props {
   /** O curso ou a aula que recebe os ebooks. */

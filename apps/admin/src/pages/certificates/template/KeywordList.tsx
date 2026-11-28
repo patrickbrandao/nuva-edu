@@ -2,6 +2,7 @@ import { AdminButton, AdminTag, useToast } from '@nuva-edu/ui';
 import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CertificateTemplateKey } from '../../../api/certificateTemplates';
+import '../../../i18n/bundles/certificateTemplate';
 
 /**
  * Palavras-chave do template (`GET /certificate-templates/reference`), na ordem da spec 015:

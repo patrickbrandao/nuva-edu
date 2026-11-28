@@ -20,6 +20,7 @@ import {
   NEW_ANNOUNCEMENT_PATH,
   useAnnouncementsList,
 } from './queries';
+import '../../i18n/bundles/announcements';
 
 /**
  * Novidades da escola (spec 006, `/novidades`; spec 025, RF-01): todas as que quem gere alcança,

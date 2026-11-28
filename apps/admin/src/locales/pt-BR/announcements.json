@@ -1,0 +1,149 @@
+{
+  "subtitle": "Mural de avisos da escola: escreva, agende, publique, fixe e arquive.",
+  "region": "Novidades",
+  "create": "Nova novidade",
+  "loading": "Carregando as novidades…",
+  "errorTitle": "Não foi possível carregar as novidades",
+  "loadMoreError": "Não foi possível carregar mais novidades.",
+  "empty": "Nenhuma novidade ainda",
+  "emptyText": "Escreva a primeira novidade para ela aparecer no mural dos alunos.",
+  "emptyFiltered": "Nenhuma novidade neste estado",
+  "emptyFilteredText": "Escolha outro estado para ver as demais novidades.",
+  "pinned": "Fixada",
+  "audienceProducts_one": "Alunos de {{count}} produto",
+  "audienceProducts_other": "Alunos de {{count}} produtos",
+  "created": "Rascunho criado. Publique quando estiver pronto.",
+  "saved": "Novidade salva.",
+  "savedNotified": "Novidade salva e avisada de novo.",
+  "publishedToast": "Novidade publicada.",
+  "scheduledToast": "Publicação agendada.",
+  "unscheduledToast": "Agendamento cancelado. A novidade voltou a rascunho.",
+  "archivedToast": "Novidade arquivada.",
+  "deleted": "Novidade apagada.",
+  "columns": {
+    "title": "Novidade",
+    "status": "Estado",
+    "audience": "Público",
+    "when": "Data"
+  },
+  "filters": {
+    "status": "Estado",
+    "allStatuses": "Todos os estados",
+    "clear": "Limpar filtro"
+  },
+  "status": {
+    "draft": "Rascunho",
+    "scheduled": "Agendada",
+    "published": "Publicada",
+    "archived": "Arquivada"
+  },
+  "when": {
+    "draft": "Criada em {{date}}",
+    "scheduled": "Agendada para {{date}}",
+    "published": "Publicada em {{date}}",
+    "archived": "Arquivada em {{date}}"
+  },
+  "audience": {
+    "all": "Todos os cadastrados",
+    "active": "Alunos com acesso ativo",
+    "product": "Alunos de produtos escolhidos"
+  },
+  "audienceHint": {
+    "all": "Qualquer pessoa cadastrada vê a novidade.",
+    "active": "Só quem tem acesso ativo a algum produto que não é aberto vê a novidade.",
+    "product": "Só quem tem acesso ativo a um dos produtos marcados vê a novidade.",
+    "instructor": "Você publica para os alunos dos seus cursos: marque ao menos um."
+  },
+  "productTypes": {
+    "course": "Cursos",
+    "ebook": "Ebooks",
+    "bundle": "Pacotes"
+  },
+  "fields": {
+    "title": "Título",
+    "titleHint": "De {{min}} a {{max}} caracteres.",
+    "body": "Texto",
+    "bodyHint": "Aceita Markdown. Imagens no texto, só por endereço https.",
+    "audience": "Público",
+    "noProducts": "Nenhum produto disponível para marcar.",
+    "linkUrl": "Link do botão",
+    "linkUrlHint": "Opcional. Rota do site começando com / ou endereço https.",
+    "linkLabel": "Texto do botão",
+    "linkLabelHint": "Opcional. Só aparece com o link.",
+    "pinned": "Fixar no topo do mural (no máximo {{max}} fixadas)",
+    "notify": "Avisar o público por notificação ao publicar",
+    "notifyAgain": "Avisar novamente",
+    "notifyAgainHint": "Ao salvar, a novidade volta a contar como não lida e, se ela avisa por notificação, o aviso é reenviado."
+  },
+  "cover": {
+    "label": "Capa da novidade",
+    "choose": "Escolher imagem",
+    "change": "Trocar imagem",
+    "remove": "Remover a capa",
+    "hint": "JPEG, PNG ou WebP, até 5 MB. Os sites mostram a capa cortada em 1,91:1 (1200×630).",
+    "alt": "Capa da novidade",
+    "none": "Sem capa"
+  },
+  "editor": {
+    "loading": "Carregando a novidade…",
+    "errorTitle": "Não foi possível carregar a novidade",
+    "notFound": "Novidade não encontrada",
+    "notFoundText": "Ela foi apagada ou não está entre as novidades que você gere.",
+    "back": "Voltar às novidades",
+    "formLabel": "Dados da novidade",
+    "create": "Criar rascunho",
+    "createSubtitle": "A novidade nasce como rascunho; publicar ou agendar vem depois.",
+    "archivedNotice": "Esta novidade foi arquivada. Novidade arquivada não é editada nem republicada: só pode ser apagada.",
+    "showPreview": "Prévia",
+    "hidePreview": "Escrever",
+    "previewRegion": "Prévia do texto",
+    "emptyPreview": "Nada para mostrar ainda.",
+    "counter": "{{used}} de {{max}} caracteres",
+    "missingAlt": "Imagem sem descrição"
+  },
+  "publication": {
+    "title": "Publicação",
+    "text": {
+      "draft": "Rascunho: os alunos ainda não veem esta novidade. Publique agora ou agende.",
+      "scheduled": "Agendada: será publicada no horário marcado. Você pode trocar o horário, publicar já ou cancelar o agendamento.",
+      "published": "Publicada: está no mural de quem faz parte do público. Arquivar a tira do mural sem apagar.",
+      "archived": "Arquivada: saiu do mural dos alunos. Apagar a remove de vez."
+    },
+    "saveFirst": "Salve as alterações antes de publicar ou agendar.",
+    "publishAt": "Publicar em",
+    "publishAtHint": "No fuso horário deste navegador.",
+    "schedule": "Agendar",
+    "reschedule": "Trocar horário",
+    "publishNow": "Publicar agora",
+    "unschedule": "Cancelar agendamento",
+    "archive": "Arquivar novidade",
+    "archiveTitle": "Arquivar a novidade?",
+    "archiveMessage": "Ela sai do mural dos alunos e perde a fixação. Novidade arquivada não volta a ser publicada.",
+    "archiving": "Arquivando…",
+    "delete": "Apagar novidade",
+    "deleteTitle": "Apagar a novidade?",
+    "deleteMessage": "Ela some do mural e do admin. Não há como desfazer.",
+    "deleting": "Apagando…"
+  },
+  "errors": {
+    "forbidden": "Você só publica novidades para os alunos dos seus cursos e não pode fixá-las. Marque só cursos seus e tente de novo.",
+    "archived": "Esta novidade foi arquivada e não pode mais ser editada nem publicada.",
+    "notPublished": "Isso só vale para novidade publicada.",
+    "notScheduled": "Esta novidade não está mais agendada.",
+    "pinnedLimit": "Já há {{max}} novidades fixadas. Solte uma delas antes de fixar esta.",
+    "patchEmpty": "Nada foi alterado.",
+    "gone": "Esta novidade não existe mais ou saiu do seu alcance.",
+    "title": "O título precisa ter de {{min}} a {{max}} caracteres.",
+    "markdown": "Escreva o texto da novidade.",
+    "tooLong": "O texto passou do limite de caracteres.",
+    "link": "Informe uma rota começando com / ou um endereço que comece com https://.",
+    "linkLabel": "O texto do botão precisa do link.",
+    "products": "Um dos produtos marcados não existe mais. Revise a lista.",
+    "productsRequired": "Marque ao menos um produto.",
+    "productsMax": "Marque no máximo {{max}} produtos.",
+    "cover": "A imagem enviada não serve como capa de novidade. Envie a capa de novo.",
+    "coverTooLarge": "A imagem passa de 5 MB.",
+    "coverType": "Use uma imagem JPEG, PNG ou WebP.",
+    "scheduleFuture": "Escolha um horário no futuro."
+  }
+}

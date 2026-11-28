@@ -37,6 +37,7 @@ import { ConflictAlert } from '../courses/CourseBits';
 import { formatPrice, isContentUrl, parsePrice, parseWhole, priceInput } from '../courses/format';
 import { isVersionConflict, useEditedForm } from '../courses/version';
 import { useProductError, useProductRefusal } from './errors';
+import '../../i18n/bundles/products';
 
 /** Os campos de `PATCH /ebooks/{id}` (os do pacote são parte deles); o `version` vem no envio. */
 type ProductUpdate = Omit<AdminSchemas['EbookUpdate'], 'version'>;

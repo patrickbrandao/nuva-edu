@@ -6,6 +6,8 @@ import { BrandingSection } from '../features/email-operations/BrandingSection';
 import { PaymentSettingsSection } from '../features/payments/PaymentSettingsSection';
 import { useCan } from '../session/session';
 import { CertificateSettingsSection } from './certificates/CertificateSettingsSection';
+import '../i18n/bundles/certificateTemplate';
+import '../i18n/bundles/settings';
 
 // o editor do template padrão fica fora do JavaScript inicial (spec 006, RNF-03)
 const TemplateEditor = lazy(() =>

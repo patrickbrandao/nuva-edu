@@ -18,6 +18,7 @@ import { exportHref, hasSalesFilters, readSalesFilters, salesQuery } from './fil
 import { orderStatusLabel, useSalesMoney } from './format';
 import { ORDER_STATUSES, type OrderSummary, orderPath, useOrdersList } from './queries';
 import { SalesFiltersBar } from './SalesFiltersBar';
+import '../../i18n/bundles/sales';
 
 /**
  * Pedidos (spec 006, mapa de telas; spec 011, "Consulta e exportação"; `GET /api/v1/orders`,

@@ -35,6 +35,7 @@ import {
   updateCoupon,
   useCouponsList,
 } from './queries';
+import '../../i18n/bundles/sales';
 
 const ALL = 'all';
 const ACTIVE = 'active';

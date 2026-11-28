@@ -42,6 +42,8 @@ import {
   useStaffOptions,
   useTicket,
 } from './queries';
+import '../../i18n/bundles/sales';
+import '../../i18n/bundles/tickets';
 
 const orderPath = (id: string) => `/pedidos/${encodeURIComponent(id)}`;
 

@@ -1,0 +1,25 @@
+{
+  "subtitle": "Instrutores, gerentes e administradores.",
+  "loading": "Carregando a equipe…",
+  "errorTitle": "Não foi possível carregar a equipe",
+  "empty": "Nenhum membro da equipe",
+  "emptyText": "Crie a conta de quem vai trabalhar no painel.",
+  "you": "Você",
+  "columns": {
+    "actions": "Ações"
+  },
+  "actions": {
+    "role": "Mudar papel de {{name}}",
+    "suspend": "Suspender {{name}}",
+    "reactivate": "Reativar {{name}}"
+  },
+  "create": {
+    "open": "Novo membro",
+    "title": "Novo membro da equipe",
+    "description": "A conta nasce com o e-mail não confirmado e recebe o pedido de confirmação. Informe a senha à pessoa por fora do sistema.",
+    "password": "Senha inicial",
+    "submit": "Criar conta",
+    "busy": "Criando…",
+    "done": "Conta de {{name}} criada."
+  }
+}

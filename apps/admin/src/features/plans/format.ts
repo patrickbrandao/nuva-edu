@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useMeta } from '../../api/meta';
 import { useProblemText } from '../../api/problems';
 import { type Plan, type PlanInterval, type ProductType, planItemCounts } from './queries';
+import '../../i18n/bundles/plans';
 
 /*
  * Textos e formatos das telas de planos (spec 012). O que a API manda como código —

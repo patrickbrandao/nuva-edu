@@ -15,6 +15,7 @@ import type {
   PaymentProviderName,
   RefundStatus,
 } from './queries';
+import '../../i18n/bundles/sales';
 
 /*
  * Textos e formatos das telas de vendas (spec 011). O que a API manda como código — estado do

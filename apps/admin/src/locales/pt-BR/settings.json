@@ -1,0 +1,43 @@
+{
+  "subtitle": "Ajustes da escola.",
+  "legal": "Documentos legais",
+  "legalText": "Versões dos Termos de Uso e da Política de Privacidade que o site do aluno exibe e pede para aceitar.",
+  "certificate": {
+    "title": "Certificado",
+    "text": "Quem assina os certificados da escola. O nome e o cargo entram no template pelas palavras-chave de assinatura.",
+    "loading": "Carregando as configurações do certificado…",
+    "errorTitle": "Não foi possível carregar as configurações do certificado",
+    "schoolName": "Nome da escola",
+    "schoolNameHint": "Definido na instalação. Só leitura aqui.",
+    "signerName": "Nome de quem assina",
+    "signerRole": "Cargo de quem assina",
+    "emptyHint": "Em branco, a palavra-chave fica vazia no certificado.",
+    "saved": "Configurações do certificado salvas."
+  },
+  "branding": {
+    "title": "E-mail",
+    "text": "Nome, logotipo, cor e rodapé que identificam a escola nos e-mails de notificação.",
+    "loading": "Carregando a identidade da escola…",
+    "errorTitle": "Não foi possível carregar a identidade da escola",
+    "schoolName": "Nome da escola",
+    "schoolNameHint": "Aparece no cabeçalho dos e-mails e no site.",
+    "accentColor": "Cor de destaque",
+    "accentColorHint": "Formato #RRGGBB, ou em branco para a cor padrão.",
+    "logo": "Logotipo",
+    "logoAlt": "Logotipo de {{name}}",
+    "noLogo": "Sem logotipo",
+    "logoChoose": "Escolher logotipo",
+    "logoChange": "Trocar logotipo",
+    "logoRemove": "Remover logotipo",
+    "logoHint": "JPEG, PNG ou WebP, até 5 MB. Proporção original, sem corte.",
+    "logoSending": "Enviando…",
+    "logoUploaded": "Logotipo enviado. Clique em Salvar para aplicar.",
+    "logoErrors": {
+      "purposeMismatch": "Esta imagem não serve como logotipo. Envie outra ou remova o logotipo."
+    },
+    "footer": "Rodapé",
+    "footerHint": "Texto livre ao pé do e-mail, com quebras de linha.",
+    "footerCounter": "{{length}} de {{max}} caracteres",
+    "saved": "Identidade da escola salva."
+  }
+}

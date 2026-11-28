@@ -34,6 +34,7 @@ import { ConfirmAction, ConflictAlert, useSortableLabels } from '../courses/Cour
 import { formatPrice } from '../courses/format';
 import { isVersionConflict } from '../courses/version';
 import { useProductError } from './errors';
+import '../../i18n/bundles/products';
 
 const itemKey = (item: BundleItemRef) => `${item.productType}:${item.productId}`;
 

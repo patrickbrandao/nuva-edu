@@ -4,6 +4,7 @@ import { QueryErrorState } from '../../api/problems';
 import { formatDateTime } from '../../format';
 import { useBytes } from './format';
 import { useOpsSummary } from './queries';
+import '../../i18n/bundles/operations';
 
 /** Um backup com mais de 26 horas aparece como atrasado (spec 033, "Backup e restauração"). */
 const STALE_AFTER_MS = 26 * 60 * 60 * 1000;

@@ -16,7 +16,7 @@ import { OPERATIONS_PATH } from './features/payments/queries';
 import { NEW_PLAN_PATH, PLANS_PATH } from './features/plans/queries';
 import { COUPONS_PATH, EXPORT_PATH } from './features/sales/queries';
 import { SUBSCRIPTIONS_PATH } from './features/subscriptions/queries';
-import { TICKETS_PATH } from './features/tickets/queries';
+import { TICKETS_PATH } from './features/tickets/paths';
 import { AuditEntryPage } from './pages/audit/AuditEntryPage';
 import { AUDIT_PATH, AuditPage } from './pages/audit/AuditPage';
 import { CoursesPage } from './pages/courses/CoursesPage';

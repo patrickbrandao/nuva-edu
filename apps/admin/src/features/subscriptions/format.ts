@@ -15,6 +15,7 @@ import type {
   SubscriptionPlanRef,
   SubscriptionStatus,
 } from './queries';
+import '../../i18n/bundles/subscriptions';
 
 /*
  * Textos e formatos das telas de assinaturas (spec 012). O que a API manda como código — estado da

@@ -12,6 +12,7 @@ import {
 import { useApi } from '../../api/client';
 import { QueryErrorState } from '../../api/problems';
 import { refusedFields, useCertificateError } from './errors';
+import '../../i18n/bundles/settings';
 
 /**
  * Seção "Certificado" de `/configuracoes` (spec 015; `GET|PUT /settings/certificates`,

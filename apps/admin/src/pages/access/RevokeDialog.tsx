@@ -5,6 +5,7 @@ import { type EntitlementNode, REASON_MAX } from '../../api/access';
 import { useAction } from '../../api/action';
 import { useApi } from '../../api/client';
 import { useAccessError } from './errors';
+import '../../i18n/bundles/access';
 
 interface Props {
   /** A raiz `grant` a revogar. */

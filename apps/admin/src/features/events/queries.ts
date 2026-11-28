@@ -6,6 +6,7 @@ import { coursesKeys, useCoursesList } from '../../api/courses';
 import { isPermissionDenied } from '../../api/problems';
 import { useProductsList } from '../../api/products';
 import { useCan } from '../../session/session';
+import '../../i18n/bundles/events';
 
 /*
  * Eventos no admin (spec 018; `event.manage`). O alcance é da API: `manager` e `admin` gerem

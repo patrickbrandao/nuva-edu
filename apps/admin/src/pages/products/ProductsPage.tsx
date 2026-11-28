@@ -44,6 +44,7 @@ import { formatDateTime } from '../../format';
 import { CourseStatusCell } from '../courses/CourseBits';
 import { formatPrice } from '../courses/format';
 import { useProductError, useProductRefusal } from './errors';
+import '../../i18n/bundles/products';
 
 const ALL = 'all';
 

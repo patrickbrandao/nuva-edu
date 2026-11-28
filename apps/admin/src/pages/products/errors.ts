@@ -1,6 +1,7 @@
 import { isApiError } from '@nuva-edu/api-client/admin';
 import { useTranslation } from 'react-i18next';
 import { useCourseError } from '../courses/errors';
+import '../../i18n/bundles/products';
 
 /**
  * Códigos do catálogo (spec 009, "Casos de erro") com texto próprio para ebook e pacote. Os

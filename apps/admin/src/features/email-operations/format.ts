@@ -2,6 +2,7 @@ import { isApiError } from '@nuva-edu/api-client/admin';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProblemText } from '../../api/problems';
+import '../../i18n/bundles/operations';
 
 /*
  * Textos e formatos da operação (spec 033). Os códigos da API viram frases pelas traduções do

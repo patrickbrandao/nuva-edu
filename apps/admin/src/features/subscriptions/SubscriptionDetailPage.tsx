@@ -48,6 +48,7 @@ import {
   useSubscription,
 } from './queries';
 import { SubscriptionRefundDialog } from './SubscriptionRefundDialog';
+import '../../i18n/bundles/subscriptions';
 
 const PAYMENT_TONES: Record<PaymentStatus, 'green' | 'amber' | 'red' | 'gray' | 'blue'> = {
   approved: 'green',

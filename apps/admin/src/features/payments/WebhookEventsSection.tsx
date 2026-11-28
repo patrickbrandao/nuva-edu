@@ -24,6 +24,7 @@ import {
   type WebhookEvent,
   type WebhookFilter,
 } from './queries';
+import '../../i18n/bundles/payments';
 
 /**
  * Avisos de pagamento com falha (spec 013, "Webhook"; spec 033, tela "Operação"; `ops.manage`).

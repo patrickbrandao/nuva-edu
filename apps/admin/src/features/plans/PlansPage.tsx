@@ -37,6 +37,7 @@ import {
   updatePlan,
   usePlansList,
 } from './queries';
+import '../../i18n/bundles/plans';
 
 const ALL = 'all';
 const ACTIVE = 'active';

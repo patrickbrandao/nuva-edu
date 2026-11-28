@@ -37,6 +37,7 @@ import { ConflictAlert, useSortableLabels } from './CourseBits';
 import { useCourseError, useFieldRefusal } from './errors';
 import { formatDuration, isContentUrl, parseDuration } from './format';
 import { isVersionConflict, useEditedForm } from './version';
+import '../../i18n/bundles/products';
 
 interface LinkRow {
   key: string;

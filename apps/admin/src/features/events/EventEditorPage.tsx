@@ -53,6 +53,7 @@ import {
   useEvent,
   useEventProductOptions,
 } from './queries';
+import '../../i18n/bundles/events';
 
 const PRODUCT_TYPES = ['course', 'ebook', 'bundle'] as const;
 

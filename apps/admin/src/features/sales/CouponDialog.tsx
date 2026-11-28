@@ -36,6 +36,7 @@ import {
   createCoupon,
   updateCoupon,
 } from './queries';
+import '../../i18n/bundles/sales';
 
 interface Props {
   /** Cupom a editar; ausente cria um novo. */

@@ -1,6 +1,7 @@
 import { isApiError } from '@nuva-edu/api-client/admin';
 import { useTranslation } from 'react-i18next';
 import { useProblemText } from '../../../api/problems';
+import '../../../i18n/bundles/certificateTemplate';
 
 /** Códigos das operações do template (spec 015 e contrato) com texto próprio. */
 const KNOWN = [

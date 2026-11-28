@@ -18,6 +18,7 @@ import {
   refundOutcome,
   requestSubscriptionRefund,
 } from './queries';
+import '../../i18n/bundles/subscriptions';
 
 interface Props {
   subscription: AdminSubscriptionDetail;

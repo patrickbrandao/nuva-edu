@@ -9,6 +9,7 @@ import { hasSalesFilters, readSalesFilters, salesQuery } from './filters';
 import { useSalesError } from './format';
 import { csvFileName, fetchOrdersCsv, ORDER_STATUSES } from './queries';
 import { SalesFiltersBar } from './SalesFiltersBar';
+import '../../i18n/bundles/sales';
 
 /**
  * Exportar vendas (`/pedidos/exportar`, `sales.export`, só admin; spec 011, "Consulta e

@@ -5,6 +5,7 @@ import { OpsEmailsSection } from './OpsEmailsSection';
 import { OpsJobsSection } from './OpsJobsSection';
 import { OpsSummarySection } from './OpsSummarySection';
 import { OpsSystemSection } from './OpsSystemSection';
+import '../../i18n/bundles/operations';
 
 /**
  * Operação (`/operacao`, `ops.manage`; specs 005, 013 e 033): o resumo com o selo, a fila com

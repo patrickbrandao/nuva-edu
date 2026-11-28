@@ -2,6 +2,7 @@ import { isApiError } from '@nuva-edu/api-client/admin';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useProblemText } from '../../api/problems';
+import '../../i18n/bundles/payments';
 
 /*
  * Textos das telas de pagamento. O que a API manda como código — provedor, estado do aviso,

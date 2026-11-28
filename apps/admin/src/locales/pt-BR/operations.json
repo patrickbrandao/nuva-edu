@@ -1,0 +1,111 @@
+{
+  "subtitle": "Fila, e-mails, webhooks e sistema da escola.",
+  "summary": {
+    "title": "Resumo",
+    "failures": "Falhas",
+    "queued": "Na fila",
+    "running": "Em execução",
+    "emails": "E-mails pendentes",
+    "loading": "Carregando o resumo…",
+    "errorTitle": "Não foi possível carregar o resumo",
+    "perType": {
+      "queued_one": "{{count}} na fila",
+      "queued_other": "{{count}} na fila",
+      "running_one": "{{count}} em execução",
+      "running_other": "{{count}} em execução",
+      "failed_one": "{{count}} com falha",
+      "failed_other": "{{count}} com falha",
+      "nonePending": "Nada pendente",
+      "oldest": "mais antiga há {{age}}"
+    }
+  },
+  "jobs": {
+    "title": "Fila de tarefas",
+    "text": "Tarefas que o worker ainda não concluiu. Falhas podem ser tentadas de novo ou descartadas; a API é quem decide.",
+    "tabs": "Estado das tarefas",
+    "status": {
+      "failed": "Com falha",
+      "queued": "Na fila",
+      "running": "Em execução"
+    },
+    "columns": {
+      "type": "Tipo",
+      "attempts": "Tentativas",
+      "runAt": "Quando",
+      "lastError": "Último erro",
+      "none": "—",
+      "actions": "Ações"
+    },
+    "attempts": "{{attempts}} de {{max}}",
+    "createdAt": "Criada em {{date}}",
+    "retry": "Tentar de novo",
+    "retryError": "Não foi possível tentar de novo",
+    "retried": "Tarefa {{type}} voltou para a fila.",
+    "discard": "Descartar",
+    "discardTitle": "Descartar tarefa",
+    "discardMessage": "A tarefa com falha será removida da fila sem nova tentativa.",
+    "discardError": "Não foi possível descartar a tarefa",
+    "discarded": "Tarefa {{type}} descartada.",
+    "loading": "Carregando a fila…",
+    "errorTitle": "Não foi possível carregar a fila",
+    "empty": "Nenhuma tarefa",
+    "emptyText": "Nada neste estado agora."
+  },
+  "emails": {
+    "title": "E-mails",
+    "text": "E-mails pendentes e com falha. O destinatário aparece mascarado; o corpo não é guardado.",
+    "tabs": "Estado dos e-mails",
+    "status": {
+      "failed": "Com falha",
+      "queued": "Na fila"
+    },
+    "columns": {
+      "type": "Tipo",
+      "to": "Destinatário",
+      "subject": "Assunto",
+      "noSubject": "Ainda sem assunto",
+      "attempts": "Tentativas",
+      "lastError": "Último erro",
+      "none": "—",
+      "createdAt": "Criado em",
+      "actions": "Ações"
+    },
+    "retry": "Reenviar",
+    "retryError": "Não foi possível reenviar o e-mail",
+    "retried": "E-mail devolvido à fila.",
+    "loading": "Carregando os e-mails…",
+    "errorTitle": "Não foi possível carregar os e-mails",
+    "empty": "Nenhum e-mail",
+    "emptyText": "Nada neste estado agora."
+  },
+  "system": {
+    "title": "Sistema",
+    "version": "Versão",
+    "migrationVersion": "Migration",
+    "databaseBytes": "Banco",
+    "imageBytes": "Imagens",
+    "lastBackup": "Último backup",
+    "lastPurge": "Último expurgo",
+    "never": "Ainda não houve",
+    "backupLate": "Atrasado",
+    "backupStatus": {
+      "ok": "Concluído",
+      "failed": "Falhou"
+    },
+    "loading": "Carregando o sistema…",
+    "errorTitle": "Não foi possível carregar o sistema"
+  },
+  "errors": {
+    "job_not_failed": "Esta tarefa não está com falha.",
+    "job_already_active": "Esta tarefa já está na fila ou em execução.",
+    "email_not_failed": "Este e-mail não está com falha.",
+    "not_found": "O item não foi encontrado.",
+    "validation_failed": "Confira os dados e tente de novo."
+  },
+  "age": {
+    "seconds": "{{value}} s",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "days": "{{value}} d"
+  }
+}

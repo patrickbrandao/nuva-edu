@@ -18,8 +18,9 @@ biblioteca, `createBrowserRouter`) e TanStack Query (spec 006).
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src/locales/pt-BR.json` | Todos os textos visíveis. Nada de texto fixo em componente. |
-| `src/i18n/` | `i18next` + `react-i18next`, inicialização síncrona; as chaves são conferidas pelo TypeScript. |
+| `src/locales/pt-BR.json` | Textos visíveis que o JavaScript inicial usa (casca, menu, login, telas não lazy). Nada de texto fixo em componente. |
+| `src/locales/pt-BR/<recurso>.json` | Textos das telas carregadas sob demanda, um arquivo por recurso (chaves `<recurso>.*`). |
+| `src/i18n/` | `i18next` + `react-i18next`, inicialização síncrona; as chaves são conferidas pelo TypeScript (`i18next.d.ts`). `bundles/<recurso>.ts` registra os textos de um recurso; todo arquivo que usa chaves `<recurso>.*` importa o módulo (`import '../../i18n/bundles/<recurso>'`), e nos testes uma chave não registrada derruba o teste. |
 | `src/api/` | Cliente de `@nuva-edu/api-client/admin` por contexto (`useApi`), token CSRF em memória (`csrf.ts`), consultas (`useMeta`, termos) e textos de erro (`problems.tsx`). |
 | `src/session/` | Sessão (`GET /api/v1/session`), guarda das telas (`SessionGate`), `useSession`/`useCan`, `RequirePermission`, destino guardado. |
 | `src/runtime/` | Leitura do `/config.json` (`loadRuntimeConfig`, `useRuntimeConfig`): só `app`, `adminUrl` e `classroomUrl`. |
@@ -37,8 +38,11 @@ biblioteca, `createBrowserRouter`) e TanStack Query (spec 006).
 
 - Componentes visuais vêm de `@nuva-edu/ui`, sempre com os rótulos passados por props a partir das
   traduções. O Tailwind entra sem o preflight e só no que é específico do site (`src/styles.css`).
-- Tela nova: acrescente o item em `src/shell/menu.ts`, os textos em `pt-BR.json` e troque a rota
-  de `UnderConstructionPage` pela tela.
+- Tela nova: acrescente o item em `src/shell/menu.ts`, os textos em `locales/pt-BR/<recurso>.json`
+  (com o módulo em `src/i18n/bundles/` e a linha em `src/i18n/i18next.d.ts`; só o rótulo do menu
+  fica em `pt-BR.json`) e troque a rota de `UnderConstructionPage` pela tela, com `lazy`. Módulo
+  de `bundles/` não pode ser importado por arquivo do JavaScript inicial (`routes.tsx`,
+  `shell/`): os endereços da tela ficam num `paths.ts` à parte.
 - Links internos dos componentes (`href="/..."`) passam pelo roteador graças ao `LinkProvider` de
   `AppProviders.tsx`, sem recarregar a página.
 - `/config.json` (specs 006 e 031) é gerado na subida do contêiner e servido pelo Nginx; é a única

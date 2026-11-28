@@ -42,6 +42,7 @@ import { userPath } from '../users/UserBits';
 import { isTemplateMissing, useCertificateError } from './errors';
 import { IssueDialog } from './IssueDialog';
 import { RevokeCertificateDialog } from './RevokeCertificateDialog';
+import '../../i18n/bundles/certificates';
 
 const ALL = 'all';
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

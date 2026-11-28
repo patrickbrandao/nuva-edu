@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useApi } from '../../api/client';
 import { isPermissionDenied } from '../../api/problems';
+import '../../i18n/bundles/announcements';
 
 /*
  * Novidades no admin (spec 025; `announcement.publish`). O alcance é da API: `manager` e `admin`

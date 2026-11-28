@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useApi } from '../../api/client';
 import { isPermissionDenied } from '../../api/problems';
+import '../../i18n/bundles/tickets';
 
 /*
  * Chamados de suporte no admin (spec 023; `ticket.handle`). O alcance é da API: `manager` e
@@ -16,8 +17,7 @@ export type TicketStatus = AdminSchemas['TicketStatus'];
 export type UpdateTicket = AdminSchemas['UpdateTicket'];
 export type TicketsQuery = NonNullable<AdminOperations['listTickets']['parameters']['query']>;
 
-export const TICKETS_PATH = '/chamados';
-export const ticketPath = (id: string) => `${TICKETS_PATH}/${encodeURIComponent(id)}`;
+export { TICKETS_PATH, ticketPath } from './paths';
 
 export const TICKET_STATUSES: readonly TicketStatus[] = ['open', 'pending', 'resolved', 'closed'];
 export const TICKET_KINDS: readonly TicketKind[] = [

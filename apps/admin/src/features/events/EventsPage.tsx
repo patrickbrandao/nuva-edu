@@ -21,6 +21,7 @@ import {
   useCourseOptions,
   useEventsList,
 } from './queries';
+import '../../i18n/bundles/events';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (value: string | null) => (value && DAY.test(value) ? value : '');

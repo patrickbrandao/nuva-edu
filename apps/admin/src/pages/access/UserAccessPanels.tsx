@@ -29,6 +29,7 @@ import { formatDate, formatDateTime } from '../../format';
 import { useCan } from '../../session/session';
 import { GrantDialog } from './GrantDialog';
 import { RevokeDialog } from './RevokeDialog';
+import '../../i18n/bundles/access';
 
 interface Props {
   user: { id: string; name: string };
