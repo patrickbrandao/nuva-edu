@@ -9,6 +9,8 @@ import {
 } from '@nuva-edu/api-kit';
 import type { FieldError } from '@nuva-edu/core';
 import { CATALOG_TOOLS } from './tools/catalog.ts';
+import { COMMUNITY_TOOLS } from './tools/community.ts';
+import { SALES_TOOLS } from './tools/sales.ts';
 import { USER_TOOLS } from './tools/users.ts';
 
 // Catálogo de ferramentas do MCP (spec 027, "Catálogo de ferramentas"; ADR 0031, item 4): cada
@@ -106,7 +108,12 @@ export interface McpCatalog {
 }
 
 /** Todos os descritores, na ordem da tabela da spec 027. */
-export const TOOL_DESCRIPTORS: readonly ToolDescriptor[] = [...USER_TOOLS, ...CATALOG_TOOLS];
+export const TOOL_DESCRIPTORS: readonly ToolDescriptor[] = [
+  ...USER_TOOLS,
+  ...CATALOG_TOOLS,
+  ...SALES_TOOLS,
+  ...COMMUNITY_TOOLS,
+];
 
 /**
  * Operações que nunca viram ferramenta (spec 027, "Regras do catálogo"; ADR 0031, item 7; ADR

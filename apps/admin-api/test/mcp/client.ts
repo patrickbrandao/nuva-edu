@@ -12,7 +12,17 @@ export const PROTOCOL_VERSION = '2025-06-18';
  * Ferramentas que a tabela da spec 027 dá só ao `admin` (coluna "Papel"), entre as que já
  * existem: o `manager` não as vê na lista e é recusado se as chamar.
  */
-export const ADMIN_ONLY_TOOLS: readonly string[] = ['users_set_role', 'products_set_price'];
+export const ADMIN_ONLY_TOOLS: readonly string[] = [
+  'users_set_role',
+  'products_set_price',
+  'orders_refund',
+  'plans_list',
+  'plans_create',
+  'plans_update',
+  'coupons_list',
+  'coupons_create',
+  'coupons_update',
+];
 
 /** Todo valor de chave emitido nos testes: a varredura do log e da auditoria o procura. */
 export const issuedKeys: string[] = [];
