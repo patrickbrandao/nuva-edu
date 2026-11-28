@@ -40,13 +40,14 @@ describe('contrato da admin-api', () => {
     ]);
   });
 
-  it('só /metrics fica fora do contrato', () => {
+  // `/mcp` é rota interna como `/metrics`: o contrato dela é o protocolo MCP (ADR 0031).
+  it('só /metrics e /mcp ficam fora do contrato', () => {
     const declared = new Set(test.app.contract.operations.map((operation) => operation.routePath));
     const outside = test.app
       .registeredRoutes()
       .filter((route) => !declared.has(route.path))
       .map((route) => `${route.method} ${route.path}`);
-    expect(outside).toEqual(['GET /metrics']);
+    expect(outside.sort()).toEqual(['DELETE /mcp', 'GET /mcp', 'GET /metrics', 'POST /mcp']);
   });
 
   it('o serviço sobe com o contrato atual', async () => {

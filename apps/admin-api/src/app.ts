@@ -24,6 +24,8 @@ import {
   type SettingsReader,
 } from '@nuva-edu/core';
 import { loadAdminContract } from './contract.ts';
+import { buildMcpCatalog } from './mcp/catalog.ts';
+import { MCP_INTERNAL_ROUTES, registerMcpServer } from './mcp/server.ts';
 import { readServiceVersion } from './meta.ts';
 import { registerAnnouncementRoutes } from './routes/announcements.ts';
 import { registerAuditRoutes } from './routes/audit.ts';
@@ -54,6 +56,7 @@ import {
   adminRateLimits,
   adminSession,
   auditPermissionDenied,
+  mcpOperationAuthorizer,
   registerSessionCookieHooks,
   sessionSecurity,
 } from './session.ts';
@@ -133,8 +136,12 @@ export interface AdminAppOptions {
 export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
   const { config, db, logger } = options;
   const ttlDays = config.retention.sessionDays;
+  const contract = loadAdminContract();
+  // Ferramentas do MCP (spec 027): lidas do contrato antes de qualquer rota; descritor que
+  // aponta para operação inexistente ou proibida impede a subida.
+  const mcpCatalog = buildMcpCatalog(contract);
   const app = createApiApp({
-    contract: loadAdminContract(),
+    contract,
     logger,
     trustedProxies: config.trustedProxies,
     readiness: options.readiness ?? databaseReadiness({ db, connectionString: config.databaseUrl }),
@@ -144,6 +151,10 @@ export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
     ...(options.rateLimiter === undefined ? {} : { rateLimiter: options.rateLimiter }),
     // Negação por permissão: `outcome = denied` na auditoria (spec 028).
     onPermissionDenied: auditPermissionDenied(db),
+    // `/mcp` é rota interna, fora do contrato (ADR 0031); as ferramentas executam as operações
+    // do catálogo por dentro do processo, com a chave no lugar de sessão e CSRF.
+    internalRoutes: MCP_INTERNAL_ROUTES,
+    internalAuthorizer: mcpOperationAuthorizer(mcpCatalog.operationIds),
     // Medidor `sse_connections` e fechamento dos fluxos abertos no encerramento do serviço.
     eventStreams: true,
   });
@@ -301,5 +312,13 @@ export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
   registerBrandingRoutes(app, { db, settings });
   // Chaves MCP (spec 027): emissão, listagem e revogação.
   registerMcpKeyRoutes(app, { db, config });
+  // Servidor MCP (spec 027): `POST /mcp`, autenticado pela chave.
+  registerMcpServer(app, {
+    db,
+    config,
+    catalog: mcpCatalog,
+    version,
+    ...(options.rateLimiter === undefined ? {} : { rateLimiter: options.rateLimiter }),
+  });
   return app;
 }

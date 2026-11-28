@@ -4,6 +4,7 @@ import {
   createRequestState,
   type FastifyInstance,
   type FastifyRequest,
+  type InternalAuthorizer,
   type PermissionDeniedHandler,
   type RateLimitRule,
   rateLimitByIp,
@@ -25,6 +26,7 @@ import {
   type RequestContext,
   recordDenied,
 } from '@nuva-edu/core';
+import './mcp/principal.ts';
 
 // Sessão do site admin (spec 007, "Sessões" e "Cookies"; spec 003, "Autenticação e
 // autorização"): os tratadores de `sessionCookie` e `csrfToken`, a renovação e a remoção do
@@ -76,10 +78,45 @@ export function requestContext(request: FastifyRequest): RequestContext {
 /**
  * Quem pede, para as regras de gestão do núcleo (`listUsers`, `suspendUser`...): o usuário da
  * sessão, com o papel lido nesta requisição, e o contexto da requisição.
+ *
+ * Na chamada interna de uma ferramenta MCP (`request.internalCall`, ADR 0031) não há sessão:
+ * quem pede é o emissor da chave, com o papel lido na requisição a `/mcp`, e o pedido leva
+ * `mcpKeyId`, para a auditoria da ação sair com `origin = mcp` e a chave (spec 027).
  */
 export function managementRequest(request: FastifyRequest): ManagementRequest {
+  const internal = request.internalCall;
+  if (internal) {
+    const { principal } = internal;
+    return {
+      actor: { id: principal.userId, role: principal.role },
+      // IP e id são os da requisição a `/mcp`; o navegador, o do cliente MCP.
+      context: { ip: request.client.ip, userAgent: principal.userAgent, requestId: request.id },
+      mcpKeyId: principal.mcpKeyId,
+    };
+  }
   const { user } = requireSession(request);
   return { actor: { id: user.id, role: user.role }, context: requestContext(request) };
+}
+
+/**
+ * Autorizador das chamadas internas (`app.invokeOperation`), no lugar de `sessionCookie` e
+ * `csrfToken`: só as operações do catálogo do MCP são despachadas por dentro, e cada ação de
+ * `x-permission` precisa ser permitida ao papel atual do emissor da chave (`can`, spec 008). A
+ * recusa daqui não é gravada pelo `onPermissionDenied`: quem registra a negação de uma
+ * ferramenta é o `mcp.tool_call` da chamada.
+ */
+export function mcpOperationAuthorizer(allowed: ReadonlySet<string>): InternalAuthorizer {
+  return (_request, { operation, permissions, principal }) => {
+    if (!allowed.has(operation.operationId)) {
+      throw permissionDenied();
+    }
+    const actor = { id: principal.userId, role: principal.role };
+    for (const permission of permissions) {
+      if (!isPermissionAction(permission) || !can(actor, permission)) {
+        throw permissionDenied();
+      }
+    }
+  };
 }
 
 /** Rotas de autenticação (`/api/v1/auth/*`): fora da recusa ao `student` (003, critérios). */

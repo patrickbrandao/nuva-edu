@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@nuva-edu/api-kit": "workspace:*",
     "@nuva-edu/core": "workspace:*",
     "@nuva-edu/database": "workspace:*"
