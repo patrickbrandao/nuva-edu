@@ -4,8 +4,7 @@ import type { JobOf } from './registry.ts';
 
 // Tarefa `event.reminder` (spec 005, "Tarefas sob demanda"; spec 018, RF-07): agendada para 30
 // minutos antes do início ao criar o evento e refeita quando o horário muda. O manipulador do
-// worker (tarefa 612) chama `sendEventReminder`; até ele chegar o tipo fica em
-// `PendingHandlerJobType`.
+// worker chama `sendEventReminder`.
 
 /** Antecedência do lembrete (spec 018). */
 export const EVENT_REMINDER_LEAD_MS = 30 * 60 * 1000;

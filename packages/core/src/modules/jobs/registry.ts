@@ -146,23 +146,12 @@ export const JOB_DEFINITIONS: { readonly [T in JobType]: JobDefinition } = {
  * Tipos já no registro cujo manipulador ainda não existe no worker (chega em outra tarefa).
  * `JobHandlers` exige o manipulador dos demais; estes são opcionais. Tipo novo cujo manipulador
  * venha depois entra aqui até ele chegar; tarefa sem manipulador falha como erro comum e segue
- * as tentativas do tipo. A central de notificações (`notify`) aguarda a tarefa 586 e
- * `ticket.autoclose`, a 605, `event.reminder`, a 612, e `announcement.publish`, a 619; a tarefa
- * 622 os retira daqui.
+ * as tentativas do tipo. Hoje nenhum: o worker tem o manipulador de todos (tarefa 622).
  */
-export type PendingHandlerJobType =
-  | 'notify'
-  | 'ticket.autoclose'
-  | 'event.reminder'
-  | 'announcement.publish';
+export type PendingHandlerJobType = never;
 
 /** Os mesmos tipos de `PendingHandlerJobType`, para conferência em tempo de execução. */
-export const PENDING_HANDLER_JOB_TYPES = [
-  'notify',
-  'ticket.autoclose',
-  'event.reminder',
-  'announcement.publish',
-] as const satisfies readonly PendingHandlerJobType[];
+export const PENDING_HANDLER_JOB_TYPES = [] as const satisfies readonly PendingHandlerJobType[];
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];

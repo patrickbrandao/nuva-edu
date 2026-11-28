@@ -5,8 +5,7 @@ import type { JobOf } from './registry.ts';
 
 // Tarefa `notify` (specs 005 e 024): criada só pela função `notify` do núcleo, uma por
 // destinatário. O worker cria a notificação da central, publica o SSE e enfileira o e-mail
-// conforme as preferências. O manipulador chega com a tarefa 586; até lá o tipo fica em
-// `PendingHandlerJobType`.
+// conforme as preferências.
 
 /**
  * Payload da tarefa `notify`: identificadores, tipo e os dados do modelo do tipo. O `data` vai

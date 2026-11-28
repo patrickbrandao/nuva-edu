@@ -3,8 +3,8 @@ import { enqueueRecurring, recurringKey } from './queue.ts';
 import type { JobOf } from './registry.ts';
 
 // Tarefa `announcement.publish` (spec 005, "Tarefas sob demanda"; spec 025, "Estados"):
-// publica a novidade agendada no horário marcado. O manipulador do worker (tarefa 619) chama
-// `publishScheduledAnnouncement`; até ele chegar o tipo fica em `PendingHandlerJobType`.
+// publica a novidade agendada no horário marcado. O manipulador do worker chama
+// `publishScheduledAnnouncement`.
 
 function window(announcementId: string, publishAt: Date): string {
   return `${announcementId}:${publishAt.toISOString()}`;

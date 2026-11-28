@@ -3,8 +3,8 @@ import { enqueueRecurring } from './queue.ts';
 import type { JobOf } from './registry.ts';
 
 // Tarefa recorrente `ticket.autoclose` (spec 005, "Tarefas recorrentes"; spec 023, RNF-03):
-// diária às 04:00, fecha os chamados `resolved` vencidos. O manipulador do worker (tarefa 605)
-// chama `autocloseResolvedTickets`; até ele chegar o tipo fica em `PendingHandlerJobType`.
+// diária às 04:00, fecha os chamados `resolved` vencidos. O manipulador do worker chama
+// `autocloseResolvedTickets`.
 
 /** Hora local da escola em que a recorrente roda (spec 005). */
 export const TICKET_AUTOCLOSE_HOUR = 4;

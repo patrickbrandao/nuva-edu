@@ -155,6 +155,10 @@ describe('registro de tipos', () => {
       'payment.reconcile_orders': noop,
       'payment.reconcile_subscriptions': noop,
       'payment.reconcile_refunds': noop,
+      notify: noop,
+      'ticket.autoclose': noop,
+      'event.reminder': noop,
+      'announcement.publish': noop,
     };
     // @ts-expect-error falta o manipulador de `image.cleanup`.
     const withoutCleanup: JobHandlers = { ...base, 'suspension.expire': noop };
@@ -173,30 +177,17 @@ describe('registro de tipos', () => {
     // @ts-expect-error falta o manipulador de `certificate.preview` (tarefa 416).
     const missingPreview: JobHandlers = withoutPreview;
     const complete: JobHandlers = { ...withoutCleanup, ...withoutExpire };
-    expect(Object.keys(complete).sort()).toEqual(
-      Object.keys(JOB_DEFINITIONS)
-        .filter((type) => !(PENDING_HANDLER_JOB_TYPES as readonly string[]).includes(type))
-        .sort(),
-    );
+    expect(Object.keys(complete).sort()).toEqual(Object.keys(JOB_DEFINITIONS).sort());
     expect(Object.keys(missingPhase2)).not.toContain('course.completed');
     expect(Object.keys(missingPreview)).not.toContain('certificate.preview');
   });
 });
 
 describe('tipos da Fase 2 (tarefa 405)', () => {
-  it('só a central de notificações e os tipos da Fase 4 aguardam manipulador no worker', () => {
-    expectTypeOf<PendingHandlerJobType>().toEqualTypeOf<
-      'notify' | 'ticket.autoclose' | 'event.reminder' | 'announcement.publish'
-    >();
-    expectTypeOf<
-      (typeof PENDING_HANDLER_JOB_TYPES)[number]
-    >().toEqualTypeOf<PendingHandlerJobType>();
-    expect(PENDING_HANDLER_JOB_TYPES).toEqual([
-      'notify',
-      'ticket.autoclose',
-      'event.reminder',
-      'announcement.publish',
-    ]);
+  it('nenhum tipo aguarda manipulador no worker (tarefa 622)', () => {
+    expectTypeOf<PendingHandlerJobType>().toBeNever();
+    expectTypeOf<(typeof PENDING_HANDLER_JOB_TYPES)[number]>().toBeNever();
+    expect(PENDING_HANDLER_JOB_TYPES).toEqual([]);
   });
 
   it('os tipos de vendas e pagamentos seguem a tabela da spec 005', () => {
