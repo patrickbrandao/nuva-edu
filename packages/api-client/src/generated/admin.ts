@@ -415,6 +415,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{id}/mcp-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chaves MCP de um usuário
+         * @description Só `admin` (`specs/027-mcp.md`, "Chaves"). Todas as chaves do usuário, em qualquer
+         *     estado, mais novas primeiro, sem paginação. Nunca traz o valor nem o hash. Usuário
+         *     inexistente ou excluído: `404`.
+         */
+        get: operations["listUserMcpKeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mcp-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Minhas chaves MCP
+         * @description Só `admin` e `manager` (`specs/027-mcp.md`, "Chaves"). As chaves de quem pede, em
+         *     qualquer estado, mais novas primeiro, sem paginação. Nunca traz o valor nem o hash.
+         */
+        get: operations["listMcpKeys"];
+        put?: never;
+        /**
+         * Emitir chave MCP
+         * @description Emite uma chave para quem pede; emitir em nome de outro não existe. A resposta é a única
+         *     que traz o valor (`key`): o banco guarda só o hash. Grava `mcp_key.create` na auditoria.
+         *     Nome vazio ou com mais de 60 caracteres, sem contar os espaços das pontas: `422`
+         *     `mcp_key_name_invalid`. `expiresAt` que não está no futuro: `422`
+         *     `mcp_key_expires_at_invalid`. Limite de chaves ativas atingido (`NUVA_MCP_MAX_KEYS`,
+         *     padrão 20): `409` `mcp_key_limit_reached`.
+         */
+        post: operations["createMcpKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mcp-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revogar chave MCP
+         * @description Revoga a própria chave, ativa ou expirada; o `admin` (`mcp_key.manage_all`) revoga a de
+         *     qualquer usuário. Vale na requisição seguinte ao servidor MCP. Grava `mcp_key.revoke` na
+         *     auditoria. Chave inexistente, ou de outro usuário sem `mcp_key.manage_all`: `404`. Já
+         *     revogada: `409` `mcp_key_already_revoked`.
+         */
+        delete: operations["revokeMcpKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -3741,6 +3816,72 @@ export interface components {
             items: components["schemas"]["TermsVersionEntry"][];
         };
         /**
+         * @description Estado da chave, calculado na leitura: `revoked` tem precedência sobre `expired`. Só
+         *     `active` autentica no servidor MCP e conta no limite de chaves.
+         * @enum {string}
+         */
+        McpKeyStatus: "active" | "expired" | "revoked";
+        /** @description Uma chave MCP como a lista a mostra, sem o valor e sem o hash. */
+        McpKey: {
+            id: components["schemas"]["Uuid"];
+            /** @description O emissor. */
+            userId: components["schemas"]["Uuid"];
+            /** @description Nome dado pelo emissor. */
+            name: string;
+            /**
+             * @description Os 8 caracteres em claro depois de `nuva_mcp_`, para identificar a chave.
+             * @example a1B2c3D4
+             */
+            keyPrefix: string;
+            status: components["schemas"]["McpKeyStatus"];
+            createdAt: components["schemas"]["DateTime"];
+            /** @description Validade; `null` é sem validade. */
+            expiresAt: components["schemas"]["DateTime"] | null;
+            revokedAt: components["schemas"]["DateTime"] | null;
+            /** @description Quem revogou, nas revogadas. */
+            revokedBy: components["schemas"]["UserRef"] | null;
+            /** @description Último uso, com precisão de um minuto; `null` se nunca foi usada. */
+            lastUsedAt: components["schemas"]["DateTime"] | null;
+            /** @description IP do último uso. */
+            lastUsedIp: string | null;
+        };
+        /**
+         * @description A chave recém-emitida: os campos de `McpKey` mais `key`, o valor completo, que só esta
+         *     resposta devolve.
+         */
+        McpKeyCreated: {
+            id: components["schemas"]["Uuid"];
+            /** @description O emissor. */
+            userId: components["schemas"]["Uuid"];
+            /** @description Nome dado pelo emissor. */
+            name: string;
+            /**
+             * @description Os 8 caracteres em claro depois de `nuva_mcp_`, para identificar a chave.
+             * @example a1B2c3D4
+             */
+            keyPrefix: string;
+            status: components["schemas"]["McpKeyStatus"];
+            createdAt: components["schemas"]["DateTime"];
+            /** @description Validade; `null` é sem validade. */
+            expiresAt: components["schemas"]["DateTime"] | null;
+            revokedAt: components["schemas"]["DateTime"] | null;
+            /** @description Quem revogou, nas revogadas. */
+            revokedBy: components["schemas"]["UserRef"] | null;
+            /** @description Último uso, com precisão de um minuto; `null` se nunca foi usada. */
+            lastUsedAt: components["schemas"]["DateTime"] | null;
+            /** @description IP do último uso. */
+            lastUsedIp: string | null;
+            /**
+             * @description O valor da chave, para o cabeçalho `Authorization: Bearer`. Exibido uma única vez;
+             *     nenhuma outra operação o devolve.
+             */
+            key: string;
+        };
+        McpKeyList: {
+            /** @description Mais nova primeiro (`createdAt`). */
+            items: components["schemas"]["McpKey"][];
+        };
+        /**
          * @description Tipo de produto do catálogo (`specs/009-catalogo-e-conteudo.md`).
          * @enum {string}
          */
@@ -7040,6 +7181,137 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listUserMcpKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description As chaves do usuário. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpKeyList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMcpKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description As chaves de quem pede. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpKeyList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createMcpKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description 1 a 60 caracteres, sem contar os espaços das pontas; fora disso,
+                     *     `mcp_key_name_invalid`.
+                     */
+                    name: string;
+                    /** @description Validade, no futuro; `null` ou ausente é sem validade. */
+                    expiresAt?: components["schemas"]["DateTime"] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Chave emitida; `key` só aparece aqui. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpKeyCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    revokeMcpKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chave revogada. */
+            204: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
