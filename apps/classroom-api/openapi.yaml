@@ -4875,7 +4875,6 @@ paths:
         - events
       summary: Agenda de eventos
       x-permission: account.self_service
-      x-nuva-pending: true
       description: |
         Eventos que começam no período (`from` inclusive, `to` exclusivo), em ordem de início, para a
         agenda mensal e o filtro por dia (`specs/018-calendario-e-eventos.md`, RF-06). O período vai
@@ -4928,7 +4927,6 @@ paths:
         - events
       summary: Eventos ao vivo agora
       x-permission: account.self_service
-      x-nuva-pending: true
       description: |
         Eventos em andamento (`startsAt` ≤ agora < `endsAt`, não cancelados) que o usuário pode
         acompanhar, em ordem de início: é o banner da página inicial (`specs/018-calendario-e-eventos.md`,
@@ -4964,7 +4962,6 @@ paths:
         - events
       summary: Gravações de eventos
       x-permission: account.self_service
-      x-nuva-pending: true
       description: |
         Eventos passados (não cancelados) que apontam para uma aula de gravação, do mais recente para o
         mais antigo, paginados por cursor: a aba "Gravações". Só entra o evento cuja aula está
@@ -5004,7 +5001,6 @@ paths:
         - events
       summary: Ler evento
       x-permission: account.self_service
-      x-nuva-pending: true
       description: |
         Detalhes do evento, sem o link de transmissão. Quem não pertence ao público recebe
         `canJoin: false` e, no público `product`, os produtos do evento em `products`: é o bloqueio
@@ -5046,7 +5042,6 @@ paths:
         - events
       summary: Obter o link de transmissão
       x-permission: account.self_service
-      x-nuva-pending: true
       description: |
         Única operação que devolve o link de transmissão (`specs/018-calendario-e-eventos.md`, RF-04),
         decidida pela hora do servidor: a quem pertence ao público (ou é da equipe), de 15 minutos

@@ -7478,7 +7478,6 @@ paths:
         - events
       summary: Listar eventos
       x-permission: event.manage
-      x-nuva-pending: true
       description: |
         Eventos ao alcance de quem gere, do início mais recente para o mais antigo, paginados por
         cursor, com o link de transmissão e os produtos do público. Filtros por período do início
@@ -7531,7 +7530,6 @@ paths:
         - events
       summary: Criar evento
       x-permission: event.manage
-      x-nuva-pending: true
       description: |
         Cria o evento e, com `repeatWeeks` de 2 a 26, um por semana no mesmo horário local do fuso da
         escola: eventos independentes, editáveis um a um, com o mesmo `seriesId`. A resposta é sempre a
@@ -7591,7 +7589,6 @@ paths:
         - events
       summary: Ler evento
       x-permission: event.manage
-      x-nuva-pending: true
       description: |
         O evento como a equipe o vê, com o link de transmissão e os produtos do público. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
         cursos. Fora do alcance: `404`.
@@ -7627,7 +7624,6 @@ paths:
         - events
       summary: Editar evento
       x-permission: event.manage
-      x-nuva-pending: true
       description: |
         Altera só este evento; os demais da mesma série seguem como estão. Campo ausente não muda;
         `null` em `streamUrl`, `courseId`, `recordingLessonId` ou `coverImageId` limpa o campo. Mudar o
@@ -7691,7 +7687,6 @@ paths:
         - events
       summary: Apagar evento
       x-permission: event.manage
-      x-nuva-pending: true
       description: |
         Apaga o evento (cancelado ou não) e o lembrete pendente, com registro `event.delete`. Não avisa
         o público: para avisar, cancele antes. `manager` e `admin` gerem todos os eventos; o `instructor`, só os ligados aos próprios
@@ -7728,7 +7723,6 @@ paths:
         - events
       summary: Cancelar evento
       x-permission: event.manage
-      x-nuva-pending: true
       description: |
         Marca o cancelamento (`canceledAt`), tira o lembrete da fila e, se o evento ainda não terminou,
         avisa o público (`event.canceled`). Repetir a chamada devolve o mesmo evento, sem novo aviso
