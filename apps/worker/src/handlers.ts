@@ -15,6 +15,7 @@ import { createCertificateHandlers } from './certificates/handlers.ts';
 import type { CertificateRenderer } from './certificates/renderer.ts';
 import { createEmailSendHandler } from './email/send-email.ts';
 import type { Mailer } from './email/smtp.ts';
+import { createEventReminderHandler } from './events/reminder.ts';
 import { createSalesHandlers } from './handlers/sales.ts';
 import { createNotifyHandler } from './notifications/handler.ts';
 import { drainBatches, purgeRetention, type RetentionSettings } from './retention.ts';
@@ -138,6 +139,8 @@ export function createHandlers(deps: HandlerDependencies): JobHandlers {
     },
     // Fechamento automático dos chamados resolvidos e vencidos (spec 023, RNF-03).
     'ticket.autoclose': createTicketAutocloseHandler(db, logger),
+    // Lembrete de evento, 30 minutos antes do início, só ao público atual (spec 018, RF-07).
+    'event.reminder': createEventReminderHandler(db, logger),
     // Conclusão de curso, certificados e PDFs (specs 014 e 015).
     ...createCertificateHandlers({
       db,
