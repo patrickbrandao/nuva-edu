@@ -1,6 +1,18 @@
 // Auditoria (spec 028): gravação dos registros com redação de `details`, consulta com filtros
-// (que grava `audit.search`) e expurgo por `audit_log_purge`. Tarefa 143.
+// (que grava `audit.search`), exportação em CSV em fluxo (`audit.export`, tarefa 803) e expurgo por
+// `audit_log_purge`. Tarefa 143.
 
+export {
+  AUDIT_CSV_COLUMNS,
+  AUDIT_EXPORT_ACTION,
+  AUDIT_EXPORT_BATCH_SIZE,
+  AUDIT_EXPORT_MAX_ROWS,
+  type AuditCsvExport,
+  type AuditExportFilters,
+  type AuditExportOptions,
+  auditCsvCell,
+  exportAuditCsv,
+} from './export.ts';
 export { AUDIT_RETENTION_DEFAULT_DAYS, AUDIT_RETENTION_MIN_DAYS, purgeAudit } from './purge.ts';
 export {
   AUDIT_DEFAULT_WINDOW_DAYS,

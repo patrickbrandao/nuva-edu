@@ -112,7 +112,7 @@ export async function searchAuditLog(
     await recordAudit(trx, {
       context,
       action: 'audit.search',
-      details: { filters: describeFilters(query), continued: query.afterId !== undefined },
+      details: { filters: describeAuditFilters(query), continued: query.afterId !== undefined },
     });
     return page;
   };
@@ -128,7 +128,7 @@ export async function getAuditEntry(db: Database, id: string): Promise<AuditLogE
   if (!row) {
     throw notFound('Registro de auditoria não encontrado.');
   }
-  const names = await loadUserNames(db, [row]);
+  const names = await loadAuditUserNames(db, [row]);
   return { ...toEntry(row, names), details: asObject(row.details) };
 }
 
@@ -280,7 +280,7 @@ export async function listAuditLog(db: Database, query: ResolvedAuditQuery): Pro
   const rows = await buildAuditListQuery(db, query).execute();
   const hasMore = rows.length > query.limit;
   const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
-  const names = await loadUserNames(db, pageRows);
+  const names = await loadAuditUserNames(db, pageRows);
   const last = pageRows.at(-1);
   return {
     items: pageRows.map((row) => toEntry(row, names)),
@@ -305,9 +305,9 @@ interface AuditRow {
 }
 
 /** Nome atual de cada usuário citado como ator ou alvo, numa consulta só. */
-async function loadUserNames(
+export async function loadAuditUserNames(
   db: Database,
-  rows: readonly AuditRow[],
+  rows: ReadonlyArray<Pick<AuditRow, 'actorUserId' | 'targetType' | 'targetId'>>,
 ): Promise<Map<string, string>> {
   const ids = new Set<string>();
   for (const row of rows) {
@@ -358,12 +358,18 @@ function toEntry(row: AuditRow, names: ReadonlyMap<string, string>): AuditLogEnt
   };
 }
 
-function describeFilters(query: ResolvedAuditQuery): JsonObject {
+/** Os filtros como vão em `details` de `audit.search` e `audit.export`. */
+export function describeAuditFilters(
+  query: ResolvedAuditQuery,
+  options: { withLimit?: boolean } = {},
+): JsonObject {
   const filters: JsonObject = {
     from: query.from.toISOString(),
     to: query.to.toISOString(),
-    limit: query.limit,
   };
+  if (options.withLimit !== false) {
+    filters.limit = query.limit;
+  }
   for (const key of [
     'actorId',
     'action',

@@ -1,6 +1,16 @@
 // Chaves MCP (spec 027, ADR 0031): emissão, listagem e revogação para a admin-api, a
-// autenticação de cada chamada a `/mcp` e o expurgo do worker. Tarefa 802.
+// autenticação de cada chamada a `/mcp`, o expurgo do worker (tarefa 802) e o registro
+// `mcp.tool_call` de cada chamada de ferramenta (tarefa 803).
 
+export {
+  AUDIT_MCP_TOOL_CALL,
+  MCP_AUDIT_TEXT_MAX_LENGTH,
+  MCP_TOOL_RESULT_DENIED,
+  type McpToolCallBase,
+  type McpToolCallInput,
+  maskMcpToolArguments,
+  recordMcpToolCall,
+} from './audit.ts';
 export {
   type AuthenticatedMcpKey,
   type AuthenticateMcpKeyInput,
