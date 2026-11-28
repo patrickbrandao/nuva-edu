@@ -6,6 +6,7 @@ Detalhe das decisões em `specs/decisions/`.
 ## [Não lançado]
 
 ### Adicionado
+- núcleo: a máscara dos logs (`redactString`) passa a reconhecer a chave MCP pela forma (`nuva_mcp_` + 40 base62) em qualquer posição do texto, não só depois de `Bearer` ou em par `nome=valor`, com expressão linear (spec 027, RF-11; task 807).
 - core: auditoria do MCP (specs 027 e 028): `recordMcpToolCall` grava um `mcp.tool_call` por chamada de ferramenta (leitura, escrita, negação e erro), com argumentos mascarados e texto acima de 500 caracteres trocado pelo tamanho; `exportAuditCsv` exporta a auditoria em CSV em fluxo, com os filtros da lista, limite de 100.000 linhas e registro `audit.export`.
 - core: chaves MCP (spec 027): `issueMcpKey` (valor `nuva_mcp_` + 40 base62 devolvido uma vez, só o SHA-256 no banco, limite de ativas), `listMcpKeys`, `listUserMcpKeys`, `revokeMcpKey`, `authenticateMcpKey` (papel do emissor relido a cada chamada, último uso no máximo uma vez por minuto) e `purgeMcpKeys`; rebaixar para `instructor` ou `student` revoga as chaves na transação do `setUserRole`.
 - classroom: mural de novidades em `/novidades` (fixadas no topo, selo "Nova", capa em 1,91:1 e botão do link de destino, 20 por página) e leitura em `/novidades/:id`, com o corpo saneado e "não encontrada" para o que está fora do público; o item "Novidades" do menu mostra as não lidas, muda pelo evento SSE `announcement.published` e zera ao abrir o mural (task 620).

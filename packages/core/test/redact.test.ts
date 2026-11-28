@@ -7,6 +7,7 @@ import {
   redactString,
   SENSITIVE_KEY_PARTS,
 } from '../src/index.ts';
+import { generateMcpKeyToken } from '../src/modules/mcp/format.ts';
 
 describe('isSensitiveKey', () => {
   it.each([
@@ -304,6 +305,57 @@ describe('redactString', () => {
     expect(redactString(once)).toBe(once);
   });
 
+  describe('chave MCP solta (spec 027, RF-11)', () => {
+    const KEY_A = `nuva_mcp_${'aB3'.repeat(13)}Z`;
+    const KEY_B = `nuva_mcp_${'0'.repeat(40)}`;
+
+    it.each([
+      ['sozinha', KEY_A, REDACTED],
+      ['no meio de texto', `chave ${KEY_A} recusada`, `chave ${REDACTED} recusada`],
+      ['colada a pontuação', `(${KEY_A}), fim.`, `(${REDACTED}), fim.`],
+      ['colada a texto antes', `x${KEY_A}`, `x${REDACTED}`],
+      ['seguida de mais base62', `${KEY_A}abc resto`, `${REDACTED} resto`],
+      ['em JSON, campo inofensivo', `{"note":"${KEY_A}","n":1}`, `{"note":"${REDACTED}","n":1}`],
+      ['em URL', `GET /mcp?k=${KEY_A}&x=1`, `GET /mcp?k=${REDACTED}&x=1`],
+      ['várias', `${KEY_A} e ${KEY_B}, ${KEY_A}`, `${REDACTED} e ${REDACTED}, ${REDACTED}`],
+      ['em linhas diferentes', `a\n${KEY_A}\n${KEY_B}`, `a\n${REDACTED}\n${REDACTED}`],
+      ['depois de Bearer', `enviou Bearer ${KEY_A} e parou`, `enviou Bearer ${REDACTED} e parou`],
+      ['em par nome=valor', `mcp_key=${KEY_A}; x`, `mcp_key=${REDACTED}; x`],
+    ])('mascara a chave %s', (_name, input, expected) => {
+      const output = redactString(input);
+      expect(output).toBe(expected);
+      expect(output).not.toContain('nuva_mcp_');
+    });
+
+    it('mascara a chave gerada pelo módulo mcp, também dentro de objeto e de erro', () => {
+      for (let run = 0; run < 50; run += 1) {
+        const token = generateMcpKeyToken();
+        expect(redactString(`falha com ${token}.`)).toBe(`falha com ${REDACTED}.`);
+        const output = JSON.stringify(
+          redact({ note: token, list: [token], error: new Error(`recusada: ${token}`) }),
+        );
+        expect(output).not.toContain(token);
+        expect(output).not.toContain(token.slice(9));
+      }
+    });
+
+    it.each([
+      'nuva_mcp_',
+      'prefixo nuva_mcp_ sem valor',
+      `nuva_mcp_${'a'.repeat(39)}`,
+      `nuva_mcp_${'a'.repeat(39)} a`,
+      `nuva_mcp_${'a'.repeat(20)}-${'a'.repeat(20)}`,
+      `nuva_mcp_${'a'.repeat(20)}_${'a'.repeat(40)}`,
+      `NUVA_MCP_${'a'.repeat(40)}`,
+      `nuva-mcp-${'a'.repeat(40)}`,
+      `mcp_${'a'.repeat(40)}`,
+      'a'.repeat(60),
+      'NUVA_MCP_RATE_PER_MIN e NUVA_MCP_MAX_KEYS',
+    ])('não mexe em "%s"', (input) => {
+      expect(redactString(input)).toBe(input);
+    });
+  });
+
   // Roda em toda linha de log, com texto vindo de fora: tempo linear também em entrada feita para
   // travar cada expressão (tarefa 325). Antes, `key` repetido em 10 mil caracteres passava de 20 s.
   const fill = (unit: string, size: number): string =>
@@ -324,6 +376,11 @@ describe('redactString', () => {
     ['dígitos', '1'.repeat(SIZE)],
     ['CPF incompleto', fill('111.', SIZE)],
     ['CNPJ incompleto', fill('AA.AAA.', SIZE)],
+    ['prefixo de chave MCP repetido', fill('nuva_mcp_', SIZE)],
+    ['chave MCP com um caractere a menos', fill(`nuva_mcp_${'a'.repeat(39)}_`, SIZE)],
+    ['chave MCP sem fim', `nuva_mcp_${'a'.repeat(SIZE)}`],
+    ['chaves MCP coladas', fill(`nuva_mcp_${'a'.repeat(40)}`, SIZE)],
+    ['prefixo de chave MCP quase completo', fill('nuva_mcp', SIZE)],
   ])('100 mil caracteres (%s) em menos de 200 ms', (_name, text) => {
     // Melhor de três: com a máquina carregada, uma pausa isolada passa dos 200 ms; o tempo
     // quadrático de antes, não (segundos a cada execução).

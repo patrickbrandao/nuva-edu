@@ -75,6 +75,12 @@ const KEY_VALUE = new RegExp(
 // anterior e o texto é percorrido uma vez só.
 const URL_CREDENTIALS = /:\/\/(?<=[a-z][a-z0-9+.-]*:\/\/)([^\s/:@]*):[^\s/@]+@/gi;
 const AUTH_SCHEME = /\b(Bearer|Basic)\s+[\w.~+/=-]+/gi;
+// Chave MCP solta (spec 027, RF-11): `nuva_mcp_` + 40 caracteres base62, o formato de
+// `modules/mcp/format.ts`, em qualquer posição do texto. Prefixo literal seguido de uma única
+// repetição gulosa, sem nada depois que a faça devolver caracteres: cada tentativa falha ou
+// consome a sequência inteira, e a busca seguinte recomeça depois dela. Sequência mais longa que
+// 40 é mascarada inteira (a chave pode estar colada a outro texto); mais curta não é chave.
+const MCP_KEY = /nuva_mcp_[0-9A-Za-z]{40,}/g;
 const CNPJ_FORMATTED = /(?<![\w.])[A-Z\d]{2}\.[A-Z\d]{3}\.[A-Z\d]{3}\/[A-Z\d]{4}-\d{2}(?!\d)/gi;
 const CPF_FORMATTED = /(?<![\w.])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g;
 const BARE_DIGITS = /(?<![\w.])(\d{14}|\d{11})(?!\w)/g;
@@ -82,11 +88,13 @@ const BARE_DIGITS = /(?<![\w.])(\d{14}|\d{11})(?!\w)/g;
 /**
  * Mascara, dentro de um texto livre, o que é reconhecível pela forma: credencial em URL,
  * `Bearer`/`Basic`, pares `senha=valor` (com a mesma regra de nomes de `isSensitiveKey`), CPF e
- * CNPJ com pontuação, e sequências de 11 ou 14 dígitos com dígitos verificadores válidos. Uma
- * senha solta no meio de uma frase não é reconhecível: nunca a interpole numa mensagem.
+ * CNPJ com pontuação, sequências de 11 ou 14 dígitos com dígitos verificadores válidos e a chave
+ * MCP (`nuva_mcp_...`) em qualquer posição. Uma senha solta no meio de uma frase não é
+ * reconhecível: nunca a interpole numa mensagem.
  */
 export function redactString(text: string): string {
   return text
+    .replace(MCP_KEY, REDACTED)
     .replace(URL_CREDENTIALS, `://$1:${REDACTED}@`)
     .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
     .replace(KEY_VALUE, (match: string, name: string, separator: string) =>
