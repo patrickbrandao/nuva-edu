@@ -46,13 +46,14 @@ Passos:
 | Banco | `banco` | Testes de banco alterados; migration alterada roda a suíte inteira de `database/postgres` |
 | Tipos do banco | `tipos-banco` | `db:types:check` de `packages/core` quando uma migration muda, ou quando os tipos gerados são mexidos: os tipos gerados têm de descrever o banco das migrations |
 | Licenças | `licencas` | `pnpm licenses:check` (o mesmo do fluxo `security`) quando muda `pnpm-lock.yaml`, `license-allowlist.json` ou `scripts/check-licenses.mjs`: toda dependência tem licença da `license-allowlist.json`. Saída 2 do script (nenhuma dependência instalada) conta como ambiente indisponível |
+| Catálogo do MCP | `catalogo-mcp` | `pnpm mcp:catalog:check` quando muda o servidor MCP (`apps/admin-api/src/mcp/`, `apps/admin-api/src/contract.ts`), o contrato da `admin-api`, a matriz de permissões (`packages/core/src/modules/permissions/`), `scripts/mcp-catalog.mjs` ou o próprio `docs/mcp-ferramentas.md`: o arquivo gerado tem de ser o que o `mcp:catalog` da `admin-api` produz ([027](027-mcp.md)). Não usa banco. Saída 2 do script (gerador sem como rodar) conta como ambiente indisponível |
 
 Não roda build, e2e nem a suíte inteira.
 
 Regras que valem nos dois níveis:
 
 - **Testes de contrato rodam só no passo `contrato`.** Os arquivos de `test/contract` ficam fora do passo `testes`, mesmo quando são eles os alterados, para o resumo dizer onde foi a falha e para o completo não os rodar duas vezes.
-- **Gerado não se edita à mão.** O cliente de `packages/api-client` e os tipos do banco de `packages/core` são conferidos contra a fonte (contrato e migrations); divergência é falha do passo `cliente` ou `tipos-banco`, e a correção é regenerar. Durante uma janela de contrato, o `cliente` vermelho só existe no worktree da janela, até a tarefa do `interface` commitar o cliente regenerado; na `main` ele não chega a aparecer ([002](002-organizacao-do-trabalho.md), "Janela de contrato").
+- **Gerado não se edita à mão.** O cliente de `packages/api-client`, os tipos do banco de `packages/core` e o catálogo de ferramentas do MCP em `docs/mcp-ferramentas.md` são conferidos contra a fonte (contrato, migrations, e servidor MCP com o contrato da `admin-api` e a matriz de permissões); divergência é falha do passo `cliente`, `tipos-banco` ou `catalogo-mcp`, e a correção é regenerar (o catálogo, com `pnpm mcp:catalog`; quem o commita está em [002](002-organizacao-do-trabalho.md), "Papéis"). Durante uma janela de contrato, o `cliente` vermelho só existe no worktree da janela, até a tarefa do `interface` commitar o cliente regenerado; na `main` ele não chega a aparecer ([002](002-organizacao-do-trabalho.md), "Janela de contrato").
 
 Testes explícitos depois de `--`, para quando a heurística não achar o certo:
 
@@ -149,6 +150,7 @@ Exemplo de resumo:
 ✓ banco        0.9s
 – tipos-banco  pulado (sem mudança)
 – licencas     pulado (sem mudança)
+– catalogo-mcp pulado (sem mudança)
 ```
 
 ## Dados
@@ -167,6 +169,7 @@ Exemplo de resumo:
 - [ ] O `verify:full` para no primeiro passo que falhar.
 - [ ] Alterar um `openapi.yaml` sem regenerar o cliente falha o passo `cliente`; alterar uma migration sem regenerar os tipos falha o `tipos-banco`.
 - [ ] Um `pnpm-lock.yaml` alterado com dependência de licença fora da `license-allowlist.json` falha o passo `licencas` do `verify:quick`; sem mudança no lockfile, na lista ou no script, o passo aparece como "pulado".
+- [ ] Alterar uma ferramenta do MCP, o contrato da `admin-api` ou a matriz de permissões sem regenerar o `docs/mcp-ferramentas.md` falha o passo `catalogo-mcp` do `verify:quick`; sem mudança nessas fontes, o passo aparece como "pulado".
 - [ ] Um teste de `test/contract` alterado roda no passo `contrato`, não no `testes`; no completo, cada teste de contrato roda uma vez.
 - [ ] Um `docker-compose.yml` mal formatado falha o `lint` no rápido, no completo e no gancho de commit.
 - [ ] A segunda execução seguida do `verify:quick` não refaz o banco modelo; alterar uma migration refaz.

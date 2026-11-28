@@ -86,6 +86,10 @@ Tomadas no planejamento da fase (tarefa 900); nenhuma reabre decisão aceita.
 - **Open Graph.** Como a vitrine é SPA ([0018](decisions/0018-vitrine-spa.md)), título, descrição e as marcas Open Graph do case são definidos no cliente, como nas páginas de produto; não há renderização no servidor.
 - **Categorias e ferramentas.** Criar, editar, excluir, aprovar, fundir e recusar exigem `settings.manage` (só `admin`, RF-08); o gerente só as lê. Categoria em uso não é excluída (`409`); ferramenta sugerida (`approved = false`) aparece só no case que a sugeriu e na tela do admin, que a aprova, a funde com outra ou a recusa (some dos cases). As seis categorias padrão são semeadas pela migration.
 - **MCP.** `cases_hide` espelha a ação de ocultar da moderação com o alvo `case` ([027](027-mcp.md)).
+- **Acréscimos da migration 0027** (tarefa 904), que detalham o que já estava decidido:
+  - `case_comments.deleted_at`: comentário com respostas, quando apagado, mantém a linha marcada (como no fórum) para as respostas não perderem o pai; sem respostas, a linha é apagada. Apagar o case leva todos.
+  - `case_tools.suggested_by`: quem sugeriu a ferramenta (nulo nas criadas pelo admin). Ferramenta recusada é apagada e some dos cases pela cascata do vínculo.
+  - O autor não curte o próprio case também no banco: a inserção em `case_likes` é recusada por gatilho (`case_likes_not_author`), além da regra do núcleo.
 
 ## Interfaces e contratos
 
@@ -98,8 +102,8 @@ Tomadas no planejamento da fase (tarefa 900); nenhuma reabre decisão aceita.
 | --- | --- | --- |
 | `cases` | `author_id`, `slug`, `title`, `summary`, `body_md`, `body_html`, `stage`, `result`, `external_url`, `status`, `consent_at`, `consent_version`, `featured_at`, `published_at`, `likes_count`, `comments_count`, `views_count`, `hidden_at`, `hidden_by` | `classroom-api`; destaque e ocultação pela `admin-api` |
 | `case_images` | `case_id`, `image_id`, `position` | `classroom-api` |
-| `case_comments` | `case_id`, `parent_comment_id`, `author_id`, `body_md`, `body_html`, `edited_at`, `hidden_at` | `classroom-api` |
-| `case_categories`, `case_tools` | `name`, `slug`, `approved` (ferramentas) | `admin-api`; sugestões de ferramenta pela `classroom-api` |
+| `case_comments` | `case_id`, `parent_comment_id`, `author_id`, `body_md`, `body_html`, `edited_at`, `hidden_at`, `deleted_at` | `classroom-api` |
+| `case_categories`, `case_tools` | `name`, `slug`, `approved` e `suggested_by` (ferramentas) | `admin-api`; sugestões de ferramenta pela `classroom-api` |
 | `case_category_links`, `case_tool_links` | vínculos N:N | `classroom-api` |
 | `case_likes`, `case_saves` | `case_id`, `user_id` | `classroom-api` |
 | `case_views` | `case_id`, `viewer_key`, `day` (único) | `classroom-api` |
