@@ -71,7 +71,7 @@ As aplicações e as migrations usam hoje o mesmo usuário de banco, dono das ta
 
 - `GET /api/v1/audit` filtra por `from` e `to` (padrão: últimos 30 dias; janela máxima de 366 dias), `actorId`, `action` (exata ou prefixo com `.*`, como `user.*`), `targetType`, `targetId`, `origin`, `mcpKeyId`, `outcome`, com paginação por cursor e ordem do mais novo para o mais antigo. Cada item traz o registro sem `details` e o nome do ator e do alvo, quando são usuários (`"usuário removido"` se excluído).
 - `GET /api/v1/audit/{id}` traz o registro com `details`.
-- A própria consulta gera `audit.search` (com os filtros em `details`), uma por chamada de lista ou de exportação; abrir um registro não gera nada.
+- A própria consulta gera `audit.search` (com os filtros em `details`), uma por chamada de lista; abrir um registro não gera nada. A exportação gera só `audit.export`, um por arquivo, com os mesmos filtros, o número de linhas e se o limite truncou o resultado; não gera `audit.search`.
 
 ## Interfaces e contratos
 
