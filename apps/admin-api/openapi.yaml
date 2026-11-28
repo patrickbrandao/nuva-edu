@@ -1278,6 +1278,89 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/audit/export.csv:
+    get:
+      operationId: exportAuditCsv
+      tags: [audit]
+      summary: Exportar a auditoria em CSV
+      x-permission: audit.view
+      x-nuva-pending: true
+      description: |
+        Só `admin` (`specs/028-auditoria.md`, "Consulta"); a tentativa recusada também é auditada.
+        Os mesmos filtros de `listAuditEntries`, sem `limit` nem `cursor`: sem `from` e `to`, os
+        últimos 30 dias; janela acima de 366 dias ou filtro inválido: `400` `validation_failed`.
+        Permissão e filtros são conferidos antes de a resposta começar.
+
+        Uma linha por registro, do mais novo para o mais antigo, em fluxo contínuo (sem carregar
+        tudo em memória), limitada a 100.000 linhas: acima disso o arquivo sai truncado, sem
+        erro. UTF-8 com BOM, separador `;`, CRLF e cabeçalho com as colunas, nesta ordem: `id`,
+        `created_at`, `actor_id`, `actor_name`, `actor_role`, `origin`, `mcp_key_id`, `action`,
+        `target_type`, `target_id`, `target_name`, `outcome`, `ip`, `user_agent`, `request_id`,
+        `details`. Datas em ISO 8601 UTC; `details` vai como JSON numa coluna; campos vazios
+        quando o dado não existe. Cada arquivo grava um `audit.export`, com os filtros, o número
+        de linhas e se o limite truncou o resultado; não grava `audit.search`. O conteúdo não vai
+        para logs.
+      parameters:
+        - name: from
+          in: query
+          description: Início do período (inclusive).
+          schema:
+            $ref: "#/components/schemas/DateTime"
+        - name: to
+          in: query
+          description: Fim do período (exclusive).
+          schema:
+            $ref: "#/components/schemas/DateTime"
+        - name: actorId
+          in: query
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - name: action
+          in: query
+          description: Ação exata (`user.suspend`) ou prefixo terminado em `.*` (`user.*`).
+          schema:
+            type: string
+            pattern: "^[a-z][a-z_]*(\\.[a-z][a-z_]*)*(\\.\\*)?$"
+            maxLength: 100
+        - name: targetType
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: targetId
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: origin
+          in: query
+          schema:
+            $ref: "#/components/schemas/AuditOrigin"
+        - name: mcpKeyId
+          in: query
+          schema:
+            $ref: "#/components/schemas/Uuid"
+        - name: outcome
+          in: query
+          schema:
+            $ref: "#/components/schemas/AuditOutcome"
+      responses:
+        "200":
+          $ref: "#/components/responses/AuditCsv"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /api/v1/audit/{id}:
     get:
       operationId: getAuditEntry
@@ -8702,6 +8785,29 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/CertificateTemplateInvalidProblem"
+    AuditCsv:
+      description: |
+        A auditoria em CSV, uma linha por registro (`specs/028-auditoria.md`, "Consulta"), em
+        fluxo contínuo: a resposta começa antes de ler todos os registros e não é guardada em
+        memória. UTF-8 com BOM, separador `;`, CRLF; no máximo 100.000 linhas; o nome sugerido do
+        arquivo é `auditoria-AAAA-MM-DD.csv`. O conteúdo não vai para logs.
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/XRequestId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Content-Disposition:
+          $ref: "#/components/headers/ContentDisposition"
+        X-Content-Type-Options:
+          $ref: "#/components/headers/ContentTypeOptions"
+      content:
+        text/csv:
+          schema:
+            type: string
+            contentMediaType: text/csv
+            description: |
+              Cabeçalho `id;created_at;actor_id;actor_name;actor_role;origin;mcp_key_id;action;target_type;target_id;target_name;outcome;ip;user_agent;request_id;details`,
+              seguido de uma linha por registro.
     SalesCsv:
       description: |
         As vendas em CSV, uma linha por item de pedido (`specs/011-vendas-e-checkout.md`,
