@@ -53,6 +53,17 @@ async function createUser(name: string, role = 'student', password: string | nul
   return row.id;
 }
 
+// Chave MCP real: audit_log.mcp_key_id tem chave estrangeira para mcp_keys (migration 0023).
+async function createMcpKey(userId: string): Promise<string> {
+  const hex = `${randomUUID()}${randomUUID()}`.replaceAll('-', '');
+  const row = await db
+    .insertInto('mcpKeys')
+    .values({ userId, name: 'Chave de teste', keyPrefix: hex.slice(0, 8), keyHash: hex })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
 function adminContext(overrides: Partial<AuditContext> = {}): AuditContext {
   return {
     origin: 'admin_panel',
@@ -354,14 +365,19 @@ describe('gravação', () => {
       outcome: 'denied',
       details: { permission: 'audit.view', token: AUDIT_REDACTED },
     });
+    const mcpKeyId = await createMcpKey(manager);
     const other = await recordDenied(db, {
-      context: { origin: 'mcp', actorUserId: manager, mcpKeyId: randomUUID() },
+      context: { origin: 'mcp', actorUserId: manager, mcpKeyId },
       permission: 'users.password_view',
       action: 'user.password_view',
       targetType: 'user',
       targetId: student,
     });
-    expect((await getAuditEntry(db, other.id)).action).toBe('user.password_view');
+    expect(await getAuditEntry(db, other.id)).toMatchObject({
+      action: 'user.password_view',
+      origin: 'mcp',
+      mcpKeyId,
+    });
   });
 });
 

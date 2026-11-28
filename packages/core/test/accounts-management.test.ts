@@ -904,7 +904,18 @@ describe('sessões de um usuário', () => {
 
   it('chamada MCP grava origin mcp com a chave', async () => {
     const student = await makeUser();
-    const keyId = crypto.randomUUID();
+    // Chave real: audit_log.mcp_key_id tem chave estrangeira para mcp_keys (migration 0023).
+    const hex = `${crypto.randomUUID()}${crypto.randomUUID()}`.replaceAll('-', '');
+    const { id: keyId } = await db
+      .insertInto('mcpKeys')
+      .values({
+        userId: manager.id,
+        name: 'Chave de teste',
+        keyPrefix: hex.slice(0, 8),
+        keyHash: hex,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
     await revokeAllUserSessions(db, as(manager, { mcpKeyId: keyId }), student.id);
     const [audit] = await auditOf('user.sessions_revoke', student.id);
     expect(audit).toMatchObject({ origin: 'mcp', mcpKeyId: keyId, actorUserId: manager.id });
