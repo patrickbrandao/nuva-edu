@@ -36,6 +36,7 @@ import { registerEntitlementRoutes } from './routes/entitlements.ts';
 import { registerEventRoutes } from './routes/events.ts';
 import { registerAdminForumRoutes } from './routes/forum.ts';
 import { registerImageRoutes } from './routes/images.ts';
+import { registerMcpKeyRoutes } from './routes/mcp-keys.ts';
 import { registerModerationRoutes } from './routes/moderation.ts';
 import { registerNotificationRoutes } from './routes/notifications.ts';
 import { registerOAuthRoutes } from './routes/oauth.ts';
@@ -298,5 +299,7 @@ export function buildAdminApp(options: AdminAppOptions): FastifyInstance {
   // Novidades (spec 025): rascunho, publicação imediata ou agendada, fixação e arquivo.
   registerAnnouncementRoutes(app, { db });
   registerBrandingRoutes(app, { db, settings });
+  // Chaves MCP (spec 027): emissão, listagem e revogação.
+  registerMcpKeyRoutes(app, { db, config });
   return app;
 }
