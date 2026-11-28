@@ -468,6 +468,20 @@ export interface LoginAttempts {
   success: boolean;
 }
 
+export interface McpKeys {
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp | null;
+  id: Generated<string>;
+  keyHash: string;
+  keyPrefix: string;
+  lastUsedAt: Timestamp | null;
+  lastUsedIp: string | null;
+  name: string;
+  revokedAt: Timestamp | null;
+  revokedBy: string | null;
+  userId: string;
+}
+
 export interface ModerationActions {
   action: string;
   createdAt: Generated<Timestamp>;
@@ -860,6 +874,7 @@ export interface DB {
   lessonProgress: LessonProgress;
   lessons: Lessons;
   loginAttempts: LoginAttempts;
+  mcpKeys: McpKeys;
   moderationActions: ModerationActions;
   modules: Modules;
   notes: Notes;
