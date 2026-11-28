@@ -5,7 +5,6 @@ import {
   type JobOf,
   type JobType,
   openTicket,
-  PENDING_HANDLER_JOB_TYPES,
   type Role,
   readMyTicket,
   recurringKey,
@@ -125,8 +124,7 @@ afterEach(async () => {
 });
 
 describe('manipulador ticket.autoclose', () => {
-  it('está registrado, embora o núcleo ainda o liste como pendente', () => {
-    expect(PENDING_HANDLER_JOB_TYPES).toContain('ticket.autoclose');
+  it('está registrado no worker', () => {
     expect(setup().handlers['ticket.autoclose']).toBeTypeOf('function');
   });
 

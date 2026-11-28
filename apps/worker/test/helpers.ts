@@ -91,6 +91,10 @@ export function handlersWith(overrides: Partial<JobHandlers> = {}): JobHandlers 
     'payment.reconcile_orders': async () => {},
     'payment.reconcile_refunds': async () => {},
     'payment.reconcile_subscriptions': async () => {},
+    notify: async () => {},
+    'ticket.autoclose': async () => {},
+    'event.reminder': async () => {},
+    'announcement.publish': async () => {},
     ...overrides,
   };
 }

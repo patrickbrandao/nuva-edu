@@ -14,7 +14,6 @@ import {
   type JobOf,
   type JobType,
   listenChannel,
-  PENDING_HANDLER_JOB_TYPES,
   publishAnnouncement,
   publishCourse,
   type Role,
@@ -217,8 +216,7 @@ beforeEach(async () => {
 });
 
 describe('manipulador announcement.publish', () => {
-  it('está registrado, embora o núcleo ainda o liste como pendente', () => {
-    expect(PENDING_HANDLER_JOB_TYPES).toContain('announcement.publish');
+  it('está registrado no worker', () => {
     expect(setup().handlers['announcement.publish']).toBeTypeOf('function');
   });
 
