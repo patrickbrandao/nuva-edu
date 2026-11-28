@@ -74,7 +74,9 @@
       "notifications": "Notificações",
       "support": "Suporte",
       "settings": "Configurações"
-    }
+    },
+    "newsUnread_one": "Novidades ({{count}} nova)",
+    "newsUnread_other": "Novidades ({{count}} novas)"
   },
   "pages": {
     "signUp": "Criar conta",
@@ -1695,6 +1697,30 @@
       "tooLong": "A mensagem passou de {{max}} caracteres. Encurte o texto.",
       "rateLimited": "Você chegou ao limite de chamados e mensagens por enquanto. Tente de novo mais tarde.",
       "rateLimitedFor": "Você chegou ao limite de chamados e mensagens por enquanto. Tente de novo em {{time}}."
+    }
+  },
+  "announcements": {
+    "title": "Novidades",
+    "description": "Mural de avisos da escola: cursos novos, mudanças e comunicados.",
+    "lead": "Avisos da escola, do mais recente ao mais antigo.",
+    "loading": "Carregando as novidades…",
+    "errorTitle": "As novidades não carregaram",
+    "emptyTitle": "Nenhuma novidade por enquanto",
+    "emptyText": "Quando a escola publicar um aviso, ele aparece aqui.",
+    "list": "Novidades da escola",
+    "more": "Carregar mais novidades",
+    "pinned": "Fixada",
+    "unread": "Nova",
+    "publishedAt": "Publicada em {{date}}",
+    "link": "Saiba mais",
+    "linkOf": "(novidade: {{title}})",
+    "back": "Voltar às novidades",
+    "detail": {
+      "title": "Novidade",
+      "loading": "Carregando a novidade…",
+      "errorTitle": "Não foi possível carregar a novidade",
+      "missingTitle": "Novidade não encontrada",
+      "missingText": "Ela pode ter sido arquivada ou não estar disponível para você."
     }
   },
   "events": {

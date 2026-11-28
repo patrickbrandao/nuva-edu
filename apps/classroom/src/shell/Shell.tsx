@@ -3,6 +3,7 @@ import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router';
+import { useAnnouncementUnreadCount } from '../announcements/queries';
 import { useMeta } from '../api/meta';
 import { MENU_STORAGE_KEY } from '../config';
 import { TermsGate } from '../legal/TermsGate';
@@ -13,7 +14,14 @@ import { useSession } from '../session/session';
 import { BrandLogo, useBrandLogo } from './BrandLogo';
 import { useBrandAccent } from './brand';
 import { Footer } from './Footer';
-import { HOME_PATH, LOGIN_PATH, NAV_GROUPS, NOTIFICATIONS_PATH, type TextKey } from './navigation';
+import {
+  HOME_PATH,
+  LOGIN_PATH,
+  NAV_GROUPS,
+  NEWS_NAV_ID,
+  NOTIFICATIONS_PATH,
+  type TextKey,
+} from './navigation';
 import { UserMenu } from './UserMenu';
 import { useThemeLabels } from './useThemeLabels';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
@@ -64,6 +72,8 @@ export function Shell() {
   useBrandAccent();
   // Uma conexão SSE por aba (spec 024, "Central"): o sino muda sem recarregar a página.
   useNotificationStream();
+  // Novidades não lidas no item do menu (spec 025, RF-04); o mesmo fluxo SSE troca o número.
+  const unreadNews = useAnnouncementUnreadCount().data?.unreadCount ?? 0;
 
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const mainRef = useRef<HTMLElement>(null);
@@ -91,7 +101,10 @@ export function Shell() {
     label: t(group.labelKey),
     items: group.items.map((item) => ({
       id: item.id,
-      label: t(item.labelKey),
+      label:
+        item.id === NEWS_NAV_ID && unreadNews > 0
+          ? t('menu.newsUnread', { count: unreadNews })
+          : t(item.labelKey),
       href: item.path,
       icon: <item.icon size={16} aria-hidden="true" />,
     })),

@@ -10,6 +10,7 @@ import {
   LOGIN_PATH,
   MY_COURSES_PATH,
   MY_EBOOKS_PATH,
+  NEWS_PATH,
   NOTES_PATH,
   NOTIFICATION_PREFS_PATH,
   NOTIFICATIONS_PATH,
@@ -269,6 +270,20 @@ export const routes: RouteObject[] = [
         path: '/calendario/:id',
         handle: handle({ titleKey: 'events.detail.title' }),
         lazy: async () => ({ Component: (await import('./events/EventPage')).EventPage }),
+      },
+      {
+        path: NEWS_PATH,
+        handle: handle({ titleKey: 'announcements.title' }),
+        lazy: async () => ({
+          Component: (await import('./announcements/AnnouncementsPage')).AnnouncementsPage,
+        }),
+      },
+      {
+        path: `${NEWS_PATH}/:id`,
+        handle: handle({ titleKey: 'announcements.detail.title' }),
+        lazy: async () => ({
+          Component: (await import('./announcements/AnnouncementPage')).AnnouncementPage,
+        }),
       },
       ...PENDING_PAGES.map(
         ({ path, titleKey }): RouteObject => ({

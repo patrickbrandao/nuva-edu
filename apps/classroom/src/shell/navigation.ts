@@ -48,6 +48,10 @@ export const NOTIFICATIONS_PATH = '/notificacoes';
 export const NOTIFICATION_PREFS_PATH = '/conta/notificacoes';
 /** Descadastro de um grupo de e-mail pelo token do link (spec 024, RF-07); público. */
 export const UNSUBSCRIBE_PATH = '/descadastro';
+/** Mural de novidades da escola (spec 025). */
+export const NEWS_PATH = '/novidades';
+/** Item do menu que leva o contador de novidades não lidas. */
+export const NEWS_NAV_ID = 'news';
 
 /** Menu do classroom: os grupos e as telas de entrada do mapa da spec 006. */
 export const NAV_GROUPS: readonly NavGroup[] = [
@@ -107,7 +111,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: 'menu.items.purchases',
         icon: Receipt,
       },
-      { id: 'news', path: '/novidades', labelKey: 'menu.items.news', icon: Megaphone },
+      { id: NEWS_NAV_ID, path: NEWS_PATH, labelKey: 'menu.items.news', icon: Megaphone },
       {
         id: 'notifications',
         path: NOTIFICATIONS_PATH,
@@ -161,6 +165,7 @@ const BUILT_PAGES: readonly string[] = [
   CART_PATH,
   PURCHASES_PATH,
   NOTIFICATIONS_PATH,
+  NEWS_PATH,
   '/forum',
   '/suporte',
   '/calendario',

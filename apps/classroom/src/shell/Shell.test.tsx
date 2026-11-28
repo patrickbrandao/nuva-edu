@@ -310,6 +310,7 @@ describe('casca do classroom', () => {
       '/forum',
       '/cesta',
       '/conta/compras',
+      '/novidades',
       '/notificacoes',
       '/suporte',
       '/conta',
