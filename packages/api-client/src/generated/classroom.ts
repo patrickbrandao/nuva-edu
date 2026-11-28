@@ -2381,6 +2381,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mural de novidades
+         * @description Novidades publicadas do público do usuário (`specs/025-novidades.md`, RF-03), com as fixadas
+         *     no topo e, depois, da mais recente para a mais antiga, paginadas por cursor (20 por página).
+         *     A equipe vê todas. Rascunho, agendada e arquivada não aparecem; quem perde o acesso ao produto
+         *     deixa de ver as novidades restritas a ele. `unread` diz se a novidade saiu depois da última
+         *     abertura do mural (ou do cadastro, o que for mais recente).
+         *
+         *     Listar não marca nada como lido: ao abrir o mural, a tela chama
+         *     `POST /api/v1/announcements/seen`.
+         */
+        get: operations["listAnnouncements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contador de novidades não lidas
+         * @description Número que o menu mostra (`specs/025-novidades.md`, "Não lidas"): novidades publicadas,
+         *     visíveis ao usuário e posteriores à última abertura do mural ou ao cadastro, o que for mais
+         *     recente. O evento SSE `announcement.published` traz o mesmo número sem recarregar.
+         */
+        get: operations["getAnnouncementUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar o mural como visto
+         * @description Abrir o mural marca todas as novidades visíveis como lidas: grava a hora do servidor como
+         *     última abertura (`seenAt`) e o contador fica zero. Não há leitura por item. Sem corpo.
+         */
+        post: operations["markAnnouncementsSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler novidade
+         * @description Uma novidade publicada do público do usuário. Rascunho, agendada, arquivada, fora do público
+         *     ou inexistente: `404`. Ler não a marca como lida.
+         */
+        get: operations["getAnnouncement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4478,6 +4569,40 @@ export interface components {
          */
         EventJoinConflictProblem: components["schemas"]["Problem"] & {
             opensAt?: components["schemas"]["DateTime"];
+        };
+        /**
+         * @description Novidade publicada, como o aluno a vê: o corpo já em HTML saneado, sem o Markdown, o público
+         *     nem o autor.
+         */
+        Announcement: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            /** @description HTML saneado no servidor (ADR 0027). */
+            bodyHtml: string;
+            /** @description Capa da novidade (imagem `content_image`, variante 1600, exibida em 1,91:1), se houver. */
+            coverImageId: components["schemas"]["Uuid"] | null;
+            /** @description Link de destino (rota interna começando com `/`, ou URL `https`), se houver. */
+            linkUrl: string | null;
+            /** @description Texto do botão do link, se houver. */
+            linkLabel: string | null;
+            /** @description Fixada no topo do mural. */
+            pinned: boolean;
+            publishedAt: components["schemas"]["DateTime"];
+            /** @description Publicada depois da última abertura do mural (ou do cadastro). */
+            unread: boolean;
+        };
+        AnnouncementPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["Announcement"][];
+        };
+        /** @description Novidades não lidas do usuário, para o menu. */
+        AnnouncementUnreadCount: {
+            unreadCount: number;
+        };
+        /** @description Resultado de abrir o mural: a hora gravada como última abertura e o contador, zerado. */
+        AnnouncementsSeen: {
+            seenAt: components["schemas"]["DateTime"];
+            /** @description Sempre zero. */
+            unreadCount: number;
         };
     };
     responses: {
@@ -8514,6 +8639,123 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["EventJoinConflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAnnouncements: {
+        parameters: {
+            query?: {
+                /** @description Quantidade de itens por página. */
+                limit?: number;
+                /** @description Valor de `nextCursor` da página anterior. Ausente na primeira página. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de novidades. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAnnouncementUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O contador. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementUnreadCount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    markAnnouncementsSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A hora gravada e o contador, zerado. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementsSeen"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A novidade. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

@@ -15,7 +15,7 @@ const BASE_URL = 'http://api.test';
 describe('tipos da Fase 2', () => {
   it('o admin tem finalidade de imagem própria, diferente da classroom', () => {
     expectTypeOf<AdminImagePurpose>().toEqualTypeOf<
-      'product_cover' | 'school_logo' | 'event_cover'
+      'product_cover' | 'school_logo' | 'event_cover' | 'content_image'
     >();
     expectTypeOf<AdminImagePurpose>().not.toEqualTypeOf<ImagePurpose>();
   });

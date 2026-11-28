@@ -14,8 +14,8 @@ export type AdminSession = components['schemas']['Session'];
 export type AdminAuthProvider = components['schemas']['AuthProvider'];
 export type AdminOAuthStartQuery = NonNullable<operations['startOAuth']['parameters']['query']>;
 /**
- * Finalidade de imagem do admin (`product_cover`, `school_logo` ou `event_cover`); difere da
- * `ImagePurpose` da classroom-api.
+ * Finalidade de imagem do admin (`product_cover`, `school_logo`, `event_cover` ou `content_image`);
+ * difere da `ImagePurpose` da classroom-api.
  */
 export type AdminImagePurpose = components['schemas']['ImagePurpose'];
 

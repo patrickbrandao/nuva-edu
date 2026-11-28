@@ -1306,12 +1306,14 @@ export interface paths {
         /**
          * Envio de imagem
          * @description Recebe uma imagem em `multipart/form-data` (`specs/029-imagens.md`, "Fluxo de envio"):
-         *     `purpose` primeiro, depois `file` (um arquivo só). No admin há três finalidades:
+         *     `purpose` primeiro, depois `file` (um arquivo só). No admin há quatro finalidades:
          *     `product_cover` (16:9, cortada, variantes 480 e 1280), de `instructor`, `manager` e `admin`;
          *     `event_cover` (16:9, cortada, variantes 480 e 1280), de `manager` e `admin` (o `instructor`
-         *     recebe `403` `permission_denied`); e `school_logo` (proporção original, sem corte, variantes
-         *     64, 256 e 512), só do `admin`. A imagem passa a ter referência quando vira capa
-         *     (`coverImageId` de curso, ebook, pacote ou evento) ou o logotipo da escola (`settings`
+         *     recebe `403` `permission_denied`); `content_image` (proporção original, sem corte, variante
+         *     1600), de `instructor`, `manager` e `admin`, que é a capa de novidade; e `school_logo`
+         *     (proporção original, sem corte, variantes 64, 256 e 512), só do `admin`. A imagem passa a ter
+         *     referência quando vira capa (`coverImageId` de curso, ebook, pacote, evento ou novidade) ou o
+         *     logotipo da escola (`settings`
          *     `school.logo_image_id`, gravado por `PUT /api/v1/settings/branding`); sem referência, o
          *     expurgo a apaga em 24 h.
          *
@@ -3107,6 +3109,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar novidades
+         * @description Novidades ao alcance de quem gere, em qualquer estado, da mais nova para a mais antiga (pela
+         *     criação), paginadas por cursor, com o Markdown original e os produtos do público
+         *     (`specs/025-novidades.md`). `status` filtra por estado. `manager` e `admin` veem todas; o
+         *     `instructor`, só as de público `product` cujos produtos são todos cursos dele.
+         */
+        get: operations["listAnnouncements"];
+        put?: never;
+        /**
+         * Criar novidade
+         * @description Cria a novidade sempre como rascunho (`draft`); publicar ou agendar é
+         *     `POST /api/v1/announcements/{id}/publish`. Sem `audience`, o público é `all`; `pinned` e
+         *     `notify` começam desligados. Registro de auditoria `announcement.create`.
+         *
+         *     O `instructor` só cria novidade de público `product` com ao menos um produto, todos cursos
+         *     dele, e não fixa: fora disso, `403` `permission_denied`.
+         *
+         *     `422`: `announcement_title_invalid` (título fora de 5 a 150 caracteres depois de aparado),
+         *     `markdown_invalid` (corpo em branco), `announcement_link_invalid` (link que não é rota interna
+         *     começando com `/` nem URL `https`, ou `linkLabel` sem `linkUrl`),
+         *     `announcement_products_invalid` (produto inexistente), `announcement_pinned_limit` (já há três
+         *     fixadas) e `cover_image_invalid` (imagem que não é `content_image`).
+         */
+        post: operations["createAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler novidade
+         * @description A novidade como a equipe a vê, em qualquer estado. `manager` e `admin` gerem todas as
+         *     novidades; o `instructor`, só as restritas aos próprios cursos. Fora do alcance: `404`.
+         */
+        get: operations["getAnnouncement"];
+        put?: never;
+        post?: never;
+        /**
+         * Apagar novidade
+         * @description Apaga a novidade em qualquer estado, junto com a publicação agendada, com registro
+         *     `announcement.delete`. `manager` e `admin` gerem todas as novidades; o `instructor`, só as
+         *     restritas aos próprios cursos. Fora do alcance: `404`.
+         */
+        delete: operations["deleteAnnouncement"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar novidade
+         * @description Edita a novidade em qualquer estado, menos `archived` (`409` `announcement_archived`). Campo
+         *     ausente não muda; `null` em `linkUrl`, `linkLabel` ou `coverImageId` limpa o campo, e limpar o
+         *     link limpa também o texto do botão. Passar `audience` para `product` troca a lista pelos
+         *     `products` enviados; sair de `product` apaga a lista. Não muda o estado nem o agendamento. A
+         *     auditoria (`announcement.update`) guarda só os nomes dos campos alterados.
+         *
+         *     Editar uma publicada não a torna "não lida". Com `notifyAgain: true`, sim: o `publishedAt`
+         *     vai para agora, o contador de quem a vê sobe de novo (SSE `announcement.published`) e, se
+         *     `notify` estiver ligado, a notificação é reenviada. `notifyAgain` só vale para novidade
+         *     publicada: nas demais, `422` `announcement_not_published`.
+         *
+         *     O `instructor` não tira a novidade dos próprios cursos nem a fixa: `403` `permission_denied`.
+         *     `manager` e `admin` gerem todas as novidades; o `instructor`, só as restritas aos próprios
+         *     cursos. Fora do alcance: `404`.
+         *
+         *     `422`: além de `announcement_not_published`, os mesmos códigos de
+         *     `POST /api/v1/announcements`; `announcement_pinned_limit` vale ao fixar a quarta. Corpo só com
+         *     `notifyAgain: false` não altera nada: `422` `announcement_patch_empty`.
+         */
+        patch: operations["updateAnnouncement"];
+        trace?: never;
+    };
+    "/api/v1/announcements/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar ou agendar novidade
+         * @description Publica agora ou agenda, a partir de `draft` ou de `scheduled`. O corpo é opcional: sem
+         *     `publishAt`, com `null` ou com data já passada, publica na hora (`published`, auditoria
+         *     `announcement.publish`); com data futura, agenda (`scheduled`, auditoria
+         *     `announcement.schedule`), e o worker publica no horário. Chamar de novo numa agendada troca o
+         *     horário ou publica na hora. Novidade já publicada volta como está, sem novo aviso.
+         *
+         *     Ao publicar, o contador de não lidas de quem a vê sobe (SSE `announcement.published` no
+         *     classroom) e, com `notify` ligado na novidade, o público recebe a notificação
+         *     `announcement.published`.
+         *
+         *     Novidade arquivada não é republicada: `409` `announcement_archived`. `manager` e `admin` gerem
+         *     todas as novidades; o `instructor`, só as restritas aos próprios cursos. Fora do alcance:
+         *     `404`.
+         */
+        post: operations["publishAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/{id}/unschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar o agendamento
+         * @description Devolve a novidade agendada a rascunho (`draft`, sem `publishAt`) e tira a publicação da fila,
+         *     com registro `announcement.unschedule`. Em novidade que já é rascunho, devolve-a como está.
+         *     Publicada ou arquivada: `409` `announcement_not_scheduled`. `manager` e `admin` gerem todas as
+         *     novidades; o `instructor`, só as restritas aos próprios cursos. Fora do alcance: `404`.
+         */
+        post: operations["unscheduleAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arquivar novidade
+         * @description Tira a novidade publicada da lista do aluno sem apagá-la, solta a fixação e grava
+         *     `archivedAt`, com registro `announcement.archive`. `archived` é final: a arquivada não é
+         *     editada nem republicada, só apagada. Repetir a chamada devolve a mesma novidade. Rascunho ou
+         *     agendada: `409` `announcement_not_published`. `manager` e `admin` gerem todas as novidades; o
+         *     `instructor`, só as restritas aos próprios cursos. Fora do alcance: `404`.
+         */
+        post: operations["archiveAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3647,10 +3814,12 @@ export interface components {
          * @description Finalidade da imagem enviada pelo admin (`specs/029-imagens.md`). `product_cover` é a capa
          *     de curso, ebook e pacote, de `instructor`, `manager` e `admin`; `school_logo` é o logotipo
          *     da escola, só do `admin`, enviado antes de `PUT /api/v1/settings/branding`; `event_cover` é
-         *     a capa de evento, de `manager` e `admin`, usada no `coverImageId` do evento.
+         *     a capa de evento, de `manager` e `admin`, usada no `coverImageId` do evento; `content_image`
+         *     é a capa de novidade, de `instructor`, `manager` e `admin`, usada no `coverImageId` da
+         *     novidade.
          * @enum {string}
          */
-        ImagePurpose: "product_cover" | "school_logo" | "event_cover";
+        ImagePurpose: "product_cover" | "school_logo" | "event_cover" | "content_image";
         /**
          * @description Uma variante gerada da imagem enviada. `width` é o nome da variante — a largura nas
          *     finalidades com corte e o maior lado do arquivo gerado nas de proporção original —, e
@@ -5792,6 +5961,104 @@ export interface components {
             recordingLessonId?: components["schemas"]["Uuid"] | null;
             /** @description Imagem de finalidade `event_cover`, enviada antes por `POST /api/v1/images`. */
             coverImageId?: components["schemas"]["Uuid"] | null;
+        };
+        /**
+         * @description Estado da novidade (`specs/025-novidades.md`, "Estados"): `draft` → `scheduled` (com
+         *     `publishAt` futuro) → `published` → `archived`, que é final.
+         * @enum {string}
+         */
+        AnnouncementStatus: "draft" | "scheduled" | "published" | "archived";
+        /** @description A novidade como a equipe a vê, em qualquer estado. */
+        Announcement: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            /** @description Markdown como foi escrito. */
+            bodyMd: string;
+            /** @description HTML saneado no servidor (ADR 0027). */
+            bodyHtml: string;
+            /** @description Capa da novidade (imagem `content_image`, variante 1600), se houver. */
+            coverImageId: components["schemas"]["Uuid"] | null;
+            audience: components["schemas"]["Audience"];
+            /** @description Produtos do público `product`; vazio nos demais públicos. */
+            products: components["schemas"]["AudienceProductRef"][];
+            /** @description Link de destino (rota interna começando com `/`, ou URL `https`), se houver. */
+            linkUrl: string | null;
+            /** @description Texto do botão do link, se houver. */
+            linkLabel: string | null;
+            status: components["schemas"]["AnnouncementStatus"];
+            /** @description Fixada no topo do mural; no máximo três ao mesmo tempo. */
+            pinned: boolean;
+            /** @description Horário do agendamento; nulo no rascunho e depois de cancelado o agendamento. */
+            publishAt: components["schemas"]["DateTime"] | null;
+            /** @description Quando foi publicada (ou avisada de novo, com `notifyAgain`); nulo enquanto não foi. */
+            publishedAt: components["schemas"]["DateTime"] | null;
+            /** @description Quando foi arquivada; nulo se não foi. */
+            archivedAt: components["schemas"]["DateTime"] | null;
+            /** @description Avisar o público por notificação (`announcement.published`) ao publicar. */
+            notify: boolean;
+            authorId: components["schemas"]["Uuid"];
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+        };
+        AnnouncementPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["Announcement"][];
+        };
+        /** @description Dados da novidade, criada como rascunho. Sem `audience`, o público é `all`. */
+        CreateAnnouncement: {
+            title: string;
+            /** @description Corpo em Markdown; o servidor grava também o HTML saneado. */
+            bodyMd: string;
+            audience?: components["schemas"]["Audience"];
+            /** @description Produtos do público; só é lido com `audience` `product`. */
+            products?: components["schemas"]["AudienceProductInput"][];
+            /**
+             * @description Link de destino, exibido como botão: rota interna começando com `/` ou URL `https`; nulo
+             *     (ou vazio) quando não há.
+             */
+            linkUrl?: string | null;
+            /** @description Texto do botão; exige `linkUrl`. */
+            linkLabel?: string | null;
+            /** @description Imagem de finalidade `content_image`, enviada antes por `POST /api/v1/images`. */
+            coverImageId?: components["schemas"]["Uuid"] | null;
+            /**
+             * @description Fixar no topo do mural; só `manager` e `admin`.
+             * @default false
+             */
+            pinned: boolean;
+            /**
+             * @description Avisar o público por notificação ao publicar.
+             * @default false
+             */
+            notify: boolean;
+        };
+        /** @description Campos a alterar; ao menos um. */
+        UpdateAnnouncement: {
+            title?: string;
+            /** @description Corpo em Markdown; o servidor grava também o HTML saneado. */
+            bodyMd?: string;
+            audience?: components["schemas"]["Audience"];
+            /** @description Produtos do público; só é lido com `audience` `product`. */
+            products?: components["schemas"]["AudienceProductInput"][];
+            /**
+             * @description Link de destino, exibido como botão: rota interna começando com `/` ou URL `https`; nulo
+             *     (ou vazio) remove o link e o texto do botão.
+             */
+            linkUrl?: string | null;
+            /** @description Texto do botão; exige `linkUrl`. */
+            linkLabel?: string | null;
+            /** @description Imagem de finalidade `content_image`, enviada antes por `POST /api/v1/images`. */
+            coverImageId?: components["schemas"]["Uuid"] | null;
+            /** @description Fixar no topo do mural; só `manager` e `admin`. */
+            pinned?: boolean;
+            /** @description Avisar o público por notificação ao publicar. */
+            notify?: boolean;
+            /** @description `true` torna a novidade publicada "não lida" de novo e reenvia o aviso; não é guardado. */
+            notifyAgain?: boolean;
+        };
+        /** @description Quando publicar. Sem `publishAt` (ou com `null`, ou com data já passada), agora. */
+        PublishAnnouncement: {
+            /** @description Data futura agenda a publicação. */
+            publishAt?: components["schemas"]["DateTime"] | null;
         };
     };
     responses: {
@@ -11706,6 +11973,275 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAnnouncements: {
+        parameters: {
+            query?: {
+                /** @description Só as novidades neste estado. */
+                status?: components["schemas"]["AnnouncementStatus"];
+                /** @description Quantidade de itens por página. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Valor de `nextCursor` da página anterior. Ausente na primeira página. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de novidades. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnnouncement"];
+            };
+        };
+        responses: {
+            /** @description Novidade criada, em rascunho. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A novidade. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Novidade apagada. */
+            204: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAnnouncement"];
+            };
+        };
+        responses: {
+            /** @description A novidade, já alterada. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    publishAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishAnnouncement"];
+            };
+        };
+        responses: {
+            /** @description A novidade, publicada ou agendada. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unscheduleAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A novidade, em rascunho. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    archiveAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do recurso. */
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A novidade, arquivada. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
