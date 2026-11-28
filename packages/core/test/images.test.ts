@@ -252,6 +252,52 @@ describe('envio', () => {
     ]);
   });
 
+  it('event_cover de gerente e admin grava 480 e 1280 em 16:9 e é entregue', async () => {
+    for (const role of ['manager', 'admin']) {
+      const user = await createUser(role);
+      const result = await uploadImage(
+        db,
+        { uploader: user, site: 'admin', purpose: 'event_cover', data: await png(900, 1200) },
+        { limits: LIMITS },
+      );
+      expect(result).toMatchObject({ purpose: 'event_cover', width: 900, height: 1200 });
+      expect(result.variants.map((variant) => [variant.width, variant.height])).toEqual([
+        [480, 270],
+        [1280, 720],
+      ]);
+      const rows = await sql<{ width: number; height: number }>`
+        SELECT width, height FROM image_variants
+        WHERE image_id = ${result.id} ORDER BY width`.execute(db);
+      expect(rows.rows.map((row) => [row.width, row.height])).toEqual([
+        [480, 270],
+        [1280, 720],
+      ]);
+      expect((await getImageVariant(db, result.id, '1280')).height).toBe(720);
+      await expectDomainError(getImageVariant(db, result.id, '1600'), 404, 'not_found');
+    }
+  });
+
+  it('event_cover por instrutor ou aluno, ou pelo classroom, é 403 sem gravar', async () => {
+    const attempts = [
+      ['instructor', 'admin'],
+      ['student', 'admin'],
+      ['admin', 'classroom'],
+    ] as const;
+    for (const [role, site] of attempts) {
+      const user = await createUser(role);
+      await expectDomainError(
+        uploadImage(
+          db,
+          { uploader: user, site, purpose: 'event_cover', data: await png() },
+          { limits: LIMITS },
+        ),
+        403,
+        'permission_denied',
+      );
+    }
+    expect((await countMine()).images).toBe(0);
+  });
+
   it('recusa tamanho acima do limite com 413 e tipo errado com 415, sem gravar', async () => {
     const user = await createUser();
     await expectDomainError(
@@ -493,6 +539,57 @@ describe('exclusão e expurgo', () => {
       await deleteOrphanImages(trx, { limit: 10_000 });
       expect(await exists(logo)).toBe(true);
       expect(await exists(orphan)).toBe(false);
+    });
+  });
+
+  it('capa de evento e de novidade sobrevive ao expurgo; a órfã e a solta depois são apagadas', async () => {
+    const manager = await createUser('manager');
+    await inRollback(db, async (trx) => {
+      const eventCover = await insertImage(manager.id, 30, { purpose: 'event_cover', db: trx });
+      const newsCover = await insertImage(manager.id, 30, { purpose: 'content_image', db: trx });
+      const orphan = await insertImage(manager.id, 30, { purpose: 'event_cover', db: trx });
+      const mine = new Set([eventCover, newsCover, orphan]);
+      const only = (ids: string[]) => ids.filter((id) => mine.has(id)).sort();
+      const exists = async (id: string) => {
+        const rows = await sql<{ id: string }>`SELECT id FROM images WHERE id = ${id}`.execute(trx);
+        return rows.rows.length === 1;
+      };
+
+      const event = await sql<{ id: string }>`
+        INSERT INTO events (title, description_md, description_html, kind, starts_at, ends_at,
+                            cover_image_id, created_by)
+        VALUES ('Live de teste', 'Texto', '<p>Texto</p>', 'live', now() + interval '1 day',
+                now() + interval '1 day 1 hour', ${eventCover}, ${manager.id})
+        RETURNING id`.execute(trx);
+      const announcement = await sql<{ id: string }>`
+        INSERT INTO announcements (title, body_md, body_html, cover_image_id, author_id)
+        VALUES ('Novidade de teste', 'Texto', '<p>Texto</p>', ${newsCover}, ${manager.id})
+        RETURNING id`.execute(trx);
+
+      expect(only(await findOrphanImageIds(trx, { limit: 10_000 }))).toEqual([orphan]);
+      for (const imageId of [eventCover, newsCover]) {
+        await expectDomainError(
+          deleteUnreferencedImage(trx, { imageId, userId: manager.id }),
+          409,
+          'image_in_use',
+        );
+      }
+      await deleteOrphanImages(trx, { limit: 10_000 });
+      expect(await exists(eventCover)).toBe(true);
+      expect(await exists(newsCover)).toBe(true);
+      expect(await exists(orphan)).toBe(false);
+
+      // Sem a referência, as duas capas voltam a ser órfãs.
+      await sql`UPDATE events SET cover_image_id = NULL WHERE id = ${event.rows[0]?.id}`.execute(
+        trx,
+      );
+      await sql`DELETE FROM announcements WHERE id = ${announcement.rows[0]?.id}`.execute(trx);
+      expect(only(await findOrphanImageIds(trx, { limit: 10_000 }))).toEqual(
+        [eventCover, newsCover].sort(),
+      );
+      await deleteOrphanImages(trx, { limit: 10_000 });
+      expect(await exists(eventCover)).toBe(false);
+      expect(await exists(newsCover)).toBe(false);
     });
   });
 

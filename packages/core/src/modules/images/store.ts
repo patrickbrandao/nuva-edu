@@ -291,8 +291,8 @@ export const SCHOOL_LOGO_SETTING_KEY = 'school.logo_image_id';
 
 /**
  * Condição "a imagem tem referência" (spec 029, "Expurgo"): `profiles.avatar_image_id`, a capa de
- * `courses`, `ebooks` e `bundles` e, sem chave estrangeira, `settings` `school.logo_image_id`
- * (valor JSONB com o UUID em texto). As finalidades novas acrescentam aqui as colunas das tabelas
+ * `courses`, `ebooks`, `bundles`, `events` e `announcements` e, sem chave estrangeira, `settings`
+ * `school.logo_image_id` (valor JSONB com o UUID em texto). As finalidades novas acrescentam aqui as colunas das tabelas
  * donas.
  */
 function isReferenced(imageIdColumn: Expression<string>): Expression<SqlBool> {
@@ -301,6 +301,10 @@ function isReferenced(imageIdColumn: Expression<string>): Expression<SqlBool> {
     OR EXISTS (SELECT 1 FROM courses WHERE courses.cover_image_id = ${imageIdColumn})
     OR EXISTS (SELECT 1 FROM ebooks WHERE ebooks.cover_image_id = ${imageIdColumn})
     OR EXISTS (SELECT 1 FROM bundles WHERE bundles.cover_image_id = ${imageIdColumn})
+    OR EXISTS (SELECT 1 FROM events WHERE events.cover_image_id = ${imageIdColumn})
+    OR EXISTS (
+      SELECT 1 FROM announcements WHERE announcements.cover_image_id = ${imageIdColumn}
+    )
     OR EXISTS (
       SELECT 1 FROM settings
       WHERE settings.key = ${sql.val(SCHOOL_LOGO_SETTING_KEY)}

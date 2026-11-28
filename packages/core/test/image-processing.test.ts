@@ -263,6 +263,22 @@ describe('capa de produto (product_cover)', () => {
   });
 });
 
+describe('capa de evento (event_cover)', () => {
+  it('gera 480 e 1280 em 16:9, cortando retrato e ampliando original pequeno', async () => {
+    for (const [width, height] of [
+      [2000, 2000],
+      [600, 1800],
+      [320, 180],
+    ] as const) {
+      const result = await processImage(await solid(width, height, 'png'), 'event_cover');
+      expect(result.variants.map((v) => [v.width, v.height])).toEqual([
+        [480, 270],
+        [1280, 720],
+      ]);
+    }
+  });
+});
+
 describe('variantes de proporção original', () => {
   it('retrato 500×5000 no logotipo: maior lado é o nome e a largura sai arredondada', async () => {
     const result = await processImage(await solid(500, 5000, 'png'), 'school_logo');
@@ -337,6 +353,10 @@ describe('regras de envio e entrega', () => {
       expect(canUploadImagePurpose('classroom', role, 'avatar')).toBe(true);
       expect(canUploadImagePurpose('admin', role, 'avatar')).toBe(false);
       expect(canUploadImagePurpose('admin', role, 'product_cover')).toBe(role !== 'student');
+      expect(canUploadImagePurpose('admin', role, 'event_cover')).toBe(
+        role === 'manager' || role === 'admin',
+      );
+      expect(canUploadImagePurpose('classroom', role, 'event_cover')).toBe(false);
       expect(canUploadImagePurpose('admin', role, 'school_logo')).toBe(role === 'admin');
       expect(canUploadImagePurpose('classroom', role, 'school_logo')).toBe(false);
     }
@@ -352,6 +372,7 @@ describe('regras de envio e entrega', () => {
     expect(Object.keys(IMAGE_VARIANT_SPECS)).toEqual([
       'avatar',
       'product_cover',
+      'event_cover',
       'case_image',
       'content_image',
       'school_logo',
@@ -385,6 +406,9 @@ describe('regras de envio e entrega', () => {
     expect(parseImageVariant('school_logo', '256')).toBe(256);
     expect(parseImageVariant('school_logo', 512)).toBe(512);
     expect(parseImageVariant('school_logo', '480')).toBeNull();
+    expect(parseImageVariant('event_cover', '480')).toBe(480);
+    expect(parseImageVariant('event_cover', 1280)).toBe(1280);
+    expect(parseImageVariant('event_cover', '1600')).toBeNull();
     expect(parseImageVariant('content_image', '1600')).toBe(1600);
     expect(parseImageVariant('case_image', '1280')).toBeNull();
     expect(parseImageVariant('banana', '256')).toBeNull();

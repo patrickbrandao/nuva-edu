@@ -41,6 +41,8 @@ export const IMAGE_VARIANT_SPECS: Readonly<Partial<Record<ImagePurpose, ImageVar
   avatar: { widths: [64, 256], aspect: 1 },
   // Fase 2 (tarefa 410): capa de curso, ebook e pacote, 16:9.
   product_cover: { widths: [480, 1280], aspect: 16 / 9 },
+  // Fase 4 (spec 018): capa de evento, 16:9, enviada por `manager` e `admin`.
+  event_cover: { widths: [480, 1280], aspect: 16 / 9 },
   // Fase 6 (spec 022): galeria dos cases, sem corte.
   case_image: { widths: [480, 1600] },
   // Sem uso no plano atual (spec 029); definida para um recurso futuro.
@@ -57,13 +59,15 @@ type UploadRule = 'any' | readonly string[];
 
 /**
  * Finalidades aceitas por site e os papéis que podem enviá-las. O classroom aceita `avatar` de
- * qualquer usuário; o admin aceita `product_cover` de `instructor`, `manager` e `admin` (Fase 2) e
- * `school_logo` só de `admin` (Fase 4). `case_image` e `content_image` não entram em nenhum site.
+ * qualquer usuário; o admin aceita `product_cover` de `instructor`, `manager` e `admin` (Fase 2),
+ * `event_cover` de `manager` e `admin` e `school_logo` só de `admin` (Fase 4). `case_image` e
+ * `content_image` não entram em nenhum site.
  */
 const UPLOAD_RULES: Readonly<Record<ImageUploadSite, Partial<Record<ImagePurpose, UploadRule>>>> = {
   classroom: { avatar: 'any' },
   admin: {
     product_cover: ['instructor', 'manager', 'admin'],
+    event_cover: ['manager', 'admin'],
     school_logo: ['admin'],
   },
 };
