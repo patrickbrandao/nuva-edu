@@ -853,7 +853,12 @@ describe('troca dos vínculos do ebook (setEbookTargets) preserva o vínculo bun
     expect(await listCatalogEbookTargets(db, instructor, ebook.id)).toEqual([]);
   });
 
-  it('o limite conta os vínculos que a troca não alcança (bundle e cursos alheios)', async () => {
+  // Lento por natureza: cinco trocas de ~500 vínculos, cada uma com centenas de consultas em
+  // sequência (remoção e recálculo do pai por vínculo). Isolado leva ~1 s; com as outras suítes
+  // disputando o Postgres passou dos 5 s padrão em execuções seguidas, daí o prazo próprio.
+  it('o limite conta os vínculos que a troca não alcança (bundle e cursos alheios)', {
+    timeout: 30_000,
+  }, async () => {
     const mine = await courseWithLesson(instructor);
     const other = await courseWithLesson(otherInstructor);
     const bundle = await createBundle(db, manager, { slug: slug(), title: 'Pacote' });
