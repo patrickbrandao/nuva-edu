@@ -55,6 +55,7 @@ async function exists(
     | 'userDevices'
     | 'emailOutbox'
     | 'auditLog'
+    | 'mcpKeys'
     | 'jobs',
   id: string,
 ): Promise<boolean> {
@@ -142,6 +143,43 @@ async function insertAudit(createdAt: Date): Promise<string> {
   const row = await db
     .insertInto('auditLog')
     .values({ origin: 'worker', action: 'test.retention', outcome: 'ok', createdAt })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** Valor completo de uma chave MCP de teste; o banco guarda só o prefixo e o SHA-256. */
+const mcpKeyValue = (): string =>
+  `nuva_mcp_${createHash('sha256').update(randomUUID()).digest('hex').slice(0, 40)}`;
+
+/** Chave MCP criada há 3 anos; `revokedAt` e `expiresAt` dizem quando deixou de valer. */
+async function insertMcpKey(
+  userId: string,
+  times: { revokedAt?: Date; expiresAt?: Date },
+  value: string = mcpKeyValue(),
+): Promise<string> {
+  const row = await db
+    .insertInto('mcpKeys')
+    .values({
+      userId,
+      name: 'Chave de teste',
+      keyPrefix: value.slice('nuva_mcp_'.length, 'nuva_mcp_'.length + 8),
+      keyHash: createHash('sha256').update(value).digest('hex'),
+      createdAt: ago(1095 * DAY),
+      expiresAt: times.expiresAt ?? null,
+      revokedAt: times.revokedAt ?? null,
+      revokedBy: times.revokedAt ? userId : null,
+    })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+/** Registro de auditoria de origem MCP que cita a chave. */
+async function insertMcpAudit(mcpKeyId: string, createdAt: Date): Promise<string> {
+  const row = await db
+    .insertInto('auditLog')
+    .values({ origin: 'mcp', action: 'mcp.tool_call', outcome: 'ok', mcpKeyId, createdAt })
     .returning('id')
     .executeTakeFirstOrThrow();
   return row.id;
@@ -361,6 +399,80 @@ describe('retention.purge', () => {
     await purgeRetention(db, { ...SETTINGS, auditDays: 400 });
     expect(await exists('auditLog', middle)).toBe(false);
     expect(await exists('auditLog', recent)).toBe(true);
+  });
+
+  it('chaves MCP: apaga a revogada e a expirada há mais que o prazo; ativa e recente ficam', async () => {
+    const userId = await createUser();
+    const revokedOld = await insertMcpKey(userId, { revokedAt: ago(731 * DAY) });
+    const expiredOld = await insertMcpKey(userId, { expiresAt: ago(731 * DAY) });
+    const revokedRecent = await insertMcpKey(userId, { revokedAt: ago(500 * DAY) });
+    const expiredRecent = await insertMcpKey(userId, { expiresAt: ago(10 * DAY) });
+    const active = await insertMcpKey(userId, {});
+    const activeWithExpiry = await insertMcpKey(userId, { expiresAt: ahead(30 * DAY) });
+
+    const report = await purgeRetention(db, SETTINGS);
+
+    expect(report.mcpRevokedOrExpired).toBeGreaterThanOrEqual(2);
+    expect(await exists('mcpKeys', revokedOld)).toBe(false);
+    expect(await exists('mcpKeys', expiredOld)).toBe(false);
+    expect(await exists('mcpKeys', revokedRecent)).toBe(true);
+    expect(await exists('mcpKeys', expiredRecent)).toBe(true);
+    expect(await exists('mcpKeys', active)).toBe(true);
+    expect(await exists('mcpKeys', activeWithExpiry)).toBe(true);
+
+    // O prazo é o da auditoria: encurtado, a revogada há 500 dias também sai.
+    await purgeRetention(db, { ...SETTINGS, auditDays: 400 });
+    expect(await exists('mcpKeys', revokedRecent)).toBe(false);
+    expect(await exists('mcpKeys', expiredRecent)).toBe(true);
+    expect(await exists('mcpKeys', active)).toBe(true);
+  });
+
+  it('chaves MCP: a citada na auditoria fica até o registro sair; a auditoria é expurgada antes', async () => {
+    const userId = await createUser();
+    // Citada só por registro já vencido: o expurgo da auditoria, que roda antes, libera a chave
+    // na mesma execução. Com a ordem trocada ela ficaria para o dia seguinte.
+    const freed = await insertMcpKey(userId, { revokedAt: ago(800 * DAY) });
+    const freedAudit = await insertMcpAudit(freed, ago(801 * DAY));
+    // Citada por registro ainda no prazo: fica, e o registro também.
+    const cited = await insertMcpKey(userId, { revokedAt: ago(800 * DAY) });
+    const citedAudit = await insertMcpAudit(cited, ago(500 * DAY));
+
+    await purgeRetention(db, SETTINGS);
+
+    expect(await exists('auditLog', freedAudit)).toBe(false);
+    expect(await exists('mcpKeys', freed)).toBe(false);
+    expect(await exists('auditLog', citedAudit)).toBe(true);
+    expect(await exists('mcpKeys', cited)).toBe(true);
+
+    // Dia em que o registro sai da auditoria: a chave vai junto, sem erro de chave estrangeira.
+    await purgeRetention(db, { ...SETTINGS, auditDays: 400 });
+    expect(await exists('auditLog', citedAudit)).toBe(false);
+    expect(await exists('mcpKeys', cited)).toBe(false);
+  });
+
+  it('chaves MCP: o manipulador registra só a contagem, nunca o valor, o prefixo ou o hash', async () => {
+    const userId = await createUser();
+    const value = mcpKeyValue();
+    const key = await insertMcpKey(userId, { revokedAt: ago(731 * DAY) }, value);
+    const stored = await db
+      .selectFrom('mcpKeys')
+      .select(['keyPrefix', 'keyHash'])
+      .where('id', '=', key)
+      .executeTakeFirstOrThrow();
+    const { logger, lines } = captureLogger();
+    const handlers = createHandlers(handlerDependencies(db, logger, { retention: SETTINGS }));
+
+    await handlers['retention.purge'](fakeJob('retention.purge'), context());
+
+    expect(await exists('mcpKeys', key)).toBe(false);
+    const line = lines.find((entry) => entry.msg === 'Expurgo diário executado');
+    expect(line?.deleted).toMatchObject({ mcpRevokedOrExpired: expect.any(Number) });
+    const output = JSON.stringify(lines);
+    expect(output).not.toContain(value);
+    expect(output).not.toContain('nuva_mcp_');
+    expect(output).not.toContain(stored.keyPrefix);
+    expect(output).not.toContain(stored.keyHash);
+    expect(output).not.toContain(key);
   });
 
   it('certificados: apaga exemplos de 24 h e versões de template sem uso de 30 dias', async () => {

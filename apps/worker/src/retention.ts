@@ -5,6 +5,7 @@ import {
   purgeCertificatePreviews,
   purgeCertificateTemplateVersions,
   purgeIdempotencyKeys,
+  purgeMcpKeys,
 } from '@nuva-edu/core';
 
 /** Linhas por lote do expurgo (spec 033, RNF-05): cada `DELETE` é uma transação curta. */
@@ -39,6 +40,11 @@ export interface RetentionReport {
   /** Versões de template sem uso com mais de 30 dias (spec 015). */
   certificateTemplateVersions: number;
   auditLog: number;
+  /**
+   * Chaves MCP revogadas ou expiradas há mais que o prazo da auditoria e sem citação (spec 033).
+   * O nome evita `key`: a máscara dos logs trocaria a contagem por `[REDACTED]`.
+   */
+  mcpRevokedOrExpired: number;
   idempotencyRecords: number;
 }
 
@@ -58,7 +64,11 @@ type BatchRule = (db: Database, limit: number) => Promise<number>;
 
 type BatchRuleName = Exclude<
   keyof RetentionReport,
-  'auditLog' | 'certificatePreviews' | 'certificateTemplateVersions' | 'idempotencyRecords'
+  | 'auditLog'
+  | 'mcpRevokedOrExpired'
+  | 'certificatePreviews'
+  | 'certificateTemplateVersions'
+  | 'idempotencyRecords'
 >;
 
 function rules(settings: RetentionSettings, now: Date): Record<BatchRuleName, BatchRule> {
@@ -235,7 +245,9 @@ export async function drainBatches(
  * Expurgo diário (`retention.purge`, spec 033): apaga o que passou do prazo, em lotes de 5.000,
  * cada um no próprio `DELETE`, sem transação longa (RNF-05). Apagar por prazo é idempotente:
  * repetir não apaga nada além do vencido. A auditoria usa `audit_log_purge` com
- * `NUVA_RETENTION_AUDIT_DAYS`. As chaves financeiras vencem após 24 horas.
+ * `NUVA_RETENTION_AUDIT_DAYS`; as chaves MCP revogadas ou expiradas seguem o mesmo prazo e saem
+ * depois dela, só quando nenhum registro as cita (a citada fica para o dia seguinte). As chaves
+ * financeiras vencem após 24 horas.
  */
 export async function purgeRetention(
   db: Database,
@@ -256,12 +268,20 @@ export async function purgeRetention(
   const certificateTemplateVersions = await purgeCertificateTemplateVersions(db, purgeOptions);
   throwIfAborted(options.signal);
   const auditLog = await purgeAudit(db, settings.auditDays);
+  // Depois da auditoria, nunca antes: a chave citada por registro que acabou de sair já pode ir.
+  throwIfAborted(options.signal);
+  const mcpRevokedOrExpired = await purgeMcpKeys(db, {
+    olderThanDays: settings.auditDays,
+    batchSize,
+  });
+  throwIfAborted(options.signal);
   const idempotencyRecords = await purgeIdempotencyKeys(db, { ...purgeOptions, now });
   return {
     ...counts,
     certificatePreviews,
     certificateTemplateVersions,
     auditLog,
+    mcpRevokedOrExpired,
     idempotencyRecords,
   };
 }
