@@ -186,6 +186,63 @@ describe('sino de notificações', () => {
     await waitFor(() => expect(counts()).toBeGreaterThan(before));
   });
 
+  it('a primeira abertura depois de uma falha confere sino e novidades no servidor', async () => {
+    const ANNOUNCEMENTS_UNREAD_URL = 'GET /api/v1/announcements/unread-count';
+    let unread = 0;
+    let news = 0;
+    const { calls } = renderApp(
+      '/',
+      apiRoutes({
+        [UNREAD_URL]: () => jsonResponse({ unreadCount: unread }),
+        [LIST_URL]: () => jsonResponse(notificationPage([])),
+        [ANNOUNCEMENTS_UNREAD_URL]: () => jsonResponse({ unreadCount: news }),
+      }),
+      { session },
+    );
+    const sent = (path: string) => calls.filter((call) => call.path === path).length;
+
+    await screen.findByRole('button', { name: t.bell.none });
+    await waitFor(() => expect(sent('/api/v1/announcements/unread-count')).toBe(1));
+    expect(sent('/api/v1/notifications/unread-count')).toBe(1);
+
+    // a primeira tentativa de conexão falha; a notificação e a novidade nascem antes da abertura
+    act(() => stream().fail());
+    unread = 3;
+    news = 2;
+    act(() => stream().open());
+
+    await waitFor(() => expect(bell(3)).toBeTruthy());
+    await waitFor(() => expect(sent('/api/v1/announcements/unread-count')).toBe(2));
+    const newsLinks = await screen.findAllByRole('link', {
+      name: ptBR.menu.newsUnread_other.replace('{{count}}', '2'),
+    });
+    expect(newsLinks.length).toBeGreaterThan(0);
+    expect(FakeEventSource.instances).toHaveLength(1);
+
+    // a reconexão seguinte continua recarregando
+    act(() => stream().fail());
+    act(() => stream().open());
+    await waitFor(() => expect(sent('/api/v1/notifications/unread-count')).toBe(3));
+  });
+
+  it('a abertura limpa junto da carga da página não repete as consultas', async () => {
+    const { calls } = renderApp(
+      '/',
+      apiRoutes({
+        [UNREAD_URL]: () => jsonResponse({ unreadCount: 1 }),
+        [LIST_URL]: () => jsonResponse(notificationPage([])),
+      }),
+      { session },
+    );
+    await screen.findByRole('button', { name: t.bell.button_one.replace('{{count}}', '1') });
+    const counts = () =>
+      calls.filter((call) => call.path === '/api/v1/notifications/unread-count').length;
+    const before = counts();
+    act(() => stream().open());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(counts()).toBe(before);
+  });
+
   it('sem sessão não abre o fluxo e o sino leva ao login', async () => {
     renderApp('/', apiRoutes({}), { session: null, config: RUNTIME_CONFIG });
     // o sino do visitante é o link da barra (o menu também tem um "Notificações", com texto)

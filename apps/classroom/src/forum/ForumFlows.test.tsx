@@ -497,6 +497,29 @@ describe('tempo real e player', () => {
     expect(sent(calls, 'GET', `${topicUrl()}/posts`)).toHaveLength(2);
   });
 
+  it('a primeira abertura do fluxo depois de uma falha recarrega o tópico aberto', async () => {
+    let posts: Post[] = [];
+    const { calls } = renderApp(
+      `/forum/t/${topicId}`,
+      topicRoutes(
+        () => detail({}, { postsCount: posts.length }),
+        () => posts,
+      ),
+      { session },
+    );
+    await screen.findByRole('heading', { name: 'Como organizar os estudos' });
+    await waitFor(() => expect(sent(calls, 'GET', `${topicUrl()}/posts`)).toHaveLength(1));
+
+    // a resposta nasce enquanto a primeira tentativa de conexão ainda não abriu
+    const source = FakeEventSource.latest;
+    act(() => source.fail());
+    posts = [post()];
+    act(() => source.open());
+
+    expect(await screen.findByText('Use um calendário semanal.')).toBeTruthy();
+    expect(sent(calls, 'GET', `${topicUrl()}/posts`)).toHaveLength(2);
+  });
+
   it('a aba Comentários da aula mostra as respostas do tópico da aula e publica um comentário', async () => {
     const user = userEvent.setup();
     let posts: Post[] = [post()];

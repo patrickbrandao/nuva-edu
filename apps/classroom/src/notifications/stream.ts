@@ -17,8 +17,8 @@ export interface NotificationStreamOptions {
 
 /**
  * Fluxo SSE da classroom-api para o sino (spec 024, "Central"): uma conexão por aba, com o
- * cookie de sessão. `notification.created` traz o contador já somado e invalida a lista; a
- * reconexão (o navegador repete o `Last-Event-ID`) recarrega contador e lista. Nada aqui depende
+ * cookie de sessão. `notification.created` traz o contador já somado e invalida a lista; toda
+ * abertura depois de uma queda (o navegador repete o `Last-Event-ID`) recarrega contador e lista. Nada aqui depende
  * de ter recebido todos os eventos: a API é a fonte do estado. O mesmo fluxo traz
  * `announcement.published`, que troca o contador de novidades do menu.
  */
@@ -34,7 +34,8 @@ export function useNotificationStream({
     const EventSourceImpl = Implementation ?? globalThis.EventSource;
     if (typeof EventSourceImpl !== 'function') return undefined;
 
-    let firstOpen = true;
+    let opened = false;
+    let failed = false;
     const reload = () => {
       void client.invalidateQueries({ queryKey: notificationsUnreadKey(userId) });
       void client.invalidateQueries({ queryKey: notificationsListKey(userId) });
@@ -42,11 +43,13 @@ export function useNotificationStream({
     const stream = openClassroomStream({
       ...(Implementation ? { EventSource: Implementation } : {}),
       onOpen: () => {
-        // A primeira abertura acompanha a carga da página; só a volta depois de cair recarrega.
-        if (firstOpen) {
-          firstOpen = false;
-          return;
-        }
+        // A abertura limpa junto da carga da página não recarrega. Toda abertura depois de uma
+        // queda recarrega, inclusive a primeira bem-sucedida: quando a tentativa inicial falha, a
+        // leitura da página é anterior à conexão e o que nasceu no intervalo não chega por evento.
+        const stale = opened || failed;
+        opened = true;
+        failed = false;
+        if (!stale) return;
         reload();
         void client.invalidateQueries({ queryKey: forumKey(userId) });
         void client.invalidateQueries({ queryKey: announcementsUnreadKey(userId) });
@@ -68,7 +71,9 @@ export function useNotificationStream({
         void client.invalidateQueries({ queryKey: notificationsListKey(userId) });
       },
       // O `EventSource` reconecta sozinho; a recarga acontece no próximo `open`.
-      onError: () => {},
+      onError: () => {
+        failed = true;
+      },
     });
     return () => stream.close();
   }, [client, userId, Implementation]);
