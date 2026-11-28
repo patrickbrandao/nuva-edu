@@ -84,7 +84,7 @@ Tomadas no planejamento da fase (tarefa 900); nenhuma reabre decisão aceita.
 - **Notificações.** `case.liked` agrupa por case: no máximo uma notificação por case a cada 60 minutos, com a contagem do período; `case.commented` sai a cada comentário de terceiro, e a resposta a um comentário notifica também o autor do comentário respondido.
 - **Atividade.** Publicar case e comentar somam em `activity_days.community_actions` ([014](014-aprendizado-e-progresso.md)).
 - **Open Graph.** Como a vitrine é SPA ([0018](decisions/0018-vitrine-spa.md)), título, descrição e as marcas Open Graph do case são definidos no cliente, como nas páginas de produto; não há renderização no servidor.
-- **Categorias e ferramentas.** Categoria em uso não é excluída (`409`); ferramenta sugerida (`approved = false`) aparece só no case que a sugeriu e na tela do admin, que a aprova, a funde com outra ou a recusa (some dos cases). As seis categorias padrão são semeadas pela migration.
+- **Categorias e ferramentas.** Criar, editar, excluir, aprovar, fundir e recusar exigem `settings.manage` (só `admin`, RF-08); o gerente só as lê. Categoria em uso não é excluída (`409`); ferramenta sugerida (`approved = false`) aparece só no case que a sugeriu e na tela do admin, que a aprova, a funde com outra ou a recusa (some dos cases). As seis categorias padrão são semeadas pela migration.
 - **MCP.** `cases_hide` espelha a ação de ocultar da moderação com o alvo `case` ([027](027-mcp.md)).
 
 ## Interfaces e contratos

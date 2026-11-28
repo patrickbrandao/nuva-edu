@@ -96,7 +96,7 @@ Tomadas no planejamento da fase (tarefa 900); nenhuma reabre decisão aceita.
 - **Mudança de níveis.** Salvar a tabela de níveis enfileira `gamification.relevel`, que recalcula `level_position` de todos em lotes, sem `level.up`.
 - **Permissões.** Tabela de pontos, níveis e medalhas e o ajuste manual de pontos: `gamification.configure` (só `admin`). Conceder e retirar medalha manual: `badge.award`, com o alcance do instrutor (aluno com direito ativo a curso dele) conferido no núcleo. Ajuste manual tem justificativa obrigatória (5 a 500 caracteres) e grava `gamification.points_adjusted` na auditoria; conceder e retirar medalha gravam `gamification.badge_awarded` e `gamification.badge_revoked`.
 - **Ícone e cor da medalha.** O ícone é um nome de uma lista fechada do núcleo (subconjunto da biblioteca de ícones da interface); a cor é uma das cores nomeadas dos tokens da interface. Valor fora da lista: `422`.
-- **Medalhas de fábrica.** A migration semeia as cinco da tabela "Medalhas" e os sete níveis; a tabela de pontos de fábrica vive no núcleo e `settings` (`gamification.actions`) guarda só o que o admin alterou.
+- **Medalhas de fábrica.** A migration semeia as seis medalhas de exemplo da tabela "Medalhas" e os sete níveis; a tabela de pontos de fábrica vive no núcleo e `settings` (`gamification.actions`) guarda só o que o admin alterou.
 - **Notificações.** `badge.awarded` e `level.up` saem por `notify` no worker; ajuste manual negativo que rebaixa o nível não notifica.
 - **MCP.** `badges_award` e `points_adjust` espelham `awardUserBadge` e `adjustUserPoints` ([027](027-mcp.md)).
 
