@@ -209,7 +209,13 @@ function CartView() {
 
   return (
     <div className={PAGE}>
-      <PageTitle subtitle={t('sales.cart.subtitle', { count: cart?.itemCount ?? 0 })}>
+      <PageTitle
+        subtitle={
+          cart && cart.itemCount > 0
+            ? t('sales.cart.subtitle', { count: cart.itemCount })
+            : undefined
+        }
+      >
         {t('sales.cart.title')}
       </PageTitle>
       {query.isError && cart ? (

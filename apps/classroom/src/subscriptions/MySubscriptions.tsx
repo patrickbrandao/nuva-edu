@@ -164,23 +164,25 @@ export function MySubscriptions() {
             />
           </AdminCard>
         ) : items.length === 0 ? (
-          <AdminEmpty
-            icon={<BadgeCheck aria-hidden="true" />}
-            title={
-              status === 'all'
-                ? t('subscriptions.mine.emptyTitle')
-                : t('subscriptions.mine.emptyFilteredTitle')
-            }
-            text={
-              status === 'all'
-                ? t('subscriptions.mine.emptyText')
-                : t('subscriptions.mine.emptyFilteredText')
-            }
-          >
-            <span className="mt-3 flex">
-              <AdminButton href={PLANS_PATH}>{t('subscriptions.mine.emptyAction')}</AdminButton>
-            </span>
-          </AdminEmpty>
+          <AdminCard>
+            <AdminEmpty
+              icon={<BadgeCheck aria-hidden="true" />}
+              title={
+                status === 'all'
+                  ? t('subscriptions.mine.emptyTitle')
+                  : t('subscriptions.mine.emptyFilteredTitle')
+              }
+              text={
+                status === 'all'
+                  ? t('subscriptions.mine.emptyText')
+                  : t('subscriptions.mine.emptyFilteredText')
+              }
+            >
+              <span className="mt-3 flex">
+                <AdminButton href={PLANS_PATH}>{t('subscriptions.mine.emptyAction')}</AdminButton>
+              </span>
+            </AdminEmpty>
+          </AdminCard>
         ) : (
           <>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">

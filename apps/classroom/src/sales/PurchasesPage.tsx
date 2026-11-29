@@ -116,15 +116,17 @@ function PurchasesView() {
           />
         </AdminCard>
       ) : orders.length === 0 ? (
-        <AdminEmpty
-          icon={<Receipt aria-hidden="true" />}
-          title={t('sales.orders.emptyTitle')}
-          text={t('sales.orders.emptyText')}
-        >
-          <span className="mt-3 flex">
-            <AdminButton href={HOME_PATH}>{t('sales.orders.emptyAction')}</AdminButton>
-          </span>
-        </AdminEmpty>
+        <AdminCard>
+          <AdminEmpty
+            icon={<Receipt aria-hidden="true" />}
+            title={t('sales.orders.emptyTitle')}
+            text={t('sales.orders.emptyText')}
+          >
+            <span className="mt-3 flex">
+              <AdminButton href={HOME_PATH}>{t('sales.orders.emptyAction')}</AdminButton>
+            </span>
+          </AdminEmpty>
+        </AdminCard>
       ) : (
         <>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">

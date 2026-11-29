@@ -202,16 +202,12 @@ function OrderView({ order }: { order: MyOrderDetail }) {
     });
   }
 
+  // O texto do estado já vem no cartão do pagamento; aqui fica só o prazo.
   const pendingDetails =
-    order.status === 'pending' ? (
-      <div className="flex flex-col gap-2 text-sm text-ink-2">
-        <p className="m-0">{t('sales.order.payment.pending.text')}</p>
-        {order.expiresAt ? (
-          <p className="m-0">
-            {t('sales.order.payment.pending.deadline', { when: formatDateTime(order.expiresAt) })}
-          </p>
-        ) : null}
-      </div>
+    order.status === 'pending' && order.expiresAt ? (
+      <p className="m-0 text-sm text-ink-2">
+        {t('sales.order.payment.pending.deadline', { when: formatDateTime(order.expiresAt) })}
+      </p>
     ) : undefined;
 
   const confirmCancel = () =>
