@@ -235,7 +235,7 @@ test('images: as cinco imagens, nas duas plataformas, a partir da raiz do reposi
   assert.equal(scan.with.platforms, 'linux/amd64');
   assert.equal(scan.with.load, true);
   assert.equal(scan.with.push, undefined);
-  assert.equal(publish.with.platforms, 'linux/amd64,linux/arm64');
+  assert.equal(publish.with.platforms, `${OPEN} env.PLATFORMS }}`);
   assert.equal(publish.with.push, `${OPEN} steps.hub.outputs.publish == 'true' }}`);
   assert.equal(publish.with.tags, `${OPEN} steps.meta.outputs.tags }}`);
   assert.match(publish.with['cache-to'], /type=gha/);
@@ -352,7 +352,7 @@ test('images: confere as plataformas e a versão do que foi publicado', () => {
   const published = images.jobs.images.steps.find((step) => step.name === 'Imagem publicada');
   assert.equal(published.if, "steps.hub.outputs.publish == 'true'");
   assert.match(published.run, /imagetools inspect/);
-  assert.match(published.run, /linux\/amd64 linux\/arm64/);
+  assert.match(published.run, /PLATFORMS/);
   assert.match(published.run, /--pull always/);
 });
 

@@ -57,6 +57,8 @@ jobs:
     env:
       IMAGE: tmsoftbrasil/nuva-edu-${{ matrix.app }}
       COMMIT: ${{ github.sha }}
+      # arm64 (emulado, lento) só nas tags de release; na `main`, amd64 basta ao servidor de testes.
+      PLATFORMS: ${{ github.ref_type == 'tag' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
     steps:
       - name: Código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,6 +111,7 @@ jobs:
           echo "$IMAGE — etiquetas: ${tags[*]} — NUVA_VERSION=$nuva_version"
 
       - name: QEMU (arm64)
+        if: github.ref_type == 'tag'
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm64
@@ -166,7 +169,7 @@ jobs:
         with:
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ env.PLATFORMS }}
           push: ${{ steps.hub.outputs.publish == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           build-args: ${{ matrix.nuva_version && format('NUVA_VERSION={0}', steps.meta.outputs.nuva_version) || '' }}
@@ -189,7 +192,7 @@ jobs:
           platforms="$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' |
             jq -r '.manifests[].platform | "\(.os)/\(.architecture)"')"
           echo "$REF: $(echo "$platforms" | sort -u | tr '\n' ' ')"
-          for platform in linux/amd64 linux/arm64; do
+          for platform in ${PLATFORMS//,/ }; do
             if ! echo "$platforms" | grep -qx "$platform"; then
               echo "::error::$REF foi publicada sem a plataforma $platform."
               exit 1
