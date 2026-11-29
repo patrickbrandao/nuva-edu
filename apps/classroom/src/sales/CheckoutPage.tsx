@@ -278,15 +278,17 @@ function CheckoutView() {
   const cart = cartQuery.data;
   if (!cart || cart.items.length === 0) {
     return (
-      <AdminEmpty
-        icon={<ShoppingBasket aria-hidden="true" />}
-        title={t('sales.checkout.emptyTitle')}
-        text={t('sales.checkout.emptyText')}
-      >
-        <span className="mt-3 flex">
-          <AdminButton href={HOME_PATH}>{t('sales.checkout.emptyAction')}</AdminButton>
-        </span>
-      </AdminEmpty>
+      <AdminCard>
+        <AdminEmpty
+          icon={<ShoppingBasket aria-hidden="true" />}
+          title={t('sales.checkout.emptyTitle')}
+          text={t('sales.checkout.emptyText')}
+        >
+          <span className="mt-3 flex">
+            <AdminButton href={HOME_PATH}>{t('sales.checkout.emptyAction')}</AdminButton>
+          </span>
+        </AdminEmpty>
+      </AdminCard>
     );
   }
 
