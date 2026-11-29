@@ -140,6 +140,34 @@ export * from './modules/markdown/index.ts';
 export * from './modules/mcp/index.ts';
 export * from './modules/messages/index.ts';
 export {
+  applyModerationAction,
+  listUserModerationHistory,
+  MODERATION_ACTIONS,
+  type ModerationAction,
+  type ModerationActionInput,
+  type ModerationTargetContext,
+  PROFILE_CLEAR_FIELDS,
+  type ProfileClearField,
+  readModerationTarget,
+} from './modules/moderation/community-actions.ts';
+export {
+  COMMUNITY_REPORT_TARGETS,
+  type CommunityReportTarget,
+  type CreateReportInput,
+  createReport,
+  FORUM_REPORT_TARGETS,
+  isCommunityReportTarget,
+  isForumReportTarget,
+  listModerationQueue,
+  listMyReports,
+  type ModerationQueueInput,
+  REPORT_MESSAGE_CONTEXT_SIZE,
+  REPORT_TARGET_TYPES,
+  type ReportContextMessage,
+  type ReportMessageContext,
+  type ReportTargetType,
+} from './modules/moderation/community-reports.ts';
+export {
   type AdminForumTopicPatch,
   applyForumModerationAction,
   type ForumActionInput,
@@ -155,6 +183,7 @@ export {
   type ForumQueueInput,
   listForumModerationQueue,
   listMyForumReports,
+  type ReportReason,
 } from './modules/moderation/forum-reports.ts';
 export * from './modules/notes/index.ts';
 export * from './modules/notifications/index.ts';

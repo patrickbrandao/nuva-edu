@@ -37,7 +37,7 @@ export const FORUM_REPORT_REASONS = [
   'personal_data',
   'other',
 ] as const;
-type ReportReason = (typeof FORUM_REPORT_REASONS)[number];
+export type ReportReason = (typeof FORUM_REPORT_REASONS)[number];
 
 export interface CreateForumReportInput {
   targetType: ForumTarget;
@@ -91,7 +91,7 @@ export async function forumReportTarget(
   return { topic, post, content, author };
 }
 
-function reportView(row: {
+export function reportView(row: {
   id: string;
   targetType: string;
   targetId: string;
@@ -168,11 +168,8 @@ async function hideAutomatically(
   return true;
 }
 
-export async function createForumReport(
-  db: Database,
-  userId: string,
-  input: CreateForumReportInput,
-) {
+/** Motivo e descrição conferidos (`422 report_reason_invalid`); devolve a descrição ou nulo. */
+export function reportDetails(input: { reason: ReportReason; details?: string | undefined }) {
   const details = input.details?.trim() || null;
   if (
     !FORUM_REPORT_REASONS.includes(input.reason) ||
@@ -184,6 +181,32 @@ export async function createForumReport(
       'Informe um motivo válido e descreva quando marcar Outro.',
     );
   }
+  return details;
+}
+
+/** Limite de 20 denúncias por usuário por dia, somando todos os alvos (`429`). */
+export async function assertReportQuota(trx: Database, userId: string): Promise<void> {
+  const recent = await trx
+    .selectFrom('reports')
+    .select([
+      sql<number>`count(*)::int`.as('count'),
+      sql<number>`coalesce(ceil(extract(epoch from min(created_at) + interval '1 day' - now())), 1)::int`.as(
+        'retryAfter',
+      ),
+    ])
+    .where('reporterId', '=', userId)
+    .where('createdAt', '>', sql<Date>`now() - interval '1 day'`)
+    .executeTakeFirstOrThrow();
+  if (recent.count >= 20)
+    throw rateLimited(Math.max(recent.retryAfter, 1), 'Limite diário de denúncias atingido.');
+}
+
+export async function createForumReport(
+  db: Database,
+  userId: string,
+  input: CreateForumReportInput,
+) {
+  const details = reportDetails(input);
   return db.transaction().execute(async (trx) => {
     const user = await lockForumAuthor(trx, userId);
     const existing = await trx
@@ -206,19 +229,7 @@ export async function createForumReport(
     if (target.content.authorId === user.id) {
       throw businessRule('report_own_content', 'Você não pode denunciar a própria publicação.');
     }
-    const recent = await trx
-      .selectFrom('reports')
-      .select([
-        sql<number>`count(*)::int`.as('count'),
-        sql<number>`coalesce(ceil(extract(epoch from min(created_at) + interval '1 day' - now())), 1)::int`.as(
-          'retryAfter',
-        ),
-      ])
-      .where('reporterId', '=', user.id)
-      .where('createdAt', '>', sql<Date>`now() - interval '1 day'`)
-      .executeTakeFirstOrThrow();
-    if (recent.count >= 20)
-      throw rateLimited(Math.max(recent.retryAfter, 1), 'Limite diário de denúncias atingido.');
+    await assertReportQuota(trx, user.id);
     const row = await trx
       .insertInto('reports')
       .values({
@@ -283,7 +294,8 @@ export interface ForumQueueInput extends CatalogPageInput {
   reason?: ReportReason;
 }
 
-function queueRows(db: Database, user: ForumUser, input: ForumQueueInput) {
+/** Itens da fila cujo alvo é do fórum, já no alcance de quem modera. */
+export function forumQueueRows(db: Database, user: ForumUser, input: ForumQueueInput) {
   const scope = visibleForumCategory(
     user,
     {
@@ -354,7 +366,7 @@ function queueRows(db: Database, user: ForumUser, input: ForumQueueInput) {
     );
 }
 
-function queueItem(row: Awaited<ReturnType<ReturnType<typeof queueRows>['execute']>>[number]) {
+function queueItem(row: Awaited<ReturnType<ReturnType<typeof forumQueueRows>['execute']>>[number]) {
   return {
     targetId: row.targetId,
     targetType: row.targetType,
@@ -379,7 +391,7 @@ export async function listForumModerationQueue(
     .map((part) => part ?? '')
     .join('/');
   const params = readCatalogPageParams(input, scope, ['priority'], 'priority');
-  const base = queueRows(db, user, input);
+  const base = forumQueueRows(db, user, input);
   let query = db.selectFrom(base.as('items')).selectAll();
   if (params.afterId) {
     const previous = await base.where('groups.targetId', '=', params.afterId).executeTakeFirst();

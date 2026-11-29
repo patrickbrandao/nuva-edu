@@ -31,7 +31,7 @@ export interface ForumActionInput {
   bodyMd?: string | undefined;
 }
 
-function actionReason(reason: string, maxLength = 2000) {
+export function actionReason(reason: string, maxLength = 2000) {
   const normalized = reason.trim();
   if (!normalized || [...normalized].length > maxLength) {
     throw businessRule('moderation_reason_required', 'Informe o motivo da moderação.');
@@ -39,7 +39,7 @@ function actionReason(reason: string, maxLength = 2000) {
   return normalized;
 }
 
-async function actionRecord(
+export async function actionRecord(
   trx: Database,
   actor: ForumUser,
   record: {

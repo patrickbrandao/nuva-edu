@@ -655,6 +655,8 @@ export async function deleteCaseComment(
                               WHERE r.parent_comment_id = m.id)`.execute(trx);
       }
     }
+    // Comentário ocultado pela moderação já saiu do contador ao ser ocultado (tarefa 915).
+    if (comment.hiddenAt !== null) return;
     await trx
       .updateTable('cases')
       .set({ commentsCount: sql<number>`greatest(comments_count - 1, 0)` })

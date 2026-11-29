@@ -30,4 +30,5 @@ export {
   permissionScope,
   permissionsFor,
 } from './matrix.ts';
+export { type CommunityModerator, mayModerateAuthor, mayModerateCommunity } from './moderation.ts';
 export { isRole, isStaffRole, ROLES, type Role, STAFF_ROLES, type StaffRole } from './roles.ts';
