@@ -84,6 +84,7 @@ export {
 export * from './modules/accounts/index.ts';
 export * from './modules/announcements/index.ts';
 export * from './modules/audit/index.ts';
+export * from './modules/cases/index.ts';
 export * from './modules/catalog/index.ts';
 export * from './modules/certificates/index.ts';
 export {

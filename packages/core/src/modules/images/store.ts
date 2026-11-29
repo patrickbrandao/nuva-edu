@@ -217,12 +217,21 @@ async function findVisibleImage(
   if (!isImageId(imageId)) {
     return undefined;
   }
-  return db
-    .selectFrom('images')
-    .select(['id', 'purpose'])
-    .where('id', '=', imageId.toLowerCase())
-    .where('hiddenAt', 'is', null)
-    .executeTakeFirst();
+  return (
+    db
+      .selectFrom('images')
+      .select(['id', 'purpose'])
+      .where('id', '=', imageId.toLowerCase())
+      .where('hiddenAt', 'is', null)
+      // Imagem de case ocultado pela moderação responde como inexistente enquanto durar a
+      // ocultação (spec 029, Fase 6).
+      .where(
+        sql<SqlBool>`NOT EXISTS (
+        SELECT 1 FROM case_images ci JOIN cases c ON c.id = ci.case_id
+         WHERE ci.image_id = images.id AND c.status = 'hidden')`,
+      )
+      .executeTakeFirst()
+  );
 }
 
 function withEtag<T extends { sha256: string }>(row: T): T & { etag: string } {
@@ -328,7 +337,8 @@ export const SCHOOL_LOGO_SETTING_KEY = 'school.logo_image_id';
 
 /**
  * Condição "a imagem tem referência" (spec 029, "Expurgo"): `profiles.avatar_image_id` e `profiles.cover_image_id`, a capa de
- * `courses`, `ebooks`, `bundles`, `events` e `announcements` e, sem chave estrangeira, `settings`
+ * `courses`, `ebooks`, `bundles`, `events` e `announcements`, a galeria dos cases
+ * (`case_images.image_id`, cuja chave estrangeira sem cascata faria o `DELETE` falhar) e, sem chave estrangeira, `settings`
  * `school.logo_image_id` (valor JSONB com o UUID em texto). As finalidades novas acrescentam aqui as colunas das tabelas
  * donas.
  */
@@ -343,6 +353,7 @@ function isReferenced(imageIdColumn: Expression<string>): Expression<SqlBool> {
     OR EXISTS (
       SELECT 1 FROM announcements WHERE announcements.cover_image_id = ${imageIdColumn}
     )
+    OR EXISTS (SELECT 1 FROM case_images WHERE case_images.image_id = ${imageIdColumn})
     OR EXISTS (
       SELECT 1 FROM settings
       WHERE settings.key = ${sql.val(SCHOOL_LOGO_SETTING_KEY)}

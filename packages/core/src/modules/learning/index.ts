@@ -27,6 +27,7 @@ export {
   progressCounts,
   resolveUserTimezone,
 } from './common.ts';
+export { recordCommunityAction } from './community.ts';
 export {
   COURSE_COMPLETION_CHECK_BATCH_SIZE,
   type CourseCompletion,
