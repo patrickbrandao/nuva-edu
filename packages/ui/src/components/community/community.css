@@ -778,6 +778,13 @@
   gap: 8px;
 }
 
+/* Lista vazia no mesmo cartão das linhas. */
+.minui-tickets > .minui-adm-empty {
+  border: 1px solid var(--com-line);
+  border-radius: var(--adm-r-card, 9px);
+  background: var(--adm-card);
+}
+
 .minui-tickets__list,
 .minui-announcements__list {
   display: flex;
@@ -988,7 +995,11 @@
 .minui-calendar__title {
   margin: 0;
   font-size: 16px;
-  text-transform: capitalize;
+}
+
+/* Só a primeira letra: "Novembro de 2026", não "Novembro De 2026". */
+.minui-calendar__title::first-letter {
+  text-transform: uppercase;
 }
 
 .minui-calendar__nav {
