@@ -1,5 +1,5 @@
 import { type ClassroomSession, isApiError, uploadImage } from '@nuva-edu/api-client/classroom';
-import { AdminCard, AdminSection, ImagePicker, initialsOf, PageTitle } from '@nuva-edu/ui';
+import { AdminCard, ImagePicker, initialsOf, PageTitle } from '@nuva-edu/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -73,36 +73,34 @@ function Profile({ session }: { session: ClassroomSession }) {
   return (
     <div className={PAGE_NARROW}>
       <PageTitle subtitle={t('profile.lead')}>{t('profile.title')}</PageTitle>
-      <AdminSection title={t('profile.avatar.title')}>
-        <AdminCard pad>
-          <div className="flex flex-col gap-3">
-            <ImagePicker
-              key={pickerKey}
-              label={t('profile.avatar.label')}
-              chooseLabel={t('profile.avatar.choose')}
-              changeLabel={t('profile.avatar.change')}
-              removeLabel={t('profile.avatar.remove')}
-              limitHint={t('profile.avatar.hint')}
-              errors={{
-                tooLarge: t('profile.errors.tooLarge'),
-                wrongType: t('profile.errors.wrongType'),
-              }}
-              previewAlt={t('profile.avatar.previewAlt')}
-              currentUrl={session.user.avatarUrl}
-              placeholder={initialsOf(session.user.name)}
-              error={error || undefined}
-              busy={change.isPending}
-              onChange={(file) => {
-                if (file) change.mutate(file);
-              }}
-              onRemove={() => change.mutate(null)}
-            />
-            <p role="status" className="m-0 min-h-5 text-[13px] text-ink-2">
-              {change.isPending ? t('profile.saving') : done}
-            </p>
-          </div>
-        </AdminCard>
-      </AdminSection>
+      <AdminCard pad>
+        <div className="flex flex-col gap-3">
+          <ImagePicker
+            key={pickerKey}
+            label={t('profile.avatar.label')}
+            chooseLabel={t('profile.avatar.choose')}
+            changeLabel={t('profile.avatar.change')}
+            removeLabel={t('profile.avatar.remove')}
+            limitHint={t('profile.avatar.hint')}
+            errors={{
+              tooLarge: t('profile.errors.tooLarge'),
+              wrongType: t('profile.errors.wrongType'),
+            }}
+            previewAlt={t('profile.avatar.previewAlt')}
+            currentUrl={session.user.avatarUrl}
+            placeholder={initialsOf(session.user.name)}
+            error={error || undefined}
+            busy={change.isPending}
+            onChange={(file) => {
+              if (file) change.mutate(file);
+            }}
+            onRemove={() => change.mutate(null)}
+          />
+          <p role="status" className="m-0 min-h-5 text-[13px] text-ink-2">
+            {change.isPending ? t('profile.saving') : done}
+          </p>
+        </div>
+      </AdminCard>
     </div>
   );
 }

@@ -17,7 +17,7 @@ const session = makeSession();
 const t = ptBR.notifications.preferences;
 
 const section = () =>
-  screen.getByRole('heading', { name: t.title, level: 2 }).closest('section') as HTMLElement;
+  screen.getByRole('heading', { name: t.region, level: 2 }).closest('section') as HTMLElement;
 
 describe('/conta/notificacoes', () => {
   it('sem sessão leva a /entrar com o destino', async () => {

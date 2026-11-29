@@ -137,7 +137,7 @@ function PreferencesContent() {
         groups={groups}
         labels={{
           region: t('notifications.preferences.region'),
-          title: t('notifications.preferences.title'),
+          title: t('notifications.preferences.region'),
           description: t('notifications.preferences.description'),
           inApp: t('notifications.preferences.inApp'),
           email: t('notifications.preferences.email'),
