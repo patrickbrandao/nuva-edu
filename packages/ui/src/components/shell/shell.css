@@ -73,6 +73,17 @@
   white-space: nowrap;
 }
 
+/* No celular as ações ocupam a barra: fica a marca, e o nome continua para o leitor de tela. */
+@media (max-width: 479px) {
+  .minui-room__brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+  }
+}
+
 .minui-room__actions {
   display: flex;
   align-items: center;

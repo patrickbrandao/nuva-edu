@@ -1086,6 +1086,13 @@
   gap: 12px;
 }
 
+/* Sem contêiner que meça a largura (site do aluno), vale a da tela. */
+@media (max-width: 620px) {
+  .minui-adm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .minui-adm-stat {
   display: flex;
   flex-direction: column;

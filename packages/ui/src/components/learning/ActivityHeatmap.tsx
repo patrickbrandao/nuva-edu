@@ -136,6 +136,8 @@ export function ActivityHeatmap({
     if (time === null || (index > 0 && first.slice(0, 7) === previous.slice(0, 7))) return '';
     return text.monthFormat.format(time);
   });
+  // A primeira coluna pode ser o fim de um mês: sem espaço até o mês seguinte, os nomes se sobrepõem.
+  if (months[1] || months[2]) months[0] = '';
 
   return (
     <div className={['minui-heatmap', className].filter(Boolean).join(' ')}>
