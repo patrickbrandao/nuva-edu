@@ -49,9 +49,9 @@ function CodeForm({ initial }: { initial: string }) {
 
   return (
     <AdminCard pad as="section" aria-label={t('certificates.verify.form')}>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={submit} noValidate>
+      <form className="flex flex-col items-start gap-3" onSubmit={submit} noValidate>
         <AdminField
-          className="min-w-0 flex-1 basis-56"
+          className="w-full max-w-sm"
           label={t('certificates.verify.field')}
           hint={t('certificates.verify.hint')}
           error={error || undefined}
