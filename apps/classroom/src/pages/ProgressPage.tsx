@@ -19,6 +19,7 @@ import { type MyProgressCourse, useMyActivity, useMyProgress } from '../learning
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { MY_COURSES_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 
 const SQUARE = 'inline-block size-3.5 rounded-[3px] border';
 const DONE = `${SQUARE} border-ink bg-ink`;
@@ -204,7 +205,7 @@ export function ProgressPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
+        <div className={PAGE}>
           <PageTitle subtitle={t('study.progress.lead')}>{t('menu.items.progress')}</PageTitle>
           <Courses />
           <MyCertificates />

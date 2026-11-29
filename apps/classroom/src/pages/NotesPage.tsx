@@ -34,6 +34,7 @@ import {
 } from '../notes/notes';
 import { RequireSession } from '../session/RequireSession';
 import { MY_COURSES_PATH } from '../shell/navigation';
+import { PAGE_MEDIUM } from '../shell/page';
 
 /** Espera depois da última tecla antes de buscar. */
 const SEARCH_DELAY_MS = 300;
@@ -328,7 +329,7 @@ function NotesContent() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminSearch
-            className="min-w-0 flex-1 basis-56"
+            className="min-w-0 flex-1! basis-56!"
             value={search}
             onChange={setSearch}
             label={t('notes.page.filters.search')}
@@ -407,7 +408,7 @@ export function NotesPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+        <div className={PAGE_MEDIUM}>
           <NotesContent />
         </div>
       )}

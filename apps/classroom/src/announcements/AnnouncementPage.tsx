@@ -5,6 +5,7 @@ import { describeError } from '../api/errors';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { NEWS_PATH } from '../shell/navigation';
+import { PAGE_NARROW } from '../shell/page';
 import { AnnouncementCover, AnnouncementLink, PublishedAt } from './parts';
 import { isAnnouncementMissing, useAnnouncement } from './queries';
 
@@ -57,7 +58,7 @@ export function AnnouncementPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <p className="m-0 text-sm">
             <TextLink href={NEWS_PATH}>{t('announcements.back')}</TextLink>
           </p>

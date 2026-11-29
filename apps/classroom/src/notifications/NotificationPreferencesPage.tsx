@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { describeError } from '../api/errors';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
+import { PAGE_NARROW } from '../shell/page';
 import {
   NOTIFICATION_GROUPS,
   type NotificationChannel,
@@ -161,7 +162,7 @@ export function NotificationPreferencesPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <PageTitle>{t('notifications.preferences.title')}</PageTitle>
           <PreferencesContent />
         </div>

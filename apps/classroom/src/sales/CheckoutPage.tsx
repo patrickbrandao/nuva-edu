@@ -22,6 +22,7 @@ import { browser, isHttpUrl } from '../lib/browser';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { CART_PATH, HOME_PATH, ORDER_PATH, PURCHASES_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 import {
   type Billing,
   type Cart,
@@ -299,7 +300,7 @@ export function CheckoutPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE}>
           <PageTitle subtitle={t('sales.checkout.subtitle')}>{t('sales.checkout.title')}</PageTitle>
           <CheckoutView />
         </div>

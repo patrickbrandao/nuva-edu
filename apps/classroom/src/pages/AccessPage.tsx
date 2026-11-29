@@ -7,6 +7,7 @@ import { useIdentities } from '../account/queries';
 import { SessionsSection } from '../account/SessionsSection';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
+import { PAGE_NARROW } from '../shell/page';
 
 /** `/conta/acesso`: senha, provedores vinculados e sessões (spec 007). */
 export function AccessPage() {
@@ -26,7 +27,7 @@ function Access({ hasPassword }: { hasPassword: boolean }) {
   const identities = useIdentities();
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className={PAGE_NARROW}>
       <PageTitle subtitle={t('access.lead')}>{t('access.title')}</PageTitle>
       {linkError ? (
         <Alert tone="error" title={t('access.providers.linkErrorTitle')}>

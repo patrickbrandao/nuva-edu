@@ -40,6 +40,7 @@ import { AddToCart } from '../sales/AddToCart';
 import { safeReturnTo, withReturnTo } from '../session/returnTo';
 import { useSession } from '../session/session';
 import { HOME_PATH, LOGIN_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 
 type PriceFormatter = (cents: number) => string | undefined;
 
@@ -355,7 +356,5 @@ export function ProductPage({ type }: { type: ProductType }) {
     body = <ProductView product={product} access={access.data ?? null} />;
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">{body}</div>
-  );
+  return <div className={PAGE}>{body}</div>;
 }

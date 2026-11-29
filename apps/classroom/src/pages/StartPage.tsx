@@ -20,6 +20,7 @@ import { type ContinueItem, useContinueWatching } from '../learning/shelf';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { HOME_PATH, MY_COURSES_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 
 function ContinueCard({ item }: { item: ContinueItem }) {
   const { t } = useTranslation();
@@ -114,7 +115,7 @@ export function StartPage() {
   return (
     <RequireSession>
       {(session) => (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
+        <div className={PAGE}>
           <PageTitle subtitle={t('study.start.lead')}>
             {t('study.start.greeting', { name: firstName(session.user.name) })}
           </PageTitle>

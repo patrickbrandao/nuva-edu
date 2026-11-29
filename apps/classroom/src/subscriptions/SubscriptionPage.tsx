@@ -22,6 +22,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { paymentMethodLabel, useDateTimeFormatter } from '../sales/format';
 import { RequireSession } from '../session/RequireSession';
 import { PLANS_PATH, PURCHASES_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 import { CancelSubscriptionButton } from './CancelSubscription';
 import { intervalLabel, planFeatures, subscriptionStatusLabel } from './format';
 import { isNotFound, type MySubscriptionDetail, useMySubscription } from './queries';
@@ -73,7 +74,7 @@ function Charges({ subscription }: { subscription: MySubscriptionDetail }) {
       {subscription.payments.map((charge) => (
         <li
           key={charge.id}
-          className="flex flex-col gap-1 border-b border-line pb-3 last:border-0 last:pb-0"
+          className="flex flex-col gap-1 border-0 border-b border-solid border-line pb-3 last:border-b-0 last:pb-0"
         >
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex flex-wrap items-center gap-2">
@@ -284,7 +285,7 @@ export function SubscriptionPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE}>
           <SubscriptionPageInner id={id} />
         </div>
       )}

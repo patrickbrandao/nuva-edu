@@ -25,6 +25,7 @@ import { useMeta } from '../api/meta';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { MY_COURSES_PATH, PURCHASES_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 import {
   orderStatusLabel,
   paymentMethodLabel,
@@ -59,7 +60,7 @@ function OrderItems({ order }: { order: MyOrderDetail }) {
         return (
           <li
             key={item.id}
-            className="flex flex-col gap-1 border-b border-line pb-3 last:border-0 last:pb-0"
+            className="flex flex-col gap-1 border-0 border-b border-solid border-line pb-3 last:border-b-0 last:pb-0"
           >
             <span className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="min-w-0 flex-1 basis-40 break-words font-medium text-ink">
@@ -348,7 +349,7 @@ export function OrderPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE}>
           <OrderPageByRoute id={id} />
         </div>
       )}

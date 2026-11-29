@@ -29,6 +29,7 @@ import { usePriceFormatter } from '../catalog/format';
 import { useCatalog } from '../catalog/queries';
 import { usePageMeta } from '../lib/usePageMeta';
 import { useSession } from '../session/session';
+import { PAGE } from '../shell/page';
 
 /** Faixa de evento ao vivo: só para quem tem sessão, fora do pacote inicial da vitrine (RNF-03). */
 const LiveBanner = lazy(() => import('../events/LiveBanner'));
@@ -118,7 +119,7 @@ export function HomePage() {
         <ExampleHead title={school ?? t('home.welcome')} lead={t('home.lead')} />
       </ExamplePage>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
+      <div className={PAGE}>
         {session ? (
           <Suspense fallback={null}>
             <LiveBanner />
@@ -130,7 +131,7 @@ export function HomePage() {
             className="mb-4 flex flex-wrap items-center gap-2"
           >
             <AdminSearch
-              className="min-w-0 flex-1 basis-56"
+              className="min-w-0 flex-1! basis-56!"
               value={search}
               onChange={setSearch}
               label={t('home.filters.search')}

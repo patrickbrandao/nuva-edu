@@ -18,6 +18,7 @@ import { useDateFormatter } from '../catalog/format';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { HOME_PATH, ORDER_PATH } from '../shell/navigation';
+import { PAGE_MEDIUM } from '../shell/page';
 import { MySubscriptions } from '../subscriptions/MySubscriptions';
 import { orderStatusLabel } from './format';
 import { type MyOrderSummary, type OrderStatus, useMyOrders } from './queries';
@@ -155,7 +156,7 @@ export function PurchasesPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE_MEDIUM}>
           <PageTitle subtitle={t('sales.orders.subtitle')}>{t('sales.orders.title')}</PageTitle>
           <MySubscriptions />
           <AdminSection title={t('sales.orders.sectionTitle')}>

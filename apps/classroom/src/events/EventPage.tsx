@@ -19,6 +19,7 @@ import { safeHref } from '../lib/markdown';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { HOME_PATH } from '../shell/navigation';
+import { PAGE_MEDIUM } from '../shell/page';
 import { JoinButton, useEventDateTime } from './JoinButton';
 import { useEventCardLabels } from './labels';
 import { CALENDAR_PATH, type EventView, isEventMissing, useEvent, useServerNow } from './queries';
@@ -193,7 +194,7 @@ export function EventPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_MEDIUM}>
           <p className="m-0 text-sm">
             <TextLink href={CALENDAR_PATH}>{t('events.back')}</TextLink>
           </p>

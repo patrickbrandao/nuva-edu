@@ -22,6 +22,7 @@ import { describeError } from '../api/errors';
 import { safeHref } from '../lib/markdown';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
+import { PAGE_MEDIUM } from '../shell/page';
 import { JoinButton } from './JoinButton';
 import { useEventCardLabels } from './labels';
 import {
@@ -282,7 +283,7 @@ export function CalendarPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_MEDIUM}>
           <PageTitle subtitle={t('events.lead')}>{t('events.title')}</PageTitle>
           <CalendarTabs />
         </div>

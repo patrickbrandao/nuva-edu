@@ -18,6 +18,7 @@ import { useMeta } from '../api/meta';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { CHECKOUT_PATH, HOME_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 import { cartNotices, cartUnlocks, couponInvalidReason, unsellableNotice } from './format';
 import {
   type CartApiItem,
@@ -207,7 +208,7 @@ function CartView() {
     ) : undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6">
+    <div className={PAGE}>
       <PageTitle subtitle={t('sales.cart.subtitle', { count: cart?.itemCount ?? 0 })}>
         {t('sales.cart.title')}
       </PageTitle>

@@ -5,6 +5,7 @@ import { describeError } from '../api/errors';
 import { type TermsDocument, useLegalDocument } from '../legal/legal';
 import { Markdown } from '../lib/markdown';
 import { usePageMeta } from '../lib/usePageMeta';
+import { PAGE_NARROW } from '../shell/page';
 
 const TITLE_KEYS = { terms: 'pages.terms', privacy: 'pages.privacy' } as const;
 
@@ -52,7 +53,7 @@ export function LegalPage({ document }: { document: TermsDocument }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 sm:px-6">
+    <div className={PAGE_NARROW}>
       <PageTitle>{title}</PageTitle>
       <AdminCard pad>{body}</AdminCard>
     </div>

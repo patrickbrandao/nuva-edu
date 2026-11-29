@@ -23,6 +23,7 @@ import { useCourseView } from '../learning/queries';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { HOME_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 
 const ACTIONS = {
   not_started: 'learning.course.start',
@@ -175,9 +176,7 @@ function CourseContent() {
     body = <CourseBody course={course} />;
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">{body}</div>
-  );
+  return <div className={PAGE}>{body}</div>;
 }
 
 /**

@@ -8,6 +8,7 @@ import { describeError, formatWait } from '../api/errors';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { useRefreshSession } from '../session/session';
+import { PAGE_NARROW } from '../shell/page';
 
 /** `/conta/perfil`: foto de perfil (spec 007, "Avatar"; spec 029). */
 export function ProfilePage() {
@@ -70,7 +71,7 @@ function Profile({ session }: { session: ClassroomSession }) {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className={PAGE_NARROW}>
       <PageTitle subtitle={t('profile.lead')}>{t('profile.title')}</PageTitle>
       <AdminSection title={t('profile.avatar.title')}>
         <AdminCard pad>

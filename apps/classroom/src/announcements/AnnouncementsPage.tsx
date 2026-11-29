@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { describeError } from '../api/errors';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
+import { PAGE_NARROW } from '../shell/page';
 import { AnnouncementCover, AnnouncementLink, PublishedAt } from './parts';
 import {
   type Announcement,
@@ -146,7 +147,7 @@ export function AnnouncementsPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <PageTitle subtitle={t('announcements.lead')}>{t('announcements.title')}</PageTitle>
           <Mural />
         </div>

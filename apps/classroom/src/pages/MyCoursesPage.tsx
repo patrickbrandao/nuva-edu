@@ -35,6 +35,7 @@ import {
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { HOME_PATH } from '../shell/navigation';
+import { PAGE } from '../shell/page';
 
 /** Espera depois da última tecla antes de buscar. */
 const SEARCH_DELAY_MS = 300;
@@ -210,7 +211,7 @@ function ShelfContent() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AdminSearch
-            className="min-w-0 flex-1 basis-56"
+            className="min-w-0 flex-1! basis-56!"
             value={search}
             onChange={setSearch}
             label={t('study.shelf.filters.search')}
@@ -294,7 +295,7 @@ export function MyCoursesPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
+        <div className={PAGE}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <PageTitle>{t('menu.items.myCourses')}</PageTitle>
             <AdminButton href={MY_CERTIFICATES_PATH} icon={<Award size={14} aria-hidden="true" />}>

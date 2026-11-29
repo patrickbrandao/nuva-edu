@@ -2,6 +2,7 @@ import { PageTitle } from '@nuva-edu/ui';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
+import { PAGE_NARROW } from '../shell/page';
 import { NotificationsList } from './NotificationsList';
 
 /**
@@ -15,7 +16,7 @@ export function NotificationsPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <PageTitle>{t('notifications.title')}</PageTitle>
           <NotificationsList />
         </div>

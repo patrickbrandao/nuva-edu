@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { NOTIFICATION_PREFS_PATH } from '../shell/navigation';
+import { PAGE_NARROW } from '../shell/page';
 
 const SECTIONS = [
   { path: '/conta/perfil', title: 'account.profile', text: 'account.profileText' },
@@ -21,7 +22,7 @@ export function AccountPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <PageTitle>{t('account.title')}</PageTitle>
           <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
             {SECTIONS.map((section) => (
