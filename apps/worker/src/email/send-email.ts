@@ -254,7 +254,8 @@ export function createEmailSendHandler(deps: EmailSendDependencies): JobHandler<
           .selectFrom('users')
           .select('email')
           .where('id', '=', failed.userId)
-          .forUpdate()
+          // Sem `FOR UPDATE` em `users`: não trava quem grava chave estrangeira para a conta.
+          .forNoKeyUpdate()
           .executeTakeFirst();
         if (
           recipient?.email === failed.to &&

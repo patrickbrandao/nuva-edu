@@ -41,7 +41,9 @@ export function createNotifyHandler(
         .selectFrom('users')
         .select('email')
         .where('id', '=', input.userId)
-        .forUpdate()
+        // `FOR NO KEY UPDATE`: não conflita com a chave estrangeira (`actor_id`) que a entrega
+        // cruzada grava para este usuário; com `FOR UPDATE`, A→B e B→A davam deadlock (`40P01`).
+        .forNoKeyUpdate()
         .executeTakeFirst();
       const date = now();
       const completion = { ...input, notificationDeliveredAt: date.toISOString() };
