@@ -5,8 +5,10 @@ import {
   isEmailType,
 } from '@nuva-edu/core';
 import {
+  type NotificationModel,
   type NotificationTemplateType,
   notificationCopy,
+  notificationModels,
   notificationSubjects,
 } from './locales/notification-pt-BR.ts';
 import { ptBR } from './locales/pt-BR.ts';
@@ -143,9 +145,42 @@ type NotificationRenderInput = Omit<RenderInput<TemplateEmailType>, 'type' | 'da
   type: NotificationTemplateType;
   data: Record<string, unknown>;
   forStaff?: boolean;
+  /** Alvo da notificação (a conversa de `dm.received`), para o link de destino. */
+  targetId?: string | null;
 };
 
+function notificationModel(input: NotificationRenderInput): NotificationModel | null {
+  if (!Object.hasOwn(notificationModels, input.type)) return null;
+  const model = notificationModels[input.type as keyof typeof notificationModels];
+  return model({ data: input.data, targetId: input.targetId ?? null });
+}
+
 export function renderNotificationEmail(input: NotificationRenderInput): RenderedEmail {
+  const model = notificationModel(input);
+  if (model !== null) {
+    const subject = model.subject ?? notificationSubjects[input.type];
+    const open = {
+      label: notificationCopy.open,
+      url: new URL('/notificacoes', input.classroomUrl).toString(),
+    };
+    return renderContent(
+      input,
+      {
+        subject: notificationCopy.inSchool(subject, input.school.name),
+        paragraphs: [model.text],
+        actions:
+          model.action === null
+            ? [open]
+            : [
+                {
+                  label: model.action.label,
+                  url: new URL(model.action.path, input.classroomUrl).toString(),
+                },
+              ],
+      },
+      templatesFor(input.locale),
+    );
+  }
   const subject = notificationSubjects[input.type];
   const summary = [
     'title',

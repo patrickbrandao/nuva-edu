@@ -2,6 +2,7 @@ import {
   type Config,
   type Database,
   purgeAudit,
+  purgeCaseViews,
   purgeCertificatePreviews,
   purgeCertificateTemplateVersions,
   purgeIdempotencyKeys,
@@ -46,6 +47,8 @@ export interface RetentionReport {
    */
   mcpRevokedOrExpired: number;
   idempotencyRecords: number;
+  /** Visualizações de case com mais de 90 dias (spec 033); o contador do case fica. */
+  caseViews: number;
 }
 
 export interface RetentionOptions {
@@ -69,6 +72,7 @@ type BatchRuleName = Exclude<
   | 'certificatePreviews'
   | 'certificateTemplateVersions'
   | 'idempotencyRecords'
+  | 'caseViews'
 >;
 
 function rules(settings: RetentionSettings, now: Date): Record<BatchRuleName, BatchRule> {
@@ -247,7 +251,7 @@ export async function drainBatches(
  * repetir não apaga nada além do vencido. A auditoria usa `audit_log_purge` com
  * `NUVA_RETENTION_AUDIT_DAYS`; as chaves MCP revogadas ou expiradas seguem o mesmo prazo e saem
  * depois dela, só quando nenhum registro as cita (a citada fica para o dia seguinte). As chaves
- * financeiras vencem após 24 horas.
+ * financeiras vencem após 24 horas e as visualizações de case, após 90 dias.
  */
 export async function purgeRetention(
   db: Database,
@@ -276,6 +280,12 @@ export async function purgeRetention(
   });
   throwIfAborted(options.signal);
   const idempotencyRecords = await purgeIdempotencyKeys(db, { ...purgeOptions, now });
+  // Prazo fixo de 90 dias (spec 033), pela função do núcleo: um lote por chamada.
+  const caseViews = await drainBatches(
+    () => purgeCaseViews(db, { limit: batchSize }),
+    batchSize,
+    options.signal,
+  );
   return {
     ...counts,
     certificatePreviews,
@@ -283,5 +293,6 @@ export async function purgeRetention(
     auditLog,
     mcpRevokedOrExpired,
     idempotencyRecords,
+    caseViews,
   };
 }

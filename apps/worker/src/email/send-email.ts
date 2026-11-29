@@ -18,7 +18,7 @@ import {
   PermanentJobError,
   parseEmailData,
 } from '@nuva-edu/core';
-import { canReceiveTarget } from '../notifications/access.ts';
+import { canReceiveTarget, EMAIL_TARGET_RECHECK_TYPES } from '../notifications/access.ts';
 import {
   emailRejectionStreak,
   isPermanentRecipientError,
@@ -124,6 +124,7 @@ export function createEmailSendHandler(deps: EmailSendDependencies): JobHandler<
         }
 
         // Os avisos da central são revalidados no envio, inclusive após uma espera de SMTP.
+        let notificationTargetId: string | null = null;
         if (group !== null && group !== 'account') {
           if (user.email !== row.to) {
             await markSent(trx, outboxId, { lastError: 'skipped: email_changed' });
@@ -138,7 +139,7 @@ export function createEmailSendHandler(deps: EmailSendDependencies): JobHandler<
             await markSent(trx, outboxId, { lastError: 'skipped: undeliverable' });
             return 'skipped';
           }
-          if (emailType === 'lesson.published') {
+          if (EMAIL_TARGET_RECHECK_TYPES.has(emailType)) {
             const source = await trx
               .selectFrom('jobs')
               .select('payload')
@@ -146,6 +147,7 @@ export function createEmailSendHandler(deps: EmailSendDependencies): JobHandler<
               .where('payload', '@>', JSON.stringify({ notificationOutboxId: outboxId }))
               .executeTakeFirst();
             const { targetId, targetType } = asObject(source?.payload ?? null);
+            notificationTargetId = typeof targetId === 'string' ? targetId : null;
             if (
               !(await canReceiveTarget(trx, {
                 type: emailType,
@@ -198,6 +200,7 @@ export function createEmailSendHandler(deps: EmailSendDependencies): JobHandler<
               type: emailType,
               data: asObject(row.data),
               forStaff: group !== null && isNotificationStaffGroup(group),
+              targetId: notificationTargetId,
             })
           : renderExistingEmail(emailType, row.data, common, issued?.token ?? null);
 
