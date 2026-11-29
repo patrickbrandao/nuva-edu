@@ -17,6 +17,7 @@ import type { CertificateRenderer } from './certificates/renderer.ts';
 import { createEmailSendHandler } from './email/send-email.ts';
 import type { Mailer } from './email/smtp.ts';
 import { createEventReminderHandler } from './events/reminder.ts';
+import { createGamificationHandlers } from './gamification/handlers.ts';
 import { createSalesHandlers } from './handlers/sales.ts';
 import { createNotifyHandler } from './notifications/handler.ts';
 import { drainBatches, purgeRetention, type RetentionSettings } from './retention.ts';
@@ -144,6 +145,8 @@ export function createHandlers(deps: HandlerDependencies): JobHandlers {
     'event.reminder': createEventReminderHandler(db, logger),
     // Publicação agendada de novidade, no horário marcado (spec 025, "Estados").
     'announcement.publish': createAnnouncementPublishHandler(db, logger),
+    // Pontos, virada da semana e recálculo de nível (spec 020).
+    ...createGamificationHandlers(db, logger),
     // Conclusão de curso, certificados e PDFs (specs 014 e 015).
     ...createCertificateHandlers({
       db,

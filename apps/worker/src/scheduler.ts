@@ -9,6 +9,7 @@ import {
   type SettingsReader,
 } from '@nuva-edu/core';
 import { ANNOUNCEMENT_SWEEPS } from './announcements/publish.ts';
+import { GAMIFICATION_RECURRING_JOBS } from './gamification/handlers.ts';
 import { SALES_RECURRING_JOBS } from './scheduler-sales.ts';
 import { TICKET_RECURRING_JOBS } from './tickets/autoclose.ts';
 
@@ -46,6 +47,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   { type: 'image.cleanup', schedule: { kind: 'daily', hour: 3, minute: 45 }, payload: {} },
   { type: 'suspension.expire', schedule: { kind: 'interval', everyMinutes: 15 }, payload: {} },
   ...TICKET_RECURRING_JOBS,
+  ...GAMIFICATION_RECURRING_JOBS,
 ];
 
 /**

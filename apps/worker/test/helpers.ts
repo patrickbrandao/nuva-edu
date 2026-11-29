@@ -95,6 +95,9 @@ export function handlersWith(overrides: Partial<JobHandlers> = {}): JobHandlers 
     'ticket.autoclose': async () => {},
     'event.reminder': async () => {},
     'announcement.publish': async () => {},
+    'gamification.award': async () => {},
+    'gamification.weekly': async () => {},
+    'gamification.relevel': async () => {},
     ...overrides,
   };
 }
