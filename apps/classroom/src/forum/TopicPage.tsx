@@ -17,8 +17,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { productPath, useDateFormatter } from '../catalog/format';
+import { usePageMeta } from '../lib/usePageMeta';
 import { RequireSession } from '../session/RequireSession';
 import { useSession } from '../session/session';
+import { PAGE_MEDIUM } from '../shell/page';
 import { Composer } from './Composer';
 import { topicPath } from './ForumPage';
 import {
@@ -85,7 +87,17 @@ function reactionAction(target: Target, emoji: ReactionEmoji, reacted: boolean):
 
 export function ForumTopicPage() {
   const { id = '' } = useParams();
-  return <RequireSession>{() => <Discussion key={id} id={id} />}</RequireSession>;
+  const { t } = useTranslation();
+  usePageMeta(t('forum.topic'), t('forum.description'));
+  return (
+    <RequireSession>
+      {() => (
+        <div className={PAGE_MEDIUM}>
+          <Discussion key={id} id={id} />
+        </div>
+      )}
+    </RequireSession>
+  );
 }
 
 export function LessonComments({ lessonId, courseSlug }: { lessonId: string; courseSlug: string }) {

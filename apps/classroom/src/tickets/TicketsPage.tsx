@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../lib/usePageMeta';
 import { useRelativeTime } from '../notifications/format';
 import { RequireSession } from '../session/RequireSession';
+import { FIELD } from '../shell/field';
+import { PAGE_MEDIUM } from '../shell/page';
 import {
   NEW_TICKET_PATH,
   type StatusFilter,
@@ -27,7 +29,7 @@ function TicketsView() {
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value as StatusFilter)}
-            className="rounded border border-line bg-surface p-2"
+            className={FIELD}
           >
             <option value="all">{t('tickets.allStatuses')}</option>
             {TICKET_STATUSES.map((value) => (
@@ -101,7 +103,7 @@ export function TicketsPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_MEDIUM}>
           <PageTitle subtitle={t('tickets.lead')}>{t('tickets.title')}</PageTitle>
           <TicketsView />
         </div>

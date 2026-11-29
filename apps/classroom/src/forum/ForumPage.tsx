@@ -1,16 +1,22 @@
 import {
   AdminButton,
+  AdminCard,
+  AdminEmpty,
   ErrorState,
   LoadingState,
   PageTitle,
   TextLink,
   TopicCard,
 } from '@nuva-edu/ui';
+import { MessagesSquare } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
+import { usePageMeta } from '../lib/usePageMeta';
 import { useRelativeTime } from '../notifications/format';
 import { RequireSession } from '../session/RequireSession';
+import { FIELD } from '../shell/field';
+import { PAGE_MEDIUM } from '../shell/page';
 import { Composer } from './Composer';
 import {
   type Filter,
@@ -25,6 +31,8 @@ import {
 export const topicPath = (id: string) => `/forum/t/${encodeURIComponent(id)}`;
 
 export function ForumPage() {
+  const { t } = useTranslation();
+  usePageMeta(t('forum.title'), t('forum.description'));
   return (
     <RequireSession>
       {(session) => <ForumHome verified={session.user.emailVerified} />}
@@ -59,7 +67,7 @@ function ForumHome({ verified }: { verified: boolean }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={PAGE_MEDIUM}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle>{t('forum.title')}</PageTitle>
         <TextLink href="/forum/denuncias">{t('forum.reports')}</TextLink>
@@ -71,12 +79,12 @@ function ForumHome({ verified }: { verified: boolean }) {
           select(selectedId, draft.trim());
         }}
       >
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-sm text-ink-2">
           {t('forum.category')}
           <select
             value={categoryId}
             onChange={(event) => select(event.target.value)}
-            className="rounded border border-line bg-surface p-2"
+            className={FIELD}
           >
             {search ? <option value="">{t('forum.allCategories')}</option> : null}
             {items.map((category) => (
@@ -91,26 +99,26 @@ function ForumHome({ verified }: { verified: boolean }) {
             {t('forum.more')}
           </AdminButton>
         ) : null}
-        <label className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-sm text-ink-2">
           {t('forum.search')}
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             type="search"
             maxLength={200}
-            className="rounded border border-line bg-surface p-2"
+            className={FIELD}
           />
         </label>
         <AdminButton type="submit">{t('forum.searchButton')}</AdminButton>
       </form>
       {categoryId && !search ? (
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm text-ink-2">
             {t('forum.kind')}
             <select
               value={kind}
               onChange={(event) => setKind(event.target.value as Kind)}
-              className="rounded border border-line bg-surface p-2"
+              className={FIELD}
             >
               {(['all', 'lessons', 'discussions'] as const).map((value) => (
                 <option key={value} value={value}>
@@ -119,12 +127,12 @@ function ForumHome({ verified }: { verified: boolean }) {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm text-ink-2">
             {t('forum.filter')}
             <select
               value={filter}
               onChange={(event) => setFilter(event.target.value as Filter)}
-              className="rounded border border-line bg-surface p-2"
+              className={FIELD}
             >
               {(['all', 'unanswered', 'solved', 'unsolved', 'following'] as const).map((value) => (
                 <option key={value} value={value}>
@@ -167,7 +175,9 @@ function ForumHome({ verified }: { verified: boolean }) {
       ) : categories.isError || topics.isError ? (
         <ErrorState title={t('forum.error')} />
       ) : (topics.data?.pages.flatMap((page) => page.items) ?? []).length === 0 ? (
-        <p>{t('forum.empty')}</p>
+        <AdminCard>
+          <AdminEmpty icon={<MessagesSquare aria-hidden="true" />} title={t('forum.empty')} />
+        </AdminCard>
       ) : (
         <div className="flex flex-col gap-3">
           {topics.data?.pages
@@ -205,6 +215,8 @@ function ForumHome({ verified }: { verified: boolean }) {
 }
 
 export function ForumReportsPage() {
+  const { t } = useTranslation();
+  usePageMeta(t('forum.reports'), t('forum.description'));
   return <RequireSession>{() => <ForumReports />}</RequireSession>;
 }
 
@@ -213,7 +225,7 @@ function ForumReports() {
   const reports = useMyReports();
   const items = reports.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div className="flex flex-col gap-4">
+    <div className={PAGE_MEDIUM}>
       <PageTitle>{t('forum.reports')}</PageTitle>
       <TextLink href="/forum">{t('forum.title')}</TextLink>
       {reports.isLoading ? <LoadingState label={t('forum.loading')} /> : null}

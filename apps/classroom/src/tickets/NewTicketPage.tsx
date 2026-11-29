@@ -7,6 +7,8 @@ import { useMyEbooks, useShelf } from '../learning/shelf';
 import { usePageMeta } from '../lib/usePageMeta';
 import { useMyOrders } from '../sales/queries';
 import { RequireSession } from '../session/RequireSession';
+import { FIELD } from '../shell/field';
+import { PAGE_NARROW } from '../shell/page';
 import {
   MESSAGE_MAX,
   type OpenTicketInput,
@@ -21,7 +23,6 @@ import {
 } from './queries';
 
 type ContextType = 'none' | 'order' | 'course' | 'lesson' | 'ebook';
-const FIELD = 'rounded border border-line bg-surface p-2';
 const NO_FILTERS = {};
 
 interface Option {
@@ -305,7 +306,7 @@ export function NewTicketPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <TextLink href={SUPPORT_PATH}>{t('tickets.detail.back')}</TextLink>
           <PageTitle subtitle={t('tickets.new.description')}>{t('tickets.new.title')}</PageTitle>
           <NewTicketForm />

@@ -1353,6 +1353,7 @@
   },
   "forum": {
     "title": "Fórum",
+    "description": "Perguntas e conversas entre os alunos, por categoria.",
     "category": "Categoria",
     "allCategories": "Todas as categorias",
     "search": "Buscar no fórum",

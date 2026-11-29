@@ -19,6 +19,7 @@ import { usePageMeta } from '../lib/usePageMeta';
 import { useDateTimeFormatter } from '../sales/format';
 import { RequireSession } from '../session/RequireSession';
 import { ORDER_PATH } from '../shell/navigation';
+import { PAGE_NARROW } from '../shell/page';
 import {
   isTicketMissing,
   MESSAGE_MAX,
@@ -226,7 +227,7 @@ export function TicketPage() {
   return (
     <RequireSession>
       {() => (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
+        <div className={PAGE_NARROW}>
           <TextLink href={SUPPORT_PATH}>{t('tickets.detail.back')}</TextLink>
           <TicketView key={id} id={id} />
         </div>
