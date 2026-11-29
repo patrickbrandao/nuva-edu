@@ -53,8 +53,8 @@ export const NEWS_PATH = '/novidades';
 /** Item do menu que leva o contador de novidades não lidas. */
 export const NEWS_NAV_ID = 'news';
 
-/** Menu do classroom: os grupos e as telas de entrada do mapa da spec 006. */
-export const NAV_GROUPS: readonly NavGroup[] = [
+/** Todas as telas de entrada do mapa da spec 006, construídas ou não. */
+const ALL_NAV_GROUPS: readonly NavGroup[] = [
   {
     id: 'explore',
     labelKey: 'menu.groups.explore',
@@ -171,12 +171,18 @@ const BUILT_PAGES: readonly string[] = [
   '/calendario',
 ];
 
+/** Menu do classroom: só as telas já construídas (as demais ficam fora do menu no MVP). */
+export const NAV_GROUPS: readonly NavGroup[] = ALL_NAV_GROUPS.map((group) => ({
+  ...group,
+  items: group.items.filter((item) => BUILT_PAGES.includes(item.path)),
+})).filter((group) => group.items.length > 0);
+
 /**
  * Telas do mapa que ainda não foram construídas: abrem a página "em construção" com o nome
  * legível. As do menu saem de NAV_GROUPS; as demais são citadas por links do site.
  */
 export const PENDING_PAGES: readonly { path: string; titleKey: TextKey }[] = [
-  ...NAV_GROUPS.flatMap((group) => group.items)
+  ...ALL_NAV_GROUPS.flatMap((group) => group.items)
     .filter((item) => !BUILT_PAGES.includes(item.path))
     .map((item) => ({ path: item.path, titleKey: item.labelKey })),
 ];

@@ -17,7 +17,7 @@ describe('casca do admin', () => {
       const link = within(menu).getByRole('link', { name: ptBR.menu.items[item.id] });
       expect(link.getAttribute('href')).toBe(item.path);
     }
-    expect(MENU_ITEMS).toHaveLength(23);
+    expect(MENU_ITEMS).toHaveLength(21);
     expect(within(menu).getByRole('link', { name: 'Painel' }).getAttribute('aria-current')).toBe(
       'page',
     );
@@ -30,29 +30,6 @@ describe('casca do admin', () => {
       await within(menu.parentElement as HTMLElement).findByText('Escola Aurora'),
     ).toBeTruthy();
     expect(document.title).toBe('Painel · Escola Aurora');
-  });
-
-  it('navega pelo menu sem recarregar e leva item sem tela à página em construção', async () => {
-    const user = userEvent.setup();
-    const { router } = renderApp('/');
-    await findMenu();
-
-    await user.click(screen.getByRole('link', { name: 'Gamificação' }));
-
-    expect(router.state.location.pathname).toBe('/gamificacao');
-    expect(screen.getByRole('heading', { level: 1, name: 'Gamificação' })).toBeTruthy();
-    expect(screen.getByText('Em construção')).toBeTruthy();
-    expect(
-      screen.getByText('A tela “Gamificação” ainda não está disponível nesta versão.'),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Gamificação' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
-
-    const crumbs = screen.getByRole('navigation', { name: 'Trilha de navegação' });
-    expect(within(crumbs).getByText('Gamificação').getAttribute('aria-current')).toBe('page');
-    await user.click(within(crumbs).getByRole('link', { name: 'Painel' }));
-    expect(router.state.location.pathname).toBe('/');
   });
 
   it('abre cada rota do menu por endereço direto', async () => {
@@ -138,24 +115,6 @@ describe('casca do admin', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('href')).toBe('https://github.com/patrickbrandao/nuva-edu');
     expect(await screen.findByText('Versão 0.1.0')).toBeTruthy();
-  });
-
-  it('o botão "Voltar ao painel" navega pelo roteador, sem recarregar a página', async () => {
-    const user = userEvent.setup();
-    const { router } = renderApp('/gamificacao');
-    await findMenu();
-    let reloads = 0;
-    const onClick = (event: MouseEvent) => {
-      if (!event.defaultPrevented) reloads += 1;
-    };
-    window.addEventListener('click', onClick);
-    try {
-      await user.click(screen.getByRole('link', { name: 'Voltar ao painel' }));
-      expect(router.state.location.pathname).toBe('/');
-      expect(reloads).toBe(0);
-    } finally {
-      window.removeEventListener('click', onClick);
-    }
   });
 
   it('mostra "página não encontrada" em endereço desconhecido, com volta ao painel', async () => {

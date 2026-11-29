@@ -5,6 +5,9 @@ Detalhe das decisões em `specs/decisions/`.
 
 ## [Não lançado]
 
+### Alterado
+- sites: telas ainda em construção (cases, gamificação, membros, ranking, mensagens) saem do menu do admin e do classroom.
+
 ### Adicionado
 - núcleo: nas chaves MCP, quem revogou e teve a conta excluída aparece como `usuário removido` (forma do `UserRef`), não mais com o nome guardado (task 808).
 - núcleo: a máscara dos logs (`redactString`) passa a reconhecer a chave MCP pela forma (`nuva_mcp_` + 40 base62) em qualquer posição do texto, não só depois de `Bearer` ou em par `nome=valor`, com expressão linear (spec 027, RF-11; task 807).

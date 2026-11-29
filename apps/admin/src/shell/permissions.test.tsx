@@ -12,7 +12,6 @@ const MANAGER_ITEMS: MenuItemId[] = [
   'bundles',
   'orders',
   'subscriptions',
-  'cases',
   'mcpKeys',
 ];
 const ADMIN_ITEMS: MenuItemId[] = ['team', 'plans', 'coupons', 'audit', 'operations', 'settings'];

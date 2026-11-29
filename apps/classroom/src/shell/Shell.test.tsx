@@ -23,14 +23,22 @@ describe('casca do classroom', () => {
     renderApp('/');
 
     const menu = screen.getByRole('navigation', { name: ptBR.shell.menu });
-    for (const group of Object.values(ptBR.menu.groups)) {
-      expect(within(menu).getByRole('list', { name: group })).toBeTruthy();
+    for (const group of NAV_GROUPS) {
+      expect(
+        within(menu).getByRole('list', {
+          name: ptBR.menu.groups[group.id as keyof typeof ptBR.menu.groups],
+        }),
+      ).toBeTruthy();
     }
     const links = within(menu).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       NAV_GROUPS.flatMap((group) => group.items.map((item) => item.path)),
     );
-    expect(links.map((link) => link.textContent)).toEqual(Object.values(ptBR.menu.items));
+    expect(links.map((link) => link.textContent)).toEqual(
+      NAV_GROUPS.flatMap((group) =>
+        group.items.map((item) => ptBR.menu.items[item.id as keyof typeof ptBR.menu.items]),
+      ),
+    );
     expect(within(menu).getByRole('link', { current: 'page' }).textContent).toBe(
       ptBR.menu.items.showcase,
     );
@@ -262,29 +270,6 @@ describe('casca do classroom', () => {
 
     window.removeEventListener('click', onClick);
     expect(clicks).toEqual(Array(8).fill(true));
-  });
-
-  it('leva um item ainda sem tela à página "em construção", com trilha e título', async () => {
-    const user = userEvent.setup();
-    renderApp('/');
-
-    await user.click(screen.getByRole('button', { name: ptBR.shell.openMenu }));
-    await user.click(screen.getByRole('link', { name: ptBR.menu.items.members }));
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: ptBR.menu.items.members }),
-    ).toBeTruthy();
-    expect(screen.getByText(ptBR.construction.title)).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')));
-
-    const trail = screen.getByRole('navigation', { name: ptBR.shell.breadcrumb });
-    expect(within(trail).getByRole('link', { name: ptBR.home.title })).toBeTruthy();
-    expect(within(trail).getByText(ptBR.menu.items.members).getAttribute('aria-current')).toBe(
-      'page',
-    );
-    expect(await screen.findByText(`Página: ${ptBR.menu.items.members}`)).toBeTruthy();
-    await waitFor(() => expect(document.title).toBe(`${ptBR.menu.items.members} · Escola Aurora`));
   });
 
   it('abre todas as rotas do menu por endereço direto', async () => {

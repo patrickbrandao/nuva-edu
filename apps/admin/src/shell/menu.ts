@@ -1,6 +1,5 @@
 import {
   Activity,
-  Award,
   BadgeCheck,
   BookOpen,
   CalendarDays,
@@ -21,7 +20,6 @@ import {
   ShoppingCart,
   Tags,
   TicketPercent,
-  Trophy,
   Users,
 } from 'lucide-react';
 import { MCP_KEYS_PATH } from '../features/mcp-keys/paths';
@@ -139,8 +137,6 @@ export const MENU: readonly MenuGroup[] = [
     items: [
       { id: 'forum', path: '/forum', icon: MessagesSquare, permission: 'forum.moderate' },
       { id: 'reports', path: '/denuncias', icon: Flag, permission: 'report.handle' },
-      { id: 'cases', path: '/cases', icon: Trophy, permission: 'case.moderate' },
-      { id: 'gamification', path: '/gamificacao', icon: Award, permission: 'badge.award' },
     ],
   },
   {
