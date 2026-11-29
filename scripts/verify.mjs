@@ -474,13 +474,6 @@ async function quick(options) {
     });
   }
 
-  await step('contrato', async () => {
-    if (plan.contract.size === 0) {
-      return { status: 'skipped', note: 'sem mudança' };
-    }
-    return runTests(packages, plan.contract, { flags: extra.flags, env });
-  });
-
   // Contrato alterado: o cliente gerado em `packages/api-client` tem de acompanhar.
   await step('cliente', async () => {
     const targets = packages.filter((pkg) => plan.client.includes(pkg.name));
@@ -517,11 +510,7 @@ async function quick(options) {
     return runScripts(targets, DB_TYPES_SCRIPT);
   });
 
-  // Dependência nova (lockfile alterado): a licença dela tem de estar na lista.
-  await step('licencas', () => licensesStep(plan));
-
-  // Servidor MCP ou contrato alterados: o catálogo gerado em `docs/` tem de acompanhar.
-  await step('catalogo-mcp', () => mcpCatalogStep(plan));
+  // Contrato estrito, licenças e catálogo do MCP ficam só no verify:full (CI).
 
   return finish();
 }

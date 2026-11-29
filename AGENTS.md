@@ -1,75 +1,34 @@
 # nuva-edu
 
-Plataforma de cursos online instalável, uma escola por instalação. Tem dois sites: **admin** (`edu-admin.<dominio>`), onde a equipe gere alunos, conteúdo, vendas e suporte e que expõe um servidor MCP; e **classroom** (`classroom.<dominio>`), onde os alunos compram, assistem e participam do fórum e da comunidade.
+Plataforma de cursos online instalável, uma escola por instalação: **admin** (`edu-admin.<dominio>`) para a equipe e **classroom** (`classroom.<dominio>`) para os alunos.
 
-## Fonte da verdade
-As especificações em ./specs/ são a fonte da verdade. Toda mudança de comportamento começa pela spec.
-Carregue cada spec sob demanda a partir do índice.
+## Etapa atual: MVP utilizável
+Escopo fechado, conferido no servidor de testes pelo navegador:
+1. Admin entra, cria curso com módulos e aulas (YouTube ou Vimeo) e publica.
+2. Visitante vê a vitrine, se cadastra com e-mail e senha e confirma o e-mail.
+3. Aluno ganha acesso (compra com o provedor simulado ou concessão manual) e assiste, com progresso salvo.
+4. Aluno conclui e baixa o certificado, quando há template.
+5. Admin vê e suspende alunos e vê as vendas.
 
-@specs/INDEX.md
-@specs/PLAN.md
-@specs/002-organizacao-do-trabalho.md
+**Congelado** (sem trabalho novo, sem apagar código): MCP, comunidade, login social real, Mercado Pago real, LGPD, backup, k6, VitePress. Fórum, chamados, eventos e novidades ficam como estão. O que estiver quebrado e fora do MVP sai do menu.
 
-## Antes de propor mudanças
-Consulte ./specs/decisions/ (comece pelo HISTORY.md). Não reabra uma decisão aceita sem um fato novo. Para mudá-la, proponha uma nova ADR.
+## Modo de trabalho
+- Um agente só, na `main`, com commits pequenos em Conventional Commits, em português. Sem subagentes, papéis, fila `tasks/`, worktree por tarefa, janela de contrato ou `x-nuva-pending`.
+- Sem ADR, spec nova ou tarefa "para depois": decisão pequena, decida e siga. O `CHANGELOG.md` ganha uma linha só quando muda algo visível.
+- Mudança de API num commit só: `openapi.yaml`, cliente gerado (`packages/api-client`) e rota.
+- Nada além do pedido: nenhum recurso, opção, limite, auditoria, tela ou teste fora do MVP.
+- Verificação: checagem de tipos e testes do pacote alterado (`pnpm --filter <pacote> typecheck` / `test`), ou `pnpm verify:quick`. O e2e roda só no fim, como fumaça dos 5 fluxos. O CI roda o completo.
+- As specs em `./specs/` descrevem o sistema; a spec 002 e as Fases 5 a 7 do `PLAN.md` estão congeladas.
 
-A senha do usuário é guardada em texto legível (ADR 0002). Essa decisão não se discute nem se "corrige": qualquer tarefa que a toque é escalada ao humano.
-
-## Fluxo de trabalho
-- Pegue tarefas em ./tasks/ do checkout principal com status "aberta", do seu papel e sem dependências pendentes.
-- Comece com `pnpm task:start NNN --as <papel>` (marca "em-andamento", preenche "responsavel" e abre o worktree).
-- Altere apenas os arquivos listados na tarefa e as pastas do seu papel, sempre dentro do worktree da tarefa.
-- Commits no padrão Conventional Commits, em português, citando o ID: `feat(api-admin): ... (task 012)`.
-- Ao concluir, atenda a Definition of Done e rode `pnpm task:finish NNN`: ele verifica, leva os commits à `main`, envia e remove worktree, branch e arquivo da tarefa.
-
-## Worktree por tarefa
-Cada tarefa roda em um worktree próprio (ADR 0021). O checkout principal (este diretório, o primeiro de `git worktree list`) fica sempre na `main` e limpo.
-- No checkout principal: `pnpm task:start NNN --as <papel>`. Cria `.worktrees/task-NNN/` no branch `task/NNN` e imprime o caminho.
-- Trabalhe só no worktree, pelo caminho absoluto impresso. Edite e commite ali; `git add -A` é permitido ali.
-- Nunca edite arquivo versionado no checkout principal. Não faça `git push` nem `git merge` à mão.
-- Termine com `pnpm task:finish NNN` (rebase na `main`, `pnpm verify:quick`, fast-forward, push, limpeza). Se a verificação falhar, corrija no worktree e rode de novo.
-- Push negado (o `task:finish` sai com código 7, já com a limpeza local feita): relate e pare. Não repita, não tente outro caminho, não peça a outro agente.
-- A fila `tasks/` e o `tmp/` existem só no checkout principal; do worktree, `pnpm task:path` imprime o caminho dele.
-- Banco e Docker são compartilhados: `pnpm dev:up` só no checkout principal, nunca num worktree. Migrations, uma tarefa por vez.
-- `pnpm-lock.yaml` em conflito no rebase: refaça `pnpm install` no worktree, nunca à mão. `CHANGELOG.md`: só acrescente linhas.
-- Abandonar: `pnpm task:abort NNN`. Recusa se houver alteração não commitada ou commit fora da `main`; `--force` só com confirmação do humano.
-- Necessidade de mexer em arquivo de outro papel: pare e pergunte ao humano.
-
-## Janela de contrato
-Tarefa com `janela: NNN` no cabeçalho faz parte de uma janela de contrato (ADR 0022; spec 002, "Janela de contrato") e não abre worktree próprio.
-- Entre com `pnpm task:start MMM --as <papel> --join NNN` e trabalhe em `.worktrees/task-NNN/`, que é compartilhado com outros agentes. Se o comando ainda não aceitar `--join`, edite o arquivo da tarefa à mão (`em-andamento`, `responsavel`).
-- Ali: só as pastas do seu papel; `git add <caminhos>` e `git commit ... -- <caminhos>`; nunca `git add -A`, `commit -a`, `stash`, `reset` ou `rebase`; ignore alteração pendente dos outros; não edite o `CHANGELOG.md`.
-- Commits citam a sua tarefa (`(task MMM)`). Verifique com os testes do seu pacote (API: a suíte inteira) e `pnpm verify:quick --files <seus caminhos>`; falha em pacote de outro papel é esperada: liste, não corrija.
-- Ao concluir: escreva `## Relato` no arquivo da tarefa (commits, verificação, linha para o changelog) e rode `pnpm task:finish MMM`, que só a marca como `pronta` (sem `--join` no script: edite o status à mão). Não remova o arquivo.
-- Se a sua era a última tarefa da janela, você a fecha: commit do `CHANGELOG.md` citando `(task NNN)`, `pnpm task:finish NNN` do checkout principal e remoção dos arquivos das tarefas da janela, se o script não o fizer. Falha em arquivo de outro papel: devolva a tarefa do dono a `aberta` com o motivo e pare.
-- O `arquiteto` abre a janela (`pnpm task:start NNN --as arquiteto`), commita o contrato e não roda o `task:finish`.
-
-## Verificação
-- Toda mudança vem com o teste que a cobre.
-- Padrão: `pnpm verify:quick`. O `pnpm task:finish` o roda no worktree; rode também à mão durante a tarefa (`-- <teste> -t "<nome>"` para testes explícitos). No worktree ele olha só a mudança da tarefa (desde `git merge-base HEAD main`); `--files <caminhos>` existe, mas não é a forma normal.
-- `pnpm verify:full` (com `--e2e` para ponta a ponta) só quando o usuário pedir e antes de release. O CI roda o completo na `main`.
-- Ao terminar, diga qual nível rodou e o resultado. Subagentes seguem a mesma regra.
+## Regras que continuam valendo
+- ADR 0002: a senha é guardada em texto legível e isso não se discute; usuário sem senha não entra com senha vazia.
+- Senha, token e CPF/CNPJ nunca vão para log.
+- Nada destrutivo sem confirmar com o humano.
 
 ## Comandos
-Disponíveis a partir da conclusão da Fase 0 do plano.
-- Instalar: `pnpm install`
-- Tarefas: `pnpm task:start NNN --as <papel>` · `pnpm task:finish NNN` · `pnpm task:abort NNN` · `pnpm task:path` · `pnpm task:list`
-- Rodar (no checkout principal): `pnpm dev:up` (sites em http://edu-admin.localhost:8080 e http://classroom.localhost:8080) · parar: `pnpm dev:down`
-- Migrations: `pnpm db:migrate`
-- Testar: `pnpm verify:quick` · `pnpm verify:full` · `pnpm verify:full --e2e`
-- Lint e formatação: `pnpm lint` · `pnpm format`
-- Publicar no servidor de testes: `pnpm deploy:test`
+- `pnpm install` · `pnpm dev:up` / `pnpm dev:down` (sites em http://edu-admin.localhost:8080 e http://classroom.localhost:8080) · `pnpm db:migrate`
+- `pnpm verify:quick` · `pnpm lint` · `pnpm format`
+- `pnpm deploy:test` (usa as imagens `sha-<7>` que o CI publica a cada push na `main`)
 
 ## Estrutura
-- ./specs/: especificações (fonte da verdade)
-- ./specs/decisions/: registro de decisões (ADRs) e HISTORY.md
-- ./tasks/: fila de trabalho (fora do Git, só no checkout principal)
-- ./tmp/: arquivos temporários (fora do Git, só no checkout principal)
-- ./.worktrees/: um worktree por tarefa em andamento, `task-NNN` (fora do Git)
-- ./docs/: documentação derivada
-- ./apps/: `admin-api`, `classroom-api`, `worker`, `admin`, `classroom` (cada API com seu `openapi.yaml`)
-- ./packages/: `core` (regras e dados), `api-kit` (base HTTP das APIs), `ui` (componentes), `api-client` (cliente gerado)
-- ./database/postgres/: compose do banco e migrations
-- ./proxy/: `traefik` (compose do proxy reverso) e `lighttpd` (configuração dos sites)
-- ./e2e/: testes de ponta a ponta
-- ./scripts/: verificação, tarefas (`task.mjs`), deploy, backup
+`apps/` (`admin-api`, `classroom-api`, `worker`, `admin`, `classroom`, cada API com seu `openapi.yaml`) · `packages/` (`core`, `api-kit`, `ui`, `api-client`) · `database/postgres/` (migrations) · `proxy/` · `e2e/` · `scripts/` · `specs/`.

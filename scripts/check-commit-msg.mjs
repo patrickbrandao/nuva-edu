@@ -17,7 +17,6 @@ const TYPES = [
   'revert',
 ];
 const HEADER = new RegExp(`^(${TYPES.join('|')})(\\([a-z0-9][a-z0-9-]*\\))?!?: \\S.*$`);
-const TASK = /\(task \d{3}\)/;
 
 export function checkCommitMessage(raw) {
   const lines = raw.split('\n').filter((line) => !line.startsWith('#'));
@@ -28,7 +27,6 @@ export function checkCommitMessage(raw) {
     errors.push(`o título deve seguir "tipo(escopo): resumo"; tipos aceitos: ${TYPES.join(', ')}`);
   }
   if (header.length > 100) errors.push('o título passa de 100 caracteres');
-  if (!TASK.test(lines.join('\n'))) errors.push('cite a tarefa no formato "(task 012)"');
   return errors;
 }
 
@@ -42,7 +40,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (errors.length > 0) {
     console.error('Mensagem de commit recusada:');
     for (const error of errors) console.error(`  - ${error}`);
-    console.error('Exemplo: feat(api-admin): lista de usuários com filtro (task 012)');
+    console.error('Exemplo: feat(api-admin): lista de usuários com filtro');
     process.exit(1);
   }
 }

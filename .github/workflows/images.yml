@@ -2,7 +2,7 @@
 # para linux/amd64 e linux/arm64, passa o Trivy em cada uma e publica no Docker Hub.
 #
 # Sempre depois do `verify`:
-#   - `verify` verde num push na `main` (workflow_run): etiquetas `sha-<7>` e `main`,
+#   - push na `main` (sem esperar o `verify`): etiquetas `sha-<7>` e `main`,
 #     NUVA_VERSION=<versão do package.json da raiz>-sha-<7>;
 #   - chamado pelo `release` numa tag vX.Y.Z (workflow_call, depois do job `verify` de lá):
 #     etiquetas `X.Y.Z`, `X.Y` e `latest`, NUVA_VERSION=X.Y.Z.
@@ -14,11 +14,8 @@
 name: images
 
 on:
-  workflow_run:
-    workflows:
-      - verify
-    types:
-      - completed
+  # MVP: publica a cada push na `main`, sem esperar o `verify` completo (o CI continua rodando-o).
+  push:
     branches:
       - main
   workflow_call:
@@ -32,20 +29,12 @@ permissions: {}
 
 # Na `main`, um `verify` mais novo cancela a publicação anterior; numa tag, nunca cancela.
 concurrency:
-  group: images-${{ github.event.workflow_run.head_branch || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   images:
     name: ${{ matrix.app }}
-    # O workflow_run roda com os segredos do repositório: só vale para `verify` verde de um
-    # push na `main` deste repositório, nunca para PR (inclusive de fork com branch `main`).
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -67,7 +56,7 @@ jobs:
             nuva_version: false
     env:
       IMAGE: tmsoftbrasil/nuva-edu-${{ matrix.app }}
-      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+      COMMIT: ${{ github.sha }}
     steps:
       - name: Código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

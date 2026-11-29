@@ -93,7 +93,7 @@ test('concurrency por ref em todos os fluxos; verify e security cancelam a execu
   assert.equal(security.concurrency['cancel-in-progress'], true);
   // Tag não é cancelada: publicação de release pela metade não pode acontecer.
   assert.equal(release.concurrency['cancel-in-progress'], false);
-  assert.match(String(images.concurrency['cancel-in-progress']), /workflow_run/);
+  assert.match(String(images.concurrency['cancel-in-progress']), /push/);
 });
 
 test('verify: push na main, PR e chamada pelo release; sem segredo nenhum', () => {
@@ -171,24 +171,9 @@ test('verify: relatórios de tmp/ anexados por 14 dias', () => {
   assert.match(upload.with.path, /tmp\/playwright/);
 });
 
-test('images: só depois do verify verde num push na main, ou chamado pelo release', () => {
-  assert.deepEqual(Object.keys(images.on).sort(), ['workflow_call', 'workflow_run']);
-  assert.deepEqual(images.on.workflow_run, {
-    workflows: [verify.name],
-    types: ['completed'],
-    branches: ['main'],
-  });
-  const condition = images.jobs.images.if.replace(/\s+/g, ' ');
-  for (const clause of [
-    "github.event.workflow_run.conclusion == 'success'",
-    "github.event.workflow_run.event == 'push'",
-    "github.event.workflow_run.head_branch == 'main'",
-    'github.event.workflow_run.head_repository.full_name == github.repository',
-  ]) {
-    assert.ok(condition.includes(clause), `falta a condição: ${clause}`);
-  }
-  // O código construído é o do commit que o verify aprovou.
-  assert.match(images.jobs.images.env.COMMIT, /github\.event\.workflow_run\.head_sha/);
+test('images: a cada push na main, ou chamado pelo release', () => {
+  assert.deepEqual(Object.keys(images.on).sort(), ['push', 'workflow_call']);
+  assert.deepEqual(images.on.push, { branches: ['main'] });
   const checkout = images.jobs.images.steps.find((step) =>
     step.uses?.startsWith('actions/checkout@'),
   );

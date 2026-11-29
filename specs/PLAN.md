@@ -96,6 +96,8 @@ Cada fase termina em algo utilizável. As tarefas de uma fase são criadas em `t
 
 ## Fase 5 — Administração por MCP
 
+**Congelado** durante a etapa do MVP (veja o AGENTS.md).
+
 - **Objetivo:** operar a escola por agentes de IA: chaves emitidas por `admin` e `manager`, servidor MCP na `admin-api` e ferramentas que espelham a API administrativa.
 - **Specs:** [027](027-mcp.md), [028](028-auditoria.md) (ações `mcp_key.*`, `mcp.tool_call`, exportação em CSV); partes usadas de [003](003-admin-api.md) (rota interna `/mcp`), [006](006-sites-e-interface.md) (tela "Chaves MCP"), [008](008-papeis-e-permissoes.md) (`mcp_key.own`, `mcp_key.manage_all`, rebaixamento), [031](031-infraestrutura-e-deploy.md) (`NUVA_MCP_*`, rota `/mcp` no proxy) e [033](033-observabilidade-retencao-backup.md) (métrica, retenção das chaves, ameaça 4); [0012](decisions/0012-mcp-chaves-herdam-papel.md), [0031](decisions/0031-servidor-mcp-sdk-v2-sem-sessao.md), [0002](decisions/0002-senha-em-texto-legivel.md).
 - **Depende de:** Fases 1 a 4 para o catálogo completo. As rotas administrativas que as ferramentas espelham já estão todas na `main` (a última foi a janela 599, de novidades), então a fase pode começar sem esperar o fechamento da Fase 4 (619 a 625): só as tarefas do `web-admin` esperam a 621, pelos arquivos do menu e das rotas do site.
@@ -117,6 +119,8 @@ Cada fase termina em algo utilizável. As tarefas de uma fase são criadas em `t
 - **Precisa do humano:** reconstruir o ambiente local (`pnpm dev:up` no checkout principal) antes do e2e. Nenhuma credencial externa. Conferência com um cliente MCP real (Claude Code ou outro) contra o servidor de testes é opcional e fica fora do critério de saída.
 
 ## Fase 6 — Comunidade
+
+**Congelado** durante a etapa do MVP (veja o AGENTS.md).
 
 - **Objetivo:** perfil rico, diretório, gamificação, mensagens diretas e cases, com a moderação alcançando os alvos novos e as três ferramentas MCP que dependiam deles.
 - **Specs:** [019](019-perfil-e-diretorio.md), [020](020-gamificacao.md), [021](021-mensagens-diretas.md), [022](022-cases.md), cada uma com a seção "Decisões da Fase 6"; [026](026-moderacao-e-denuncias.md) ("Alvos da Fase 6": `case`, `case_comment`, `profile`, `message`); [027](027-mcp.md) (`cases_hide`, `badges_award`, `points_adjust`); partes usadas de [004](004-classroom-api.md) (eventos `dm.*`, presença), [005](005-worker-e-fila.md) (`gamification.award`, `gamification.weekly`, `gamification.relevel`), [006](006-sites-e-interface.md) (telas da comunidade nos dois sites), [008](008-papeis-e-permissoes.md), [014](014-aprendizado-e-progresso.md) (`community_actions`, fuso do perfil), [017](017-forum.md) (autor com handle, nível e medalhas), [024](024-notificacoes-e-email.md) (grupos `messages` e `community`), [028](028-auditoria.md), [029](029-imagens.md) (`profile_cover`, `case_image`) e [033](033-observabilidade-retencao-backup.md) (expurgo de `case_views`); [0032](decisions/0032-mensagens-diretas-sobre-o-sse-existente.md), [0030](decisions/0030-janelas-sem-pendencias-na-main.md), [0008](decisions/0008-fila-e-sse-no-postgres.md).
@@ -147,6 +151,8 @@ Cada fase termina em algo utilizável. As tarefas de uma fase são criadas em `t
 - **Precisa do humano:** reconstruir o ambiente local (`pnpm dev:up` no checkout principal) antes do e2e. Nenhuma credencial externa e nenhuma decisão de produto pendente.
 
 ## Fase 7 — Versão 1.0
+
+**Congelado** durante a etapa do MVP (veja o AGENTS.md).
 
 - **Objetivo:** fechar conformidade, operação e documentação.
 - **Specs:** [030](030-lgpd.md), [033](033-observabilidade-retencao-backup.md), [031](031-infraestrutura-e-deploy.md), [000](000-visao-geral.md) (RNF).

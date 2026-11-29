@@ -14,15 +14,14 @@ test('recusa título fora do padrão', () => {
   assert.equal(checkCommitMessage('feat(API Admin): algo (task 012)').length, 1);
 });
 
-test('recusa commit sem tarefa', () => {
-  assert.equal(checkCommitMessage('feat(core): algo').length, 1);
-  assert.equal(checkCommitMessage('feat(core): algo (task 12)').length, 1);
+test('aceita commit sem tarefa', () => {
+  assert.deepEqual(checkCommitMessage('feat(core): algo'), []);
 });
 
 test('ignora linhas de comentário e aceita merge e revert do Git', () => {
   assert.deepEqual(checkCommitMessage('# comentário\nMerge branch "x"'), []);
   assert.deepEqual(checkCommitMessage('Revert "feat: algo"'), []);
-  assert.equal(checkCommitMessage('# feat(core): algo (task 001)\nbagunça').length, 2);
+  assert.equal(checkCommitMessage('# feat(core): algo (task 001)\nbagunça').length, 1);
 });
 
 test('recusa título com mais de 100 caracteres', () => {

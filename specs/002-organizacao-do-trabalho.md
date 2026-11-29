@@ -1,6 +1,6 @@
 # 002 — Organização do trabalho
 
-Status: aprovada
+Status: congelado (etapa MVP: um agente só, na `main`; veja o AGENTS.md)
 Depende de: 000, 001
 
 ## Contexto

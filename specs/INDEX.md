@@ -6,7 +6,7 @@ As specs são a fonte da verdade. Carregue apenas a que a tarefa pedir. Decisõe
 | --- | --- | --- | --- | --- |
 | [000-visao-geral.md](000-visao-geral.md) | Visão geral | Propósito, usuários, escopo, MVP, requisitos não funcionais | — | aprovada |
 | [001-arquitetura.md](001-arquitetura.md) | Arquitetura | Componentes, dono dos dados, integrações, stack, operação | 000 | aprovada |
-| [002-organizacao-do-trabalho.md](002-organizacao-do-trabalho.md) | Organização do trabalho | Papéis, pastas, Git, tarefas, Definition of Done, escalonamento | 000, 001 | aprovada |
+| [002-organizacao-do-trabalho.md](002-organizacao-do-trabalho.md) | Organização do trabalho | Papéis, pastas, Git, tarefas, Definition of Done, escalonamento | 000, 001 | congelado |
 | [003-admin-api.md](003-admin-api.md) | admin-api | Serviço da API administrativa e SSE da equipe | 001 | aprovada |
 | [004-classroom-api.md](004-classroom-api.md) | classroom-api | Serviço da API do aluno, SSE | 001 | aprovada |
 | [005-worker-e-fila.md](005-worker-e-fila.md) | Worker e fila | Tarefas em segundo plano | 001 | aprovada |
