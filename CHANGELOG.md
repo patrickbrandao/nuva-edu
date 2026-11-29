@@ -6,6 +6,7 @@ Detalhe das decisões em `specs/decisions/`.
 ## [Não lançado]
 
 ### Alterado
+- classroom: revisão visual de todas as telas do aluno — mesma coluna de conteúdo e espaçamento entre seções, fórum e suporte com os campos do site, estados vazios em cartão, títulos sem repetição e ajustes de layout no celular (barra superior, indicadores, checkout, mapa de atividade).
 - sites: telas ainda em construção (cases, gamificação, membros, ranking, mensagens) saem do menu do admin e do classroom.
 
 ### Adicionado
