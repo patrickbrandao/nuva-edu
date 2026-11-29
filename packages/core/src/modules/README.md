@@ -33,7 +33,7 @@ Os módulos da Fase 1 (`accounts`, `audit`, `images`, `jobs`, `notifications`, `
 | `audit` | Auditoria | 028 |
 | `images` | Imagens; a galeria dos cases (`case_images`) conta como referência no expurgo, e imagem de case oculto responde `404` na entrega | 029 |
 | `privacy` | Termos, exportação e exclusão (LGPD) | 030 |
-| `jobs` | Fila de tarefas; tipo sem manipulador no worker fica em `PendingHandlerJobType` até o manipulador chegar (hoje `gamification.award`, `gamification.weekly` e `gamification.relevel`, até a tarefa 916) | 005 |
+| `jobs` | Fila de tarefas; tipo sem manipulador no worker fica em `PendingHandlerJobType` até o manipulador chegar (hoje nenhum: os da gamificação saíram na tarefa 916) | 005 |
 | `stream` | Eventos em tempo real para o usuário (`NOTIFY nuva_user_events`) | 004 |
 
 Regras:

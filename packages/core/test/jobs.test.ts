@@ -162,6 +162,9 @@ describe('registro de tipos', () => {
       'ticket.autoclose': noop,
       'event.reminder': noop,
       'announcement.publish': noop,
+      'gamification.award': noop,
+      'gamification.weekly': noop,
+      'gamification.relevel': noop,
     };
     // @ts-expect-error falta o manipulador de `image.cleanup`.
     const withoutCleanup: JobHandlers = { ...base, 'suspension.expire': noop };
@@ -180,31 +183,17 @@ describe('registro de tipos', () => {
     // @ts-expect-error falta o manipulador de `certificate.preview` (tarefa 416).
     const missingPreview: JobHandlers = withoutPreview;
     const complete: JobHandlers = { ...withoutCleanup, ...withoutExpire };
-    // Os pendentes de manipulador (gamificação, até a tarefa 916) são opcionais no mapa.
-    const pending: readonly string[] = PENDING_HANDLER_JOB_TYPES;
-    expect(Object.keys(complete).sort()).toEqual(
-      Object.keys(JOB_DEFINITIONS)
-        .filter((type) => !pending.includes(type))
-        .sort(),
-    );
+    expect(Object.keys(complete).sort()).toEqual(Object.keys(JOB_DEFINITIONS).sort());
     expect(Object.keys(missingPhase2)).not.toContain('course.completed');
     expect(Object.keys(missingPreview)).not.toContain('certificate.preview');
   });
 });
 
 describe('tipos da Fase 2 (tarefa 405)', () => {
-  it('só os três tipos da gamificação aguardam manipulador no worker (tarefas 906, 917 e 916)', () => {
-    expectTypeOf<PendingHandlerJobType>().toEqualTypeOf<
-      'gamification.award' | 'gamification.weekly' | 'gamification.relevel'
-    >();
-    expectTypeOf<
-      (typeof PENDING_HANDLER_JOB_TYPES)[number]
-    >().toEqualTypeOf<PendingHandlerJobType>();
-    expect(PENDING_HANDLER_JOB_TYPES).toEqual([
-      'gamification.award',
-      'gamification.weekly',
-      'gamification.relevel',
-    ]);
+  it('nenhum tipo aguarda manipulador no worker (tarefas 622 e 916)', () => {
+    expectTypeOf<PendingHandlerJobType>().toBeNever();
+    expectTypeOf<(typeof PENDING_HANDLER_JOB_TYPES)[number]>().toBeNever();
+    expect(PENDING_HANDLER_JOB_TYPES).toEqual([]);
   });
 
   it('os tipos de vendas e pagamentos seguem a tabela da spec 005', () => {

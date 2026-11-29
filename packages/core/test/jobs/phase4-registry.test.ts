@@ -10,8 +10,8 @@ import {
 
 // Tarefa 622: os tipos da Fase 4 deixam de ser pendentes de manipulador. O worker (tarefas 586,
 // 605, 612 e 619) tem o manipulador de todos, então `JobHandlers` os exige.
-// Tarefa 906: os três tipos da gamificação (Fase 6) entram como pendentes até os manipuladores
-// da 917; a 916 os retira e este arquivo volta a esperar `never` e a lista vazia.
+// Tarefa 916: os três tipos da gamificação (Fase 6), pendentes desde a 906, saem da lista com os
+// manipuladores da 917 no worker; `JobHandlers` os exige e não resta tipo pendente.
 
 const PHASE4_TYPES = [
   'notify',
@@ -28,26 +28,37 @@ function handlersForEveryType(): JobHandlers {
   ) as unknown as JobHandlers;
 }
 
-describe('registro da fila: Fase 4 sem pendentes (tarefa 622), gamificação pendente (tarefa 906)', () => {
-  it('os pendentes são exatamente os três tipos da gamificação, no tipo e em tempo de execução', () => {
-    expectTypeOf<PendingHandlerJobType>().toEqualTypeOf<
-      'gamification.award' | 'gamification.weekly' | 'gamification.relevel'
-    >();
-    expect([...PENDING_HANDLER_JOB_TYPES]).toEqual([
-      'gamification.award',
-      'gamification.weekly',
-      'gamification.relevel',
-    ]);
-    // Opcionais em `JobHandlers` enquanto pendentes.
+describe('registro da fila sem tipos pendentes: Fase 4 (tarefa 622) e gamificação (tarefa 916)', () => {
+  it('a lista de pendentes está vazia, no tipo e em tempo de execução', () => {
+    expectTypeOf<PendingHandlerJobType>().toBeNever();
+    expect(PENDING_HANDLER_JOB_TYPES).toHaveLength(0);
+  });
+
+  it('o manipulador de cada tipo da gamificação é obrigatório em JobHandlers', () => {
     expectTypeOf<JobHandlers['gamification.award']>().toEqualTypeOf<
-      JobHandler<'gamification.award'> | undefined
+      JobHandler<'gamification.award'>
     >();
-    const withoutGamification: JobHandlers = Object.fromEntries(
-      Object.keys(JOB_DEFINITIONS)
-        .filter((type) => !type.startsWith('gamification.'))
-        .map((type) => [type, noop]),
-    ) as unknown as JobHandlers;
-    expect(withoutGamification['gamification.weekly']).toBeUndefined();
+    expectTypeOf<JobHandlers['gamification.weekly']>().toEqualTypeOf<
+      JobHandler<'gamification.weekly'>
+    >();
+    expectTypeOf<JobHandlers['gamification.relevel']>().toEqualTypeOf<
+      JobHandler<'gamification.relevel'>
+    >();
+
+    const complete = handlersForEveryType();
+    const { 'gamification.award': _award, ...withoutAward } = complete;
+    // @ts-expect-error falta o manipulador de `gamification.award`.
+    const missingAward: JobHandlers = withoutAward;
+    const { 'gamification.weekly': _weekly, ...withoutWeekly } = complete;
+    // @ts-expect-error falta o manipulador de `gamification.weekly`.
+    const missingWeekly: JobHandlers = withoutWeekly;
+    const { 'gamification.relevel': _relevel, ...withoutRelevel } = complete;
+    // @ts-expect-error falta o manipulador de `gamification.relevel`.
+    const missingRelevel: JobHandlers = withoutRelevel;
+
+    expect(Object.keys(missingAward)).not.toContain('gamification.award');
+    expect(Object.keys(missingWeekly)).not.toContain('gamification.weekly');
+    expect(Object.keys(missingRelevel)).not.toContain('gamification.relevel');
   });
 
   it('o manipulador de cada tipo da Fase 4 é obrigatório em JobHandlers', () => {
