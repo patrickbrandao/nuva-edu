@@ -17,6 +17,7 @@ import {
   getForumUser,
   visibleForumCategory,
 } from '../entitlements/forum-access.ts';
+import { reverseForumPublicationPoints } from '../forum/points.ts';
 import {
   type ForumTarget,
   forumAuthor,
@@ -143,6 +144,13 @@ async function hideAutomatically(
       .where('solutionPostId', '=', input.targetId)
       .execute();
   }
+  await reverseForumPublicationPoints(trx, {
+    targetType: input.targetType,
+    targetId: input.targetId,
+    authorId: target.content.authorId,
+    authorRole: target.author?.role ?? null,
+    wasSolution: target.topic.solutionPostId === input.targetId,
+  });
   await recordAudit(trx, {
     context: { origin: 'worker' },
     action: 'forum.content_auto_hide',

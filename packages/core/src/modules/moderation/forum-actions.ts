@@ -8,6 +8,7 @@ import {
   toCatalogPage,
 } from '../catalog/read-common.ts';
 import { type ForumUser, getForumUser } from '../entitlements/forum-access.ts';
+import { changeForumSolutionPoints, reverseForumPublicationPoints } from '../forum/points.ts';
 import {
   type ForumTarget,
   forumAuthor,
@@ -115,6 +116,16 @@ async function applyAction(
           .where('id', '=', target.topic.id)
           .where('solutionPostId', '=', targetId)
           .execute();
+      }
+      if (action === 'hide' && target.content.hiddenAt === null) {
+        // Ocultar estorna os pontos da publicação (spec 020); reexibir não devolve.
+        await reverseForumPublicationPoints(trx, {
+          targetType,
+          targetId,
+          authorId: target.content.authorId,
+          authorRole: target.author?.role ?? null,
+          wasSolution: target.topic.solutionPostId === targetId,
+        });
       }
       if (action === 'hide' && target.content.authorId && target.content.hiddenAt === null) {
         await notify(trx, 'moderation.content_hidden', target.content.authorId, {
@@ -250,10 +261,12 @@ export async function moderateForumTopic(
       if (topic.lessonId !== null || topic.authorId === null) {
         throw businessRule('forum_solution_not_allowed', 'Tópicos automáticos não têm solução.');
       }
+      let next: { postId: string; authorId: string } | null = null;
       if (solutionPostId !== null) {
         const post = await requireForumPost(trx, actor, solutionPostId, true);
         if (post.topicId !== id || post.hiddenAt !== null || post.deletedAt !== null)
           throw notFound();
+        next = { postId: solutionPostId, authorId: post.authorId };
         if (solutionPostId !== topic.solutionPostId) {
           await notify(trx, 'forum.solution', post.authorId, {
             actorId: actor.id,
@@ -262,6 +275,13 @@ export async function moderateForumTopic(
             data: { topicId: id, postId: solutionPostId },
           });
         }
+      }
+      if (solutionPostId !== topic.solutionPostId) {
+        await changeForumSolutionPoints(trx, {
+          topicAuthorId: topic.authorId,
+          previousPostId: topic.solutionPostId,
+          next,
+        });
       }
     }
     await trx.updateTable('forumTopics').set(fields).where('id', '=', id).execute();

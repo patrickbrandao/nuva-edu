@@ -17,6 +17,7 @@ import { revokeOrderEntitlements } from '../entitlements/order.ts';
 import type { EntitlementRevokeReason } from '../entitlements/types.ts';
 import { IDEMPOTENCY_SCOPES, requestFingerprint, runIdempotent } from '../idempotency/index.ts';
 import { enqueueRefundExecute } from '../jobs/sales.ts';
+import { enqueueCourseRefundReversals } from '../learning/points.ts';
 import { notify } from '../notifications/central.ts';
 import {
   isPaymentCredentialError,
@@ -720,7 +721,18 @@ async function applyOrderRefundEffect(
       .executeTakeFirst();
     if (Number(updated.numUpdatedRows ?? 0n) > 0) itemIds.push(line.orderItemId);
   }
+  const courseIds = await refundedCourseIds(trx, orderId, itemIds);
   await revokeRefundedOrderItems(trx, orderId, itemIds);
+  // Reembolso de curso estorna os pontos das aulas e da conclusão (spec 020, "Regras"), na
+  // transação da revogação e só dos cursos que o aluno deixou de acessar.
+  if (courseIds.length > 0) {
+    const buyer = await trx
+      .selectFrom('orders')
+      .select('userId')
+      .where('id', '=', orderId)
+      .executeTakeFirst();
+    if (buyer) await enqueueCourseRefundReversals(trx, buyer.userId, courseIds);
+  }
 
   const items = await trx
     .selectFrom('orderItems')
@@ -755,6 +767,32 @@ async function applyOrderRefundEffect(
       reason: refund.reason,
     },
   });
+}
+
+/**
+ * Cursos alcançados pelos itens reembolsados: o próprio curso comprado e os que vêm em cascata
+ * de um pacote, enquanto o direito ainda não foi revogado.
+ */
+async function refundedCourseIds(
+  trx: Database,
+  orderId: string,
+  itemIds: readonly string[],
+): Promise<string[]> {
+  if (itemIds.length === 0) return [];
+  const result = await sql<{ productId: string }>`
+    WITH RECURSIVE tree AS (
+      SELECT e.id, e.product_type, e.product_id
+        FROM entitlements e
+       WHERE e.source = 'order' AND e.revoked_at IS NULL
+         AND e.source_id::text IN (
+           SELECT oi.id::text FROM order_items oi
+            WHERE oi.order_id = ${orderId}::uuid AND oi.id = ANY(${[...itemIds]}::uuid[]))
+      UNION ALL
+      SELECT c.id, c.product_type, c.product_id
+        FROM entitlements c JOIN tree t ON c.parent_entitlement_id = t.id
+       WHERE c.revoked_at IS NULL)
+    SELECT DISTINCT product_id FROM tree WHERE product_type = 'course'`.execute(trx);
+  return result.rows.map((row) => row.productId);
 }
 
 async function revokeRefundedOrderItems(

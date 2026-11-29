@@ -8,6 +8,7 @@ import { isUuid } from '../entitlements/types.ts';
 import { JOB_DEFINITIONS } from '../jobs/registry.ts';
 import { ACTIVE_ENTITLEMENT } from './common.ts';
 import { courseCompletedKey } from './lessons.ts';
+import { enqueueGamificationAwards, LEARNING_POINTS_COURSE_REF } from './points.ts';
 
 /** A conclusão de um curso por um usuário, sobre as aulas publicadas agora. */
 export interface CourseCompletion {
@@ -98,7 +99,10 @@ export async function enqueueCourseCompletions(
   const definition = JOB_DEFINITIONS['course.completed'];
   let after: string | null = null;
   for (;;) {
-    const batch: { rows: { userId: string }[] } = await sql<{ userId: string }>`
+    const batch: { rows: { userId: string; scores: boolean }[] } = await sql<{
+      userId: string;
+      scores: boolean;
+    }>`
       WITH course AS (
         SELECT c.id, c.access_mode, c.owner_id,
                (SELECT count(*)::int FROM lessons l JOIN modules m ON m.id = l.module_id
@@ -115,7 +119,16 @@ export async function enqueueCourseCompletions(
          GROUP BY lp.user_id, course.total
         HAVING count(*) >= course.total
       )
-      SELECT d.user_id
+      SELECT d.user_id,
+             -- Pontua (spec 020): aluno que ainda não tem o lançamento ativo deste curso.
+             (u.role = 'student' AND NOT EXISTS (
+                SELECT 1 FROM points_ledger pl
+                 WHERE pl.user_id = u.id AND pl.action = 'course.completed'
+                   AND pl.ref_type = ${LEARNING_POINTS_COURSE_REF}
+                   AND pl.ref_id = c.id::text AND pl.points > 0
+                   AND NOT EXISTS (SELECT 1 FROM points_ledger r
+                                    WHERE r.idempotency_key = pl.idempotency_key || ':reverse')))
+               AS scores
         FROM done d
         JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
         CROSS JOIN course c
@@ -129,23 +142,43 @@ export async function enqueueCourseCompletions(
     const userIds = batch.rows.map((row) => row.userId);
     if (userIds.length === 0) break;
     outcome.candidates += userIds.length;
-    const inserted = await db
-      .insertInto('jobs')
-      .values(
-        userIds.map((userId) => ({
-          type: 'course.completed',
-          payload: JSON.stringify({ userId, courseId: courseId.toLowerCase() }),
-          priority: definition.priority,
-          maxAttempts: definition.maxAttempts,
-          uniqueKey: courseCompletedKey(userId, courseId.toLowerCase()),
-        })),
-      )
-      .onConflict((oc) =>
-        // Predicado idêntico ao do índice parcial da fila (ver `enqueue`).
-        oc.column('uniqueKey').where(sql<boolean>`status IN ('queued', 'running')`).doNothing(),
-      )
-      .returning('id')
-      .execute();
+    const scoring = new Set(batch.rows.filter((row) => row.scores).map((row) => row.userId));
+    const occurredAt = new Date().toISOString();
+    // A tarefa de pontos nasce junto da `course.completed` (spec 020, "Processamento"): quem já
+    // tem uma `course.completed` ativa já recebeu a sua.
+    const insert = async (trx: Database) => {
+      const rows = await trx
+        .insertInto('jobs')
+        .values(
+          userIds.map((userId) => ({
+            type: 'course.completed',
+            payload: JSON.stringify({ userId, courseId: courseId.toLowerCase() }),
+            priority: definition.priority,
+            maxAttempts: definition.maxAttempts,
+            uniqueKey: courseCompletedKey(userId, courseId.toLowerCase()),
+          })),
+        )
+        .onConflict((oc) =>
+          // Predicado idêntico ao do índice parcial da fila (ver `enqueue`).
+          oc.column('uniqueKey').where(sql<boolean>`status IN ('queued', 'running')`).doNothing(),
+        )
+        .returning(sql<string>`payload->>'userId'`.as('userId'))
+        .execute();
+      await enqueueGamificationAwards(
+        trx,
+        rows
+          .filter((row) => scoring.has(row.userId))
+          .map((row) => ({
+            userId: row.userId,
+            action: 'course.completed' as const,
+            refType: LEARNING_POINTS_COURSE_REF,
+            refId: courseId.toLowerCase(),
+            occurredAt,
+          })),
+      );
+      return rows;
+    };
+    const inserted = db.isTransaction ? await insert(db) : await db.transaction().execute(insert);
     outcome.enqueued += inserted.length;
     if (userIds.length < batchSize) break;
     after = userIds.at(-1) ?? null;

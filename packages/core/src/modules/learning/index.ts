@@ -51,6 +51,12 @@ export {
   saveLessonProgress,
 } from './lessons.ts';
 export {
+  enqueueCourseRefundReversals,
+  enqueueGamificationAwards,
+  LEARNING_POINTS_COURSE_REF,
+  LEARNING_POINTS_LESSON_REF,
+} from './points.ts';
+export {
   ACTIVITY_MAP_WEEKS,
   type ActivityDay,
   type ActivityMap,

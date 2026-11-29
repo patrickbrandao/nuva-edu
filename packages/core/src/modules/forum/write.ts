@@ -21,6 +21,15 @@ import { notify } from '../notifications/central/notify.ts';
 import { mayModerateForum } from '../permissions/forum.ts';
 import { publishForumReply } from '../stream/forum.ts';
 import {
+  changeForumSolutionPoints,
+  enqueueForumPoints,
+  FORUM_POINTS_POST_REF,
+  FORUM_POINTS_REACTION_REF,
+  FORUM_POINTS_TOPIC_REF,
+  forumReactionRef,
+  reverseForumPublicationPoints,
+} from './points.ts';
+import {
   FORUM_EMOJIS,
   type ForumCategory,
   type ForumEmoji,
@@ -145,6 +154,13 @@ export async function createForumTopic(
       .executeTakeFirstOrThrow();
     await follow(trx, row.id, user.id);
     await recordPublication(trx, user, 'topic', row.id, context);
+    await enqueueForumPoints(trx, {
+      userId: user.id,
+      role: user.role,
+      action: 'forum.topic.created',
+      refType: FORUM_POINTS_TOPIC_REF,
+      refId: row.id,
+    });
     await alertMentions(trx, user.id, category.id, row.id, fields.bodyMd);
     return row.id;
   });
@@ -197,6 +213,12 @@ export async function deleteForumTopic(db: Database, userId: string, id: string)
     assertForumWrite(user, row.categoryArchivedAt);
     if (row.authorId !== user.id || row.lessonId !== null) throw forumForbidden();
     if (row.deletedAt !== null) return;
+    await reverseForumPublicationPoints(trx, {
+      targetType: 'forum_topic',
+      targetId: id,
+      authorId: user.id,
+      authorRole: user.role,
+    });
     const post = await trx
       .selectFrom('forumPosts')
       .select('id')
@@ -259,6 +281,13 @@ export async function createForumPost(
       .execute();
     await follow(trx, topicId, user.id);
     await recordPublication(trx, user, 'post', row.id, context);
+    await enqueueForumPoints(trx, {
+      userId: user.id,
+      role: user.role,
+      action: 'forum.post.created',
+      refType: FORUM_POINTS_POST_REF,
+      refId: row.id,
+    });
     const mentioned = await alertMentions(trx, user.id, topic.categoryId, topicId, body.bodyMd);
     const recipients = await permittedRecipients(
       trx,
@@ -310,6 +339,13 @@ export async function deleteForumPost(db: Database, userId: string, id: string):
     assertForumWrite(user, topic.categoryArchivedAt);
     if (post.authorId !== user.id) throw forumForbidden();
     if (post.deletedAt !== null) return;
+    await reverseForumPublicationPoints(trx, {
+      targetType: 'forum_post',
+      targetId: id,
+      authorId: user.id,
+      authorRole: user.role,
+      wasSolution: topic.solutionPostId === id,
+    });
     const child = await trx
       .selectFrom('forumPosts')
       .select('id')
@@ -375,20 +411,37 @@ export async function setForumReaction(
     if (topic.hiddenAt !== null || (post && (post.deletedAt !== null || post.hiddenAt !== null)))
       throw notFound();
     const key = { targetId, targetType, emoji, userId: user.id };
+    let changed: boolean;
     if (selected) {
-      await trx
+      const inserted = await trx
         .insertInto('reactions')
         .values(key)
         .onConflict((oc) => oc.columns(['targetId', 'targetType', 'emoji', 'userId']).doNothing())
+        .returning('userId')
         .execute();
+      changed = inserted.length > 0;
     } else {
-      await trx
+      const removed = await trx
         .deleteFrom('reactions')
         .where('targetId', '=', targetId)
         .where('targetType', '=', targetType)
         .where('emoji', '=', emoji)
         .where('userId', '=', user.id)
+        .returning('userId')
         .execute();
+      changed = removed.length > 0;
+    }
+    // `reaction.received` (spec 020): pontua o autor da publicação, nunca pela própria reação;
+    // retirar a reação estorna.
+    const authorId = post ? post.authorId : topic.authorId;
+    if (changed && authorId !== null && authorId !== user.id) {
+      await enqueueForumPoints(trx, {
+        userId: authorId,
+        action: 'reaction.received',
+        refType: FORUM_POINTS_REACTION_REF,
+        refId: forumReactionRef(targetType, targetId, user.id, emoji),
+        reverse: !selected,
+      });
     }
   });
   return (await readForumReactions(db, userId, targetType, [targetId])).get(targetId) ?? [];
@@ -411,10 +464,12 @@ export async function setForumSolution(
       throw businessRule('forum_solution_not_allowed', 'Tópicos de aula não têm solução.');
     }
     if (topic.solutionPostId === postId) return;
+    let next: { postId: string; authorId: string } | null = null;
     if (postId !== null) {
       const post = await requireForumPost(trx, user, postId);
       if (post.topicId !== id || post.hiddenAt !== null || post.deletedAt !== null)
         throw notFound();
+      next = { postId, authorId: post.authorId };
       await notify(trx, 'forum.solution', post.authorId, {
         actorId: user.id,
         targetType: 'forum_topic',
@@ -427,6 +482,11 @@ export async function setForumSolution(
       .set({ solutionPostId: postId })
       .where('id', '=', id)
       .execute();
+    await changeForumSolutionPoints(trx, {
+      topicAuthorId: topic.authorId,
+      previousPostId: topic.solutionPostId,
+      next,
+    });
   });
   return readForumTopic(db, userId, id);
 }

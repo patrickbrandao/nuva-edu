@@ -243,6 +243,77 @@ describe('reembolso de pedido', () => {
     expect(await paymentStatus(paid.paymentId)).toEqual({ status: 'refunded', refunded: 7_800 });
   });
 
+  it('reembolso de curso enfileira o estorno dos pontos das aulas e do curso só do item devolvido', async () => {
+    const subscriber = await makeSubscriber(db);
+    const provider = makeProvider();
+    const paid = await paidOrder(subscriber, [4_900, 2_900]);
+    const [, secondItem] = await orderItemIds(paid.orderId);
+    const lessons: Record<string, string[]> = {};
+    for (const courseId of paid.courseIds) {
+      const module = await db
+        .insertInto('modules')
+        .values({ courseId, title: 'Módulo 1', position: 0 })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      lessons[courseId] = [];
+      for (const position of [0, 1, 2]) {
+        const lesson = await db
+          .insertInto('lessons')
+          .values({
+            moduleId: module.id,
+            title: `Aula ${position + 1}`,
+            status: 'published',
+            position,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        lessons[courseId]?.push(lesson.id);
+        // A terceira aula foi só aberta: não há o que estornar.
+        await sql`
+          INSERT INTO lesson_progress (user_id, lesson_id, course_id, completed_at, completed_via)
+          VALUES (${subscriber.id}, ${lesson.id}, ${courseId},
+                  ${position < 2 ? sql`now()` : sql`NULL`},
+                  ${position < 2 ? 'manual' : null})`.execute(db);
+      }
+    }
+    const reversals = async () => {
+      const rows = await db
+        .selectFrom('jobs')
+        .select('payload')
+        .where('type', '=', 'gamification.award')
+        .where(sql<boolean>`payload->>'userId' = ${subscriber.id}`)
+        .execute();
+      return rows
+        .map(({ payload }) => {
+          const { action, refType, refId, reverse } = payload as Record<string, unknown>;
+          expect(reverse).toBe(true);
+          return `${String(action)}:${String(refType)}:${String(refId)}`;
+        })
+        .sort();
+    };
+    expect(await reversals()).toEqual([]);
+
+    const courseB = paid.courseIds[1] as string;
+    const refund = await requestOrderRefund(db, staffRequest(admin), {
+      orderId: paid.orderId,
+      reason: 'Um curso devolvido',
+      items: [{ orderItemId: secondItem as string, amountCents: 2_900 }],
+    });
+    expect(await reversals()).toEqual([]);
+    await executeRefund(db, provider, refund.id);
+    const [doneA, doneB] = lessons[courseB] as [string, string, string];
+    expect(await reversals()).toEqual(
+      [
+        `course.completed:course:${courseB}`,
+        `lesson.completed:lesson:${doneA}`,
+        `lesson.completed:lesson:${doneB}`,
+      ].sort(),
+    );
+    // Repetir a execução não enfileira de novo.
+    await executeRefund(db, provider, refund.id);
+    expect(await reversals()).toHaveLength(3);
+  });
+
   it('recusa quem não pode, motivo vazio, pedido não pago, item alheio e valor acima do pago', async () => {
     const subscriber = await makeSubscriber(db);
     const paid = await paidOrder(subscriber);

@@ -21,6 +21,7 @@ import {
 import { CATALOG_LIMITS, isCatalogId } from '../catalog/fields.ts';
 import { contentAccessDenied } from '../catalog/read-common.ts';
 import { canAccess } from '../entitlements/access.ts';
+import { enqueueGamificationAward } from '../jobs/gamification.ts';
 import { enqueue } from '../jobs/queue.ts';
 import {
   COMPLETION_VIAS,
@@ -36,6 +37,7 @@ import {
   resolveUserTimezone,
   toProgressModules,
 } from './common.ts';
+import { LEARNING_POINTS_COURSE_REF, LEARNING_POINTS_LESSON_REF } from './points.ts';
 
 /** Folga da posição do vídeo além da duração informada pelo autor (spec 014, "Casos de erro"). */
 export const POSITION_SLACK_SECONDS = 60;
@@ -328,6 +330,28 @@ export async function saveLessonProgress(
         { uniqueKey: courseCompletedKey(userId, lesson.courseId) },
       );
       courseCompleted = true;
+    }
+
+    // Pontos (spec 020): só `student` pontua; o motor aplica o limite de uma vez por aula e por
+    // curso, então concluir de novo depois de desmarcar não pontua em dobro.
+    if (viewer.role === 'student') {
+      if (completing || uncompleting) {
+        await enqueueGamificationAward(trx, {
+          userId,
+          action: 'lesson.completed',
+          refType: LEARNING_POINTS_LESSON_REF,
+          refId: id,
+          reverse: uncompleting,
+        });
+      }
+      if (courseCompleted) {
+        await enqueueGamificationAward(trx, {
+          userId,
+          action: 'course.completed',
+          refType: LEARNING_POINTS_COURSE_REF,
+          refId: lesson.courseId,
+        });
+      }
     }
 
     return {
