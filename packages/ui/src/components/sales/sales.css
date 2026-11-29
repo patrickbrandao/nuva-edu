@@ -302,6 +302,11 @@
   align-items: flex-start;
 }
 
+/* Os campos ocupam a largura do cartão; só o botão fica no tamanho do texto. */
+.minui-buyer-form > .minui-buyer {
+  align-self: stretch;
+}
+
 .minui-buyer-form__error {
   color: var(--sale-red);
   font-size: 13px;
@@ -559,4 +564,11 @@
   margin: 0;
   color: var(--sale-ink-2);
   font-size: 13.5px;
+}
+
+/* Cesta vazia no mesmo cartão dos estados vazios das páginas. */
+.minui-cart > .minui-adm-empty {
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-r-card);
+  background: var(--adm-card);
 }
