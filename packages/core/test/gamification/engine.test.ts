@@ -578,8 +578,12 @@ describe('leituras do aluno', () => {
   it('o extrato é só do dono, paginado; terceiros veem total, nível e medalhas', async () => {
     const user = await makeUser();
     const other = await makeUser();
+    // O extrato ordena por `created_at`, que nos lançamentos automáticos é o `occurredAt` e no
+    // ajuste manual é o `now()` do banco. As aulas ficam no passado do relógio real (e não em
+    // `at()`, que antes do meio-dia UTC está no futuro) para o ajuste ser sempre o mais recente.
+    const past = Date.now() - 60_000;
     for (let index = 0; index < 5; index += 1) {
-      await award(user, 'lesson.completed', randomUUID());
+      await award(user, 'lesson.completed', randomUUID(), { at: new Date(past + index) });
     }
     await adjustUserPoints(db, admin.id, user.id, { points: 7, reason: 'Bônus do teste' });
     const page = await listMyPointsLedger(db, user.id, { limit: 4 });
