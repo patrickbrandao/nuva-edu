@@ -48,6 +48,11 @@ export interface ManagedTarget {
 /**
  * Lê a conta alvo (não excluída). Identificador fora do formato UUID, inexistente ou excluído:
  * `404`. Com `forUpdate`, trava a linha até o fim da transação.
+ *
+ * A trava é `FOR NO KEY UPDATE`, como em toda trava de linha de `users` do núcleo: barra outra
+ * escrita na conta, mas não a chave estrangeira (`FOR KEY SHARE`) de quem grava uma linha que
+ * aponta para ela. Com `FOR UPDATE`, duas transações que travam um usuário e depois referenciam
+ * o outro (suspensão × entrega de notificação) entravam em deadlock (tarefa 783).
  */
 export async function loadTarget(
   db: Database,
@@ -72,7 +77,7 @@ export async function loadTarget(
     .where('id', '=', userId.toLowerCase())
     .where('deletedAt', 'is', null);
   if (options.forUpdate) {
-    query = query.forUpdate();
+    query = query.forNoKeyUpdate();
   }
   const row = await query.executeTakeFirst();
   if (!row) {

@@ -73,7 +73,7 @@ export async function removeIdentity(db: Database, input: RemoveIdentityInput): 
       .selectFrom('users')
       .select(sql<boolean>`password IS NOT NULL`.as('hasPassword'))
       .where('id', '=', input.user.id)
-      .forUpdate()
+      .forNoKeyUpdate()
       .executeTakeFirstOrThrow();
     const identities = await trx
       .selectFrom('oauthIdentities')

@@ -182,7 +182,7 @@ export async function issueMcpKey(
       .select(['id', 'role'])
       .where('id', '=', request.actor.id)
       .where('deletedAt', 'is', null)
-      .forUpdate()
+      .forNoKeyUpdate()
       .executeTakeFirst();
     if (!owner || !can({ id: owner.id, role: owner.role as Role }, 'mcp_key.own')) {
       throw permissionDenied();

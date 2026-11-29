@@ -217,7 +217,7 @@ export async function resetPassword(
       .select(['id', 'role'])
       .where('id', '=', userId)
       .where('deletedAt', 'is', null)
-      .forUpdate()
+      .forNoKeyUpdate()
       .executeTakeFirst();
     if (!user) {
       throw tokenExpired();

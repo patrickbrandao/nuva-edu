@@ -198,7 +198,7 @@ export async function resolveSocialIdentity(
       .select(['id', 'role', 'suspendedKind', 'emailVerifiedAt'])
       .where('email', '=', identity.email)
       .where('deletedAt', 'is', null)
-      .forUpdate()
+      .forNoKeyUpdate()
       .executeTakeFirst();
     if (owner !== undefined) {
       const user = { id: owner.id, role: owner.role as Role };

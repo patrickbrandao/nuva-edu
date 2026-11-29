@@ -123,7 +123,7 @@ async function createOrPromote(
     .selectFrom('users')
     .select('role')
     .where('id', '=', userId)
-    .forUpdate()
+    .forNoKeyUpdate()
     .executeTakeFirstOrThrow();
   await trx
     .updateTable('users')

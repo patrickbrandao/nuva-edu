@@ -236,7 +236,7 @@ export async function updateMyProfile(
       .select(['id', 'suspendedKind'])
       .where('id', '=', userId)
       .where('deletedAt', 'is', null)
-      .forUpdate()
+      .forNoKeyUpdate()
       .executeTakeFirst();
     if (!user) throw notFound();
     if (touchesText && user.suspendedKind !== null) throw profilePostingSuspended();

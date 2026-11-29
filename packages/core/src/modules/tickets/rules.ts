@@ -114,7 +114,7 @@ export async function getTicketUser(
     .select(['id', 'role', 'suspendedKind'])
     .where('id', '=', userId)
     .where('deletedAt', 'is', null);
-  if (lock) query = query.forUpdate();
+  if (lock) query = query.forNoKeyUpdate();
   const user = await query.executeTakeFirst();
   if (!user || user.suspendedKind === 'full' || !isRole(user.role)) throw unauthenticated();
   return { id: user.id, role: user.role };

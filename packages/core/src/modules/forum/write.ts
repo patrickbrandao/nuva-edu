@@ -85,7 +85,12 @@ export async function forumLimit(db: Database, key: string, fallback: number): P
 }
 
 export async function lockForumAuthor(db: Database, userId: string): Promise<ForumUser> {
-  await db.selectFrom('users').select('id').where('id', '=', userId).forUpdate().executeTakeFirst();
+  await db
+    .selectFrom('users')
+    .select('id')
+    .where('id', '=', userId)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
   return getForumUser(db, userId);
 }
 

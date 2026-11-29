@@ -271,7 +271,7 @@ export async function expireSuspensions(
         .selectFrom('users')
         .select('id')
         .where('id', '=', suspension.userId)
-        .forUpdate()
+        .forNoKeyUpdate()
         .executeTakeFirstOrThrow();
       const row = await trx
         .updateTable('userSuspensions')
