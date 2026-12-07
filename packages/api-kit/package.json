@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@fastify/busboy": "3.2.6",
+    "@fastify/busboy": "3.2.7",
     "@fastify/cookie": "11.1.5",
     "@fastify/formbody": "9.0.2",
     "@nuva-edu/core": "workspace:*",
@@ -26,7 +26,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
-    "vitest": "5.1.1"
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
   }
 }
