@@ -19,7 +19,7 @@
   "dependencies": {
     "css-tree": "3.2.1",
     "htmlparser2": "12.0.0",
-    "jose": "6.2.18",
+    "jose": "6.2.19",
     "kysely": "0.29.9",
     "mercadopago": "3.6.2",
     "pg": "8.23.1",
@@ -27,7 +27,7 @@
     "rehype-stringify": "10.0.1",
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "unified": "11.0.5"
   },
   "devDependencies": {
@@ -35,12 +35,12 @@
     "@types/css-tree": "3.2.0",
     "@types/hast": "3.0.5",
     "@types/mdast": "4.0.4",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "hast-util-sanitize": "5.0.2",
     "kysely-codegen": "0.20.0",
     "mdast-util-to-hast": "13.2.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

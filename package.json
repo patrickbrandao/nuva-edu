@@ -33,10 +33,10 @@
     "deploy:test": "bash scripts/deploy-test.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "@nuva-edu/database": "workspace:*",
     "@testcontainers/postgresql": "12.2.2",
-    "lefthook": "2.2.2",
+    "lefthook": "2.2.4",
     "typescript": "7.0.2",
     "yaml": "2.9.1"
   }
