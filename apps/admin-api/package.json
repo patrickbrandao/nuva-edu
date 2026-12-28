@@ -14,14 +14,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/node": "2.1.2",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "@nuva-edu/api-kit": "workspace:*",
     "@nuva-edu/core": "workspace:*",
     "@nuva-edu/database": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
-    "vitest": "5.1.1"
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
   }
 }
